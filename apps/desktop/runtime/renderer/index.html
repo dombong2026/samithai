@@ -63,13 +63,18 @@
           <div class="task-choice">
             <label for="task-mode" id="task-label">Workspace tool</label>
             <select id="task-mode">
-              <option value="assistant">AI Assistant</option><option value="writer">AI Writer</option><option value="developer">AI Developer</option><option value="translator">AI Translator</option>
+              <option value="assistant">AI Assistant</option><option value="writer">AI Writer</option><option value="developer">AI Developer</option><option value="translator">AI Translator</option><option value="document">AI Documents</option>
             </select>
           </div>
           <div id="task-options" class="task-options" hidden>
             <label><span id="task-primary-label"></span><select id="task-primary"></select></label>
             <label><span id="task-secondary-label"></span><select id="task-secondary"></select></label>
             <p id="task-hint"></p>
+          </div>
+          <div id="document-panel" class="document-panel" hidden>
+            <label for="document-file" id="document-label">Choose text / Markdown</label>
+            <input id="document-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-describedby="document-status document-privacy">
+            <p id="document-status" role="status"></p><p id="document-privacy"></p>
           </div>
           <label class="sr-only" for="prompt" data-i18n="message">Message</label>
           <textarea id="prompt" rows="3" maxlength="4000" placeholder="Ask Samith AI anything…" required></textarea>

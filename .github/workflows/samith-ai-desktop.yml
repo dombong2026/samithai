@@ -1,12 +1,9 @@
 name: Samith AI standalone desktop builds
 
 on:
+  push:
+    branches: [main]
   pull_request:
-    paths:
-      - 'apps/desktop/**'
-      - 'apps/macos/**'
-      - 'apps/windows/**'
-      - '.github/workflows/samith-ai-desktop.yml'
   workflow_dispatch:
 
 permissions:
@@ -58,3 +55,4 @@ jobs:
             apps/${{ matrix.target }}/dist/*.sha256
           if-no-files-found: error
           retention-days: 14
+

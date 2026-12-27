@@ -17,7 +17,7 @@ class LanguageController extends Controller
         if ($host !== $request->getHost()) $path = '/';
         $path = preg_replace('#^/(en|zh|ko|ja|de|km|vi|th|id|ms|ar|fr|es)(?=/|$)#','',$path);
         $path = $path === '' ? '/' : $path;
-        if ($path === '/' || preg_match('#^/(prompts|categories|blog|policies|support-center)(/|$)#', $path)) {
+        if ($path === '/') {
             return redirect('/'.$locale.($path === '/' ? '' : $path));
         }
         return redirect($path);

@@ -42,3 +42,4 @@ jobs:
           php artisan view:cache
       - name: Run Laravel and infrastructure regression tests
         run: php artisan test
+

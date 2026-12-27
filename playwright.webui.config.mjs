@@ -13,7 +13,7 @@ export default defineConfig({
   webServer: {
     command: 'cd public && php -S 127.0.0.1:8001 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php',
     url: 'http://127.0.0.1:8001',
-    env: { SAMITH_LEGACY_MARKETPLACE_TEST_MODE: 'false', SAMITH_WEBUI_ENABLED: 'true', SAMITH_AI_V2_ENABLED: 'false', APP_URL: 'http://127.0.0.1:8001' },
+    env: { SAMITH_AI_V2_ENABLED: 'false', APP_URL: 'http://127.0.0.1:8001' },
     reuseExistingServer: false,
     timeout: 60_000,
   },

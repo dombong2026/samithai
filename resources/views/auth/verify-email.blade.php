@@ -1,17 +1,8 @@
-@extends('layouts.workspace')
-@section('title','Verify email')
-@section('breadcrumb','Account / Email verification')
-@section('heading', \App\Support\FrontendPageCopy::values('verify')['title'])
-@section('subtitle', \App\Support\FrontendPageCopy::values('verify')['subtitle'])
-@section('toolbar')<a class="btn" href="{{ route('account.settings') }}">{{ \App\Support\FrontendPageCopy::values('verify')['settings_cta'] }}</a>@endsection
+@extends('layouts.panel')
+@section('title',__('ui.verify'))
 @section('content')
-<div class="panel stack">
-@if(auth()->user()->hasVerifiedEmail())
-<div class="notice">Your email address has been verified.</div>
-@elseif(\App\Support\MailDelivery::permitted())
-<p>Verification email can be requested for <strong>{{ auth()->user()->email }}</strong>.</p>
-<form method="post" action="{{ route('verification.send') }}">@csrf<button class="btn primary" type="submit">{{ \App\Support\FrontendPageCopy::values('verify')['resend_cta'] }}</button></form>
-@else
-<div class="notice warning">Email delivery has not been enabled on this installation. An administrator must configure and test a trusted SMTP or email provider before verification links can be delivered.</div>
-@endif
-</div>@endsection
+@if(auth()->user()->hasVerifiedEmail())<p>{{ __('ui.email_verified') }}</p>
+@elseif(\App\Support\MailDelivery::permitted())<p>{{ auth()->user()->email }}</p><form method="post" action="{{ route('verification.send') }}">@csrf<button class="ai-send" type="submit">{{ __('ui.verification_sent') }}</button></form>
+@else<p>{{ __('ui.email_unavailable') }}</p>@endif
+<a href="{{ route('account.settings') }}">{{ __('ui.settings') }}</a>
+@endsection

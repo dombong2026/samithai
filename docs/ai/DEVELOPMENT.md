@@ -1,0 +1,42 @@
+# Samith AI — development handoff (v0.0.1)
+
+Product owner: Ton Samith (https://tonsamith.com). Repository: dombong2026/samithai. Web: samithai.com.
+This is the authoritative AI-only development scope. Read AGENTS.md, INSTALLATION.md, RELEASE_GATES.md and this guide before changes, and keep this guide current.
+
+## Scope and design
+
+Original premium conversational workspace: forest-green / charcoal palette, restrained accent, light and dark themes, responsive compact controls, Khmer and English with local Noto Sans Khmer and accessible labels. The root and localized home directly render the AI entry; authenticated users enter functional chat if inference has been explicitly enabled. Account, support, authentication and staff user administration use the same original design. No unrelated commercial or content modules. No pixel-for-pixel imitation of another proprietary product.
+
+Design tokens (light / dark): canvas #F7F9F7 / #111815, sidebar #EDF2EE / #19241E, surface #FFFFFF / #202D25, active #DCE9DF / #2A4032, foreground #16251C / #EDF5EF, accent #276341 / #85D7A0. Visible focus, keyboard navigation and escape, 44px primary touch targets, reflow at 320 / 390 / 768 / 1024 / 1440px, reduced motion. UI elements must be functional or visibly disabled with an honest explanation. Never fabricate output or model availability.
+
+## One repository; three independent products
+
+| Platform | Source | Runtime and storage |
+| --- | --- | --- |
+| Web | Laravel root; apps/web/README.md | PHP 8.3+, isolated MySQL or SQLite; hosted private Ollama; account-scoped encrypted history |
+| macOS | apps/macos / apps/desktop | Electron bundled local renderer, sandboxed IPC, fixed localhost Ollama, independent local history |
+| Windows | apps/windows / apps/desktop | Same build-time desktop source, separate executable, local engine and data |
+
+No runtime loading the website into desktop, web credentials on desktop, shared login necessity, mandatory cloud AI, or dependency on another platform being online. Shared design and build-time code are fine. Each desktop product runs separately on its own computer. Preserve package identity and version 0.0.1. No release-version increment without explicit owner approval.
+
+## Infrastructure and boundaries
+
+Web browser -> HTTPS Laravel -> authenticated CSRF protected same-origin endpoints -> approved fixed loopback Ollama deployment. For separated inference hosts use a separately reviewed authenticated private proxy, not public port 11434. Keep the hosted inference and mail flags disabled until real infrastructure acceptance. Bound model selection, input, timeouts, concurrency, cancellation, IP/user throttling and history size; no prompt/secret logs. Web data remains in its own database, private media is never made public. Desktop renderer has no network, local Ollama API only via tightly scoped IPC; no arbitrary shell execution or external provider fallback. Desktop uses local history and user-controlled local models. Preserve locks and audit all dependencies.
+See DOCUMENTS.md for bounded UTF-8 document analysis; explicit trust boundary and consent. Code task results are text, not executable.
+Existing production data and private files remain untouched by source cleanup. A fresh database only includes AI, accounts, audit/support and Laravel infrastructure. Keep historical tables intact if present and never run destructive migration/reset against production. Git history retains exact prior source. Verify a restored data clone and safe rollback before any live change.
+
+## Phases and acceptance
+
+| Phase | Current scope | Gate / next |
+| --- | --- | --- |
+| 1–2 | Clean original WebUI, sign-in, privacy, approved models, history CRUD, streamed chat and cancellation | PHP/SQLite/MySQL/browsers, real staged Ollama pending |
+| 3 | Independent macOS Intel/Apple Silicon and Windows x64 packages; local models and history | Native CI and real-device offline acceptance; signed installers/update pending |
+| 4 | Writer, Developer, Translator; coherent auth/settings/support/staff UI | Real browser and bilingual manual review |
+| 5A | Documents: bounded TXT/Markdown import, line references, explicit submission and storage limits | Feature, browser and desktop fixture tests; real-model evaluation pending |
+| 5B | Document formats and retrieval, export and knowledge base | Explicit consent, isolation, bounded parsers, prompt-injection tests; no fake features |
+| 6 | Optional creative/voice/agent capabilities | Only after scoped approval, permission/audit/security review |
+| 7 | Actual hosted inference/gpu capacity, backup/restore, SMTP, legal/privacy, signed native builds and controlled deployment | All release gates; no implicit live activation or production changes |
+
+## Development procedure
+
+Use reviewed branches and PRs into main; no direct untested overwrites or force-push. Run PHP acceptance, PHP 8.3–8.5, MySQL/browser, streamed fixture browser, dependency audit, synthetic restore, queue and three native architecture tests. Build web-only checksummed package and review visual artifacts. The workflows must test the exact candidate. Report queued/failed/missing checks as such. Fixture output is not real-model proof. Native CI packages are development previews, not signed releases. Keep release gates and this file updated on each substantive PR. Live deployment is separate from GitHub merge.

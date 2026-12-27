@@ -1,59 +1,6 @@
-SAMITH AI v0.0.1 — HOSTING INSTALLATION
-
-Project: https://samithai.com
-Author: Ton Samith | https://tonsamith.com
-Framework: Laravel 13 / Tailwind CSS / JavaScript
-License: Proprietary. Read LICENSE.txt.
-
-IMPORTANT
-This build contains the real Laravel app, Composer vendor dependencies and compiled frontend assets.
-The installer is functional but requires independent cPanel and aaPanel acceptance before selling or deploying to customers.
-Live financial transactions and paid checkout are NOT enabled.
-
-SHARED HOSTING / CPANEL / AAPANEL
-1. Unzip the complete package to an application directory OUTSIDE the public document root.
-2. Point the domain document root to the application's public/ directory, never to the project root.
-3. Select PHP 8.3 or newer. Enable PDO MySQL, OpenSSL, Mbstring, XML and Fileinfo.
-4. Ensure the application can write its .env, storage/ and bootstrap/cache/ directories.
-5. Create a fresh EMPTY MySQL database and user in the hosting panel. Grant appropriate privileges.
-6. Visit https://your-domain/installer .
-7. Open the private .env file with your hosting File Manager and copy the generated INSTALL_TOKEN.
-8. Enter the INSTALL_TOKEN, website URL, MySQL connection, administrator identity and password.
-9. Click Install Samith AI. The wizard migrates the database, creates the administrator and locks setup.
-10. Sign in at /login. Administrator dashboard: /dashboard. Customer account: /account.
-
-SECURITY
-Never publish .env, the installation token or MySQL credentials.
-Never delete storage/app/installed.lock to reinstall an existing site.
-Keep HTTPS enabled and confirm server permissions and login restrictions.
-Do not activate paid purchases without a verified provider and end-to-end entitlement tests.
-
-FEATURES CURRENTLY IMPLEMENTED IN SOURCE
-Prompt browsing and categories; secure account/creator/admin dashboards; featured media,
-Media Library; Post, Page, Policy and Knowledge Base CMS; HTML sanitization; ticket support;
-configurable footer and appearance; order history; free checkout; entitlement snapshots;
-admin roles, audit records, system checks and 13 locale URL routes.
-
-NOT YET CUSTOMER-ACCEPTED
-Paid processor onboarding/webhooks, refunds, taxes, legally reviewed licenses,
-complete translations/native review, live SMTP/email verification acceptance,
-independent clean/upgrade tests on cPanel and aaPanel, physical-device testing,
-backups/restores, load testing, complete penetration assessment and merchant compliance.
-
-AUTOMATED QA
-GitHub Actions contains PHP/Laravel automated tests, the ZIP build workflow,
-and a separate MySQL 8 + Chromium desktop/mobile emulation workflow.
-Inspect the status of the exact release commit before installation.
-
-For source and development notes: https://github.com/dombong2026/samithai
-
-
-SECURITY / LEGAL RELEASE FLAGS
-SAMITH_EMAIL_DELIVERY_ENABLED, SAMITH_REQUIRE_VERIFIED_EMAIL and SAMITH_REQUIRE_LEGAL_ACCEPTANCE
-default to false until reviewed on a real configured host. MAIL_MAILER=log cannot send password reset tokens.
-SAMITH_PAYMENTS_ENABLED remains false; no provider adapter is connected.
-
-HOST ACCEPTANCE
-GitHub CI performs a first install on a disposable MySQL database and then tests administrator login
-after a fresh application start. This is not equivalent to real cPanel/aaPanel, backup restore or physical-device signoff.
-Run separate independent acceptance before using this package for live customers.
+Samith AI v0.0.1 — AI-only web application
+See repository INSTALLATION.md for the current setup and deployment instructions.
+Deploy only the exact tested package on the approved site. Document root: public/.
+Keep the entire existing database, APP_KEY and private storage. Never run reset or
+initial-admin setup against an existing site. No browser installer is included.
+Hosted Ollama and email delivery remain disabled until separately configured and accepted.

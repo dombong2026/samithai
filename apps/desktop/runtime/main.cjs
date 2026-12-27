@@ -7,6 +7,7 @@ const {pathToFileURL}=require('node:url');
 const {createOllama,LocalError,CATALOG}=require('./local-ollama.cjs');
 const {History,MAX_MESSAGES}=require('./history.cjs');
 const {compileTask}=require('./task-prompt.cjs');
+const {checkedReply}=require('./document-prompt.cjs');
 
 const PAGE='samith://workspace/index.html';
 const ASSETS=new Set(['/index.html','/app.css','/app.js','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
@@ -109,8 +110,9 @@ Ollama នឹងទាញយកគំរូតាមអ៊ីនធឺណិត�
         let recent=current.messages.slice(-10);
         while(recent.length&&[...recent,user].reduce((n,m)=>n+[...m.content].length,0)>16000) recent=recent.slice(2);
         return withOperation('chat',async signal=>{
-            const reply=await ollama.chat(model,[...recent,user],{signal,onText:text=>sendProgress('samith:chat-progress',text)});
+            let reply=await ollama.chat(model,[...recent,user],{signal,onText:text=>sendProgress('samith:chat-progress',text)});
             if(signal.aborted)throw new LocalError('cancelled');
+            if(task?.kind==='document')reply=checkedReply(prompt,reply,task.secondary);
             return history.append(id,user.content,reply);
         });
     },op);
@@ -167,8 +169,19 @@ async function createWindow(){
                     const result=await window.samithLocal.state();
                     tasksChecked=tasksChecked&&success&&result.ok&&result.data.conversations[0].messages.length===2&&result.data.conversations[0].messages[0].content.startsWith(prefix);
                 }
+                mode.value='document';mode.dispatchEvent(new Event('change'));
+                primary.value='summarize';secondary.value='en';secondary.dispatchEvent(new Event('change'));
+                const picker=document.getElementById('document-file');
+                const selectFile=(name,contents)=>{const transfer=new DataTransfer();transfer.items.add(new File([contents],name,{type:'text/plain'}));picker.files=transfer.files;picker.dispatchEvent(new Event('change'));};
+                selectFile('unsupported.pdf','%PDF-1.7');
+                const invalidFile=await waitFor(()=>document.getElementById('document-status').dataset.error==='true'&&send.disabled);
+                selectFile('fixture.md','Fixture document line one.\\nFixture document line two.');
+                const documentLoaded=await waitFor(()=>prompt.value.includes('Fixture document line two.')&&!send.disabled);
+                send.click();
+                const documentDone=await waitFor(()=>stop.hidden&&document.getElementById('messages').textContent.includes('Reference check: cited line numbers exist')&&!prompt.value);
                 const taskState=await window.samithLocal.state();
-                streamChecked=ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===4;
+                tasksChecked=tasksChecked&&invalidFile&&documentLoaded&&documentDone&&taskState.ok&&taskState.data.conversations[0].messages[0].content.includes('L2: Fixture document line two.');
+                streamChecked=ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
             }
             return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer,khmerFont};
         })()`);
