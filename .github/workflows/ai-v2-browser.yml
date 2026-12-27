@@ -84,6 +84,13 @@ jobs:
           done
           curl --silent --fail http://127.0.0.1:8000/register >/dev/null
           SAMITH_AI_EXTERNAL_TEST_SERVER=1 timeout --signal=TERM --kill-after=10s 230s npx playwright test -c playwright.ai-v2.config.mjs
+      - name: Upload verified workspace screenshots
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: samith-ai-v2-workspace-previews
+          path: test-results/**/*-preview.png
+          retention-days: 7
       - name: Classify isolated test-server errors without request data
         if: failure()
         run: |

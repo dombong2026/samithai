@@ -67,6 +67,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('#ai-welcome')).toBeVisible();
   // Structured tools use independently saved conversations and actual server compilation.
   await page.setViewportSize({width:1440,height:900});
+  await page.locator('#ai-history-search').fill(''); // Clear the earlier history search before checking all saved tasks.
   const tool=page.locator('#ai-task-mode'),primary=page.locator('#ai-task-primary'),secondary=page.locator('#ai-task-secondary');
   for(const [kind,first,second,input,expected] of [
     ['writer','rewrite','professional','fixture writer','Rewrite the supplied text'],
@@ -88,13 +89,24 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
     await expect(page.locator('#ai-task-mode')).toHaveValue(kind);
   }
   await expect(page.locator('#ai-history-list button')).toHaveCount(3);
+  await page.screenshot({path:test.info().outputPath('translator-desktop-preview.png')});
+  for(const width of [320,390,768,1024,1440]){
+    await page.setViewportSize({width,height:900});
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+    await expect(page.locator('#ai-task-options')).toBeVisible();
+  }
   await page.locator('#ai-new-chat').click();
   await page.setViewportSize({width:390,height:844});
   await page.locator('#ai-menu').click();
   await page.locator('a[lang="km"]').click();
   await expect(page.locator('html')).toHaveAttribute('lang','km');
   await expect(page.getByRole('heading',{name:'តើអ្នកចង់ធ្វើអ្វីថ្ងៃនេះ?'})).toBeVisible();
+  await page.locator('#ai-task-mode').selectOption('translator');
+  await expect(page.getByRole('heading',{name:'AI បកប្រែ'})).toBeVisible();
+  await expect(page.locator('#ai-task-primary-label')).toHaveText('ភាសាដើម');
+  await page.locator('#ai-theme').click();
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await page.screenshot({path:test.info().outputPath('translator-khmer-mobile-preview.png')});
   await page.route('**/account/ai/models',route=>route.fulfill({status:503,json:{message:'Unavailable'}}));
   await page.locator('#ai-refresh').click();
   await expect(page.locator('#ai-model-status')).toHaveAttribute('data-error','true');
