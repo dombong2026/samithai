@@ -177,3 +177,13 @@ html[lang="km"] .ai-brand,html[lang="km"] .ai-header-title{letter-spacing:normal
     .ai-chat{min-height:calc(100dvh - 60px);overflow:visible}
     .ai-content{min-height:140px;overflow:visible}
 }
+
+.ai-document-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:8px 10px;margin:0 2px 8px;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
+.ai-document-panel[hidden]{display:none}
+.ai-document-panel label{font-size:12px;font-weight:650;color:var(--muted)}
+.ai-document-panel input{width:100%;min-width:0;font:inherit;font-size:12px;color:var(--ink)}
+.ai-document-panel input::file-selector-button{font:inherit;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:7px 10px;margin-inline-end:8px;cursor:pointer}
+.ai-document-panel p{font-size:12px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.ai-document-panel p:empty{display:none}.ai-document-panel p[data-error="true"]{color:var(--error)}
+
+@media(max-height:780px){.ai-shell:has(.ai-document-panel:not([hidden])),.ai-main:has(.ai-document-panel:not([hidden])){height:auto;min-height:100dvh;overflow:visible}.ai-chat:has(.ai-document-panel:not([hidden])){min-height:calc(100dvh - 60px);overflow:visible}.ai-chat:has(.ai-document-panel:not([hidden])) .ai-content{min-height:160px;overflow:visible}}
