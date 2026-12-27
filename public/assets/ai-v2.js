@@ -78,13 +78,13 @@
         taskHint.textContent=sameLanguages()?taskLabels.same:invalidTask?taskLabels.invalid:taskLabels.help;
         taskHint.dataset.error=String(!!invalidTask);
         model.disabled = busy || checking || model.options.length < 2;
-        fresh.disabled = busy; refresh.disabled = busy || checking;
-        historyRefresh.disabled = busy || historyLoading; search.disabled = busy;
+        fresh.disabled = busy || historyLoading; refresh.disabled = busy || checking || historyLoading;
+        historyRefresh.disabled = busy || historyLoading || checking; search.disabled = busy;
         prompt.readOnly = busy;
         stop.hidden = !generating || !operation;
         stop.disabled = cancelling;
-        for (const button of history.querySelectorAll('button')) button.disabled = busy || historyLoading;
-        for (const button of [rename, remove, exportChat]) button.disabled = busy || !active;
+        for (const button of history.querySelectorAll('button')) button.disabled = busy || historyLoading || checking;
+        for (const button of [rename, remove, exportChat]) button.disabled = busy || historyLoading || checking || !active;
     };
     const headers = {'Accept':'application/json','X-CSRF-TOKEN':csrf};
     const codeFor = code => ({conflict:copy.conflict,limit:copy.limit,cancelled:copy.cancelled,model:copy.modelUnavailable,
@@ -178,7 +178,7 @@
         displayTitle();render(active.messages);renderHistory();remember();
     }
     async function loadHistory(restore=false) {
-        if (historyLoading || locked()) return;
+        if (historyLoading || checking || locked()) return;
         historyLoading=true;notice(historyStatus,copy.loading);sync();
         try {
             const data=await json(copy.historyUrl);
@@ -194,7 +194,7 @@
         finally{historyLoading=false;renderHistory();sync();}
     }
     async function selectChat(id) {
-        if(locked()||historyLoading)return;
+        if(locked()||historyLoading||checking)return;
         mutating=true;sync();notice(chatStatus,'');
         try {
             const data=await json(endpoint(id));adopt(data.conversation);
@@ -210,7 +210,7 @@
         catch(error){if(error.status===404){chats=chats.filter(c=>c.id!==active.id);active=null;displayTitle();render([]);renderHistory();remember();}}
     }
     async function loadModels() {
-        if (checking || locked()) return;
+        if (checking || historyLoading || locked()) return;
         checking = true;
         const previous = model.value;
         while (model.options.length > 1) model.remove(1);
@@ -228,13 +228,13 @@
         finally { checking = false; sync(); }
     }
     fresh.addEventListener('click', () => {
-        if (locked()) return;
+        if (locked() || historyLoading) return;
         active=null;prompt.value='';resetTask();displayTitle();render([]);renderHistory();remember();notice(chatStatus,'');sync();
         if (mobile.matches) collapse(true);
         prompt.focus();
     });
     search.addEventListener('input',renderHistory);
-    historyRefresh.addEventListener('click',()=>loadHistory());
+    historyRefresh.addEventListener('click',()=>loadHistory(!active));
     document.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => {
         if (locked()) return;
         resetTask();prompt.value = button.dataset.prompt; sync(); prompt.focus();
@@ -248,7 +248,7 @@
     rename.addEventListener('click',()=>{if(!active||locked())return;byId('ai-rename-input').value=active.title;renameDialog.showModal();byId('ai-rename-input').select();});
     remove.addEventListener('click',()=>{if(active&&!locked())deleteDialog.showModal();});
     async function mutation(run) {
-        if(!active||locked())return;
+        if(!active||locked()||checking||historyLoading)return;
         mutating=true;sync();notice(chatStatus,'');
         try{await run();}
         catch(error){if(error.status===409)await reconcile();notice(chatStatus,error.message||copy.error,true);}
@@ -354,6 +354,8 @@
         }
     });
     renderTask();
-    loadHistory(true);
-    loadModels();
+    // Sequential bootstrap avoids competing same-session/cache writes on
+    // multi-worker hosts (especially SQLite). Model and history refreshes
+    // are mutually exclusive; streaming cancellation remains concurrent.
+    loadHistory(true).then(loadModels);
 })();

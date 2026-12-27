@@ -84,6 +84,12 @@ jobs:
           done
           curl --silent --fail http://127.0.0.1:8000/register >/dev/null
           SAMITH_AI_EXTERNAL_TEST_SERVER=1 timeout --signal=TERM --kill-after=10s 230s npx playwright test -c playwright.ai-v2.config.mjs
+      - name: Classify isolated test-server errors without request data
+        if: failure()
+        run: |
+          if [ -f storage/logs/laravel.log ]; then
+            grep -Eo 'database is locked|SQLSTATE\[[A-Z0-9]+\]|[A-Za-z]+Exception' storage/logs/laravel.log | sort | uniq -c || true
+          fi
       - name: Upload browser traces on failure
         if: failure()
         uses: actions/upload-artifact@v4
