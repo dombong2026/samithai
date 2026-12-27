@@ -46,6 +46,7 @@ jobs:
           php artisan key:generate
           php artisan migrate --force
           php tests/Fixtures/recovery-data.php
+          php tests/Fixtures/recovery-data.php --inventory > "$RUNNER_TEMP/before.json"
       - name: Backup and restore into a separate test schema
         run: |
           set -Eeuo pipefail
@@ -56,12 +57,16 @@ jobs:
           sha256sum -c "$RUNNER_TEMP/before.sha256"
           mysql --protocol=TCP -h 127.0.0.1 -uroot -e 'CREATE DATABASE samith_recovery_restored CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
           mysql --protocol=TCP -h 127.0.0.1 -uroot samith_recovery_restored < "$RUNNER_TEMP/before.sql"
-          dump samith_recovery_restored > "$RUNNER_TEMP/restored.sql"
-          diff -q "$RUNNER_TEMP/before.sql" "$RUNNER_TEMP/restored.sql"
+          DB_DATABASE=samith_recovery_restored php tests/Fixtures/recovery-data.php --inventory > "$RUNNER_TEMP/restored.json"
+          diff -u "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/restored.json"
           DB_DATABASE=samith_recovery_restored php artisan migrate --force
           DB_DATABASE=samith_recovery_restored php tests/Fixtures/recovery-data.php --verify
-          dump samith_recovery_restored > "$RUNNER_TEMP/after.sql"
-          # Re-running the additive migration may add only its migration-ledger row.
-          sed '/^INSERT INTO `migrations` /d' "$RUNNER_TEMP/before.sql" | sed '/ AUTO_INCREMENT=[0-9]*/s/ AUTO_INCREMENT=[0-9]*//' > "$RUNNER_TEMP/before-normal.sql"
-          sed '/^INSERT INTO `migrations` /d' "$RUNNER_TEMP/after.sql" | sed '/ AUTO_INCREMENT=[0-9]*/s/ AUTO_INCREMENT=[0-9]*//' > "$RUNNER_TEMP/after-normal.sql"
-          diff -q "$RUNNER_TEMP/before-normal.sql" "$RUNNER_TEMP/after-normal.sql"
+          DB_DATABASE=samith_recovery_restored php tests/Fixtures/recovery-data.php --inventory --after-migration > "$RUNNER_TEMP/after.json"
+          diff -u "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json"
+          # Recovery must reject changed data, not simply produce a readable database.
+          mysql --protocol=TCP -h 127.0.0.1 -uroot samith_recovery_restored -e "UPDATE archived_records SET value='altered fixture'"
+          DB_DATABASE=samith_recovery_restored php tests/Fixtures/recovery-data.php --inventory --after-migration > "$RUNNER_TEMP/altered.json"
+          if cmp -s "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/altered.json"; then
+            echo "ERROR: changed private data passed integrity verification"
+            exit 1
+          fi
