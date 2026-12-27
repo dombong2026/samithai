@@ -8,6 +8,9 @@ test('webui rollout: real layout, two themes, Khmer font and honest disabled AI 
   await expect(page.getByRole('heading', { name: 'A space for your next idea.' })).toBeVisible();
   await expect(page.getByText('AI generation is not enabled yet')).toBeVisible();
   await expect(page.locator('.webui-tool')).toHaveCount(4);
+  await expect(page.locator('a[href$="/prompts"], a[href$="/cart"], a[href*="/categories/"]')).toHaveCount(0);
+  expect((await page.request.get('/en/prompts')).status()).toBe(404);
+  expect((await page.request.get('/km/prompts')).status()).toBe(404);
   await expect(page.locator('.webui-languages a[lang="km"]')).toHaveCSS('font-family', /Samith Khmer/);
   await expect.poll(() => page.evaluate(async () => (await document.fonts.load('400 16px "Samith Khmer"', 'ខ្មែរ')).some(face => face.status === 'loaded'))).toBe(true);
   await expect(page.locator('.webui-actions a[href$="/login"]')).toBeVisible();

@@ -1,6 +1,6 @@
 <section class="workspace-task-overview" aria-labelledby="{{ $taskSectionId }}">
 <div class="workspace-task-overview-top">
-<div><div class="eyebrow">PERSONAL WORKSPACE</div><h2 id="{{ $taskSectionId }}">My tasks</h2><p>Your private priorities, independent of marketplace moderation.</p></div>
+<div><div class="eyebrow">PERSONAL WORKSPACE</div><h2 id="{{ $taskSectionId }}">My tasks</h2><p>Your private priorities and next actions.</p></div>
 <a class="btn small" href="{{ route('workspace.tasks') }}"><x-nav-icon name="list-todo"/> Manage tasks</a>
 </div>
 <div class="workspace-task-overview-stats">

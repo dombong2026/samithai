@@ -36,7 +36,7 @@
                 @if(\App\Support\FrontendPageAvailability::enabled('catalog'))
                     <a href="{{ route('prompts.index') }}"><x-nav-icon name="store"/> {{ __('ai.marketplace') }}</a>
                 @endif
-                <a href="{{ route('account.library') }}"><x-nav-icon name="library"/> {{ __('ai.library') }}</a>
+                @if(\App\Support\LegacyMarketplace::enabled())<a href="{{ route('account.library') }}"><x-nav-icon name="library"/> {{ __('ai.library') }}</a>@endif
                 <a href="{{ route('account.settings') }}"><x-nav-icon name="account"/> {{ __('ai.account') }}</a>
                 @if(auth()->user()->isAdmin())
                     <a href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>

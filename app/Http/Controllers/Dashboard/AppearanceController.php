@@ -81,7 +81,7 @@ class AppearanceController extends Controller
         $systemPages = [];
         if (in_array($type, ['all', 'system'], true)) {
             $systemPages = array_values(array_filter(
-                FrontendPageRegistry::protected(), $matches
+                FrontendPageRegistry::protected(), fn ($entry) => $matches($entry) && (\App\Support\LegacyMarketplace::enabled() || !in_array($entry['key'], ['account_saved','creator_prompts','creator_prompt_reviews','creator_quality_queue','admin_quality_queue','creator_prompt_quality','creator_insights'], true))
             ));
         }
 
@@ -114,13 +114,16 @@ class AppearanceController extends Controller
         abort_unless($request->user()?->isAdmin(),403);
         $data = $request->validate([
             'site_name' => ['required','string','max:80'],
-            'site_description' => ['required','string','max:300'],
-            'hero_title' => ['required','string','max:180'],
-            'hero_subtitle' => ['required','string','max:450'],
+            'site_description' => [\App\Support\LegacyMarketplace::enabled() ? 'required' : 'sometimes','string','max:300'],
+            'hero_title' => [\App\Support\LegacyMarketplace::enabled() ? 'required' : 'sometimes','string','max:180'],
+            'hero_subtitle' => [\App\Support\LegacyMarketplace::enabled() ? 'required' : 'sometimes','string','max:450'],
             'primary_color' => ['required','regex:/^#[0-9A-Fa-f]{6}$/'],
             'secondary_color' => ['required','regex:/^#[0-9A-Fa-f]{6}$/'],
             'logo_media_id' => ['nullable','integer','exists:media_assets,id'],
         ]);
+        if (!\App\Support\LegacyMarketplace::enabled()) {
+            unset($data['site_description'], $data['hero_title'], $data['hero_subtitle']);
+        }
         if (filled($data['logo_media_id'] ?? null)) {
             abort_unless(MediaAsset::whereKey($data['logo_media_id'])->where('kind','image')->exists(),422);
         }
