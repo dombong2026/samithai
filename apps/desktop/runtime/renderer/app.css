@@ -1,6 +1,14 @@
+@font-face {
+    font-family: "Noto Sans Khmer Variable";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url("./fonts/noto-sans-khmer-khmer-wght-normal.woff2") format("woff2");
+    unicode-range: U+1780-17FF, U+19E0-19FF, U+200B-200D, U+25CC;
+}
 :root{color-scheme:light;--canvas:#f7f9f7;--sidebar:#edf2ee;--surface:#fff;--active:#dce9df;--ink:#16251c;--muted:#53665a;--line:#cdd9d0;--primary:#276341;--on:#fff;--focus:#287b4c;--danger:#a02d2d;--shadow:0 12px 32px #20372b10}
 :root[data-theme="dark"]{color-scheme:dark;--canvas:#111815;--sidebar:#19241e;--surface:#202d25;--active:#2a4032;--ink:#edf5ef;--muted:#a6b9ac;--line:#394c40;--primary:#85d7a0;--on:#142b1d;--focus:#a2e4b5;--danger:#ffb9b5;--shadow:0 12px 32px #0003}
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.55 "Inter","Noto Sans Khmer",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.55 "Inter","Noto Sans Khmer Variable","Noto Sans Khmer",system-ui,-apple-system,"Segoe UI",sans-serif}
 html[lang="km"] body{line-height:1.75}button,textarea,select{font:inherit;color:inherit}button{cursor:pointer}button:disabled,select:disabled{opacity:.55;cursor:not-allowed}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .workspace{display:grid;grid-template-columns:252px minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}.workspace[data-collapsed="true"]{grid-template-columns:minmax(0,1fr)}.workspace[data-collapsed="true"] .sidebar{display:none}
 .sidebar{display:flex;flex-direction:column;min-height:0;gap:16px;background:var(--sidebar);border-right:1px solid var(--line);padding:24px 16px 16px}
@@ -31,3 +39,5 @@ dialog{max-width:570px;width:calc(100% - 36px);background:var(--surface);color:v
 .message-tools{display:flex;justify-content:flex-end;margin-top:6px}.message-tools .subtle{min-height:38px}
 .chat-toolbar{flex-wrap:wrap}.chat-toolbar>div{flex-wrap:wrap}
 @media(max-width:420px){.task-options{gap:5px}.task-choice select{flex:1}.task-choice label{flex-basis:100%}}
+
+html[lang="km"] .welcome h1{letter-spacing:normal;line-height:1.6}

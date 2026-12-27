@@ -17,6 +17,7 @@ on:
       - 'routes/web.php'
       - 'resources/views/ai/**'
       - 'public/assets/ai-v2.*'
+      - 'public/assets/fonts/**'
       - 'tests/ai-browser/**'
       - 'playwright.ai-v2.config.mjs'
       - '.github/workflows/ai-v2-browser.yml'

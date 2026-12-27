@@ -350,7 +350,7 @@
         }catch(error){
             await reconcile();notice(chatStatus,operation?copy.interrupted:(error.message||copy.error),true);
         }finally{
-            generating=false;operation=null;cancelling=false;render(active?.messages??[]);sync();prompt.focus();
+            generating=false;operation=null;cancelling=false;render(active?.messages??[]);sync();prompt.focus({preventScroll:true});
         }
     });
     renderTask();

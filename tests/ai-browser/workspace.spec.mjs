@@ -89,6 +89,14 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
     await expect(page.locator('#ai-task-mode')).toHaveValue(kind);
   }
   await expect(page.locator('#ai-history-list button')).toHaveCount(3);
+  // The reply must be physically visible above the composer, not merely in the DOM.
+  await expect.poll(()=>page.evaluate(()=>{
+    const result=document.querySelector('[data-role="assistant"]');
+    const area=document.querySelector('.ai-content').getBoundingClientRect();
+    const reply=result.getBoundingClientRect();
+    const composer=document.querySelector('.ai-composer-wrap').getBoundingClientRect();
+    return reply.bottom<=composer.top+2&&reply.top>=area.top-2&&reply.bottom<=area.bottom+2;
+  })).toBe(true);
   await page.screenshot({path:test.info().outputPath('translator-desktop-preview.png')});
   for(const width of [320,390,768,1024,1440]){
     await page.setViewportSize({width,height:900});
@@ -106,6 +114,11 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('#ai-task-primary-label')).toHaveText('ភាសាដើម');
   await page.locator('#ai-theme').click();
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  const khmerFontLoaded=await page.evaluate(async()=>{
+    const fonts=await document.fonts.load('15px "Noto Sans Khmer Variable"','ភាសាខ្មែរ');
+    return fonts.length>0&&fonts.every(font=>font.status==='loaded');
+  });
+  expect(khmerFontLoaded).toBe(true);
   await page.screenshot({path:test.info().outputPath('translator-khmer-mobile-preview.png')});
   await page.route('**/account/ai/models',route=>route.fulfill({status:503,json:{message:'Unavailable'}}));
   await page.locator('#ai-refresh').click();

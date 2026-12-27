@@ -9,7 +9,7 @@ const {History,MAX_MESSAGES}=require('./history.cjs');
 const {compileTask}=require('./task-prompt.cjs');
 
 const PAGE='samith://workspace/index.html';
-const ASSETS=new Set(['/index.html','/app.css','/app.js']);
+const ASSETS=new Set(['/index.html','/app.css','/app.js','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
 const CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
 const smoke=app.commandLine.hasSwitch('samith-smoke-test');
 const fixtureSmoke=smoke&&app.commandLine.hasSwitch('samith-smoke-fixture');
@@ -136,6 +136,8 @@ async function createWindow(){
             const language=document.getElementById('language');
             language.value='km';language.dispatchEvent(new Event('change'));
             const khmer=document.documentElement.lang==='km';
+            const faces=await document.fonts.load('15px "Noto Sans Khmer Variable"','ភាសាខ្មែរ');
+            const khmerFont=faces.length>0&&faces.every(face=>face.status==='loaded');
             language.value='en';language.dispatchEvent(new Event('change'));
             document.getElementById('new').click();
             for(let n=0;n<50&&!document.querySelector('.chat-item');n++)await new Promise(resolve=>setTimeout(resolve,50));
@@ -168,9 +170,9 @@ async function createWindow(){
                 const taskState=await window.samithLocal.state();
                 streamChecked=ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===4;
             }
-            return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer};
+            return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer,khmerFont};
         })()`);
-        if(app.getVersion()!=='0.0.1'||!result.version||!result.catalog||!result.streamChecked||result.url!==PAGE||result.title!=='Samith AI'||!result.bridge||result.require!=='undefined'||!result.state||!result.system||!result.localCreated||!result.themeChanged||!result.khmer) throw new Error('Desktop smoke failed');
+        if(app.getVersion()!=='0.0.1'||!result.version||!result.catalog||!result.streamChecked||result.url!==PAGE||result.title!=='Samith AI'||!result.bridge||result.require!=='undefined'||!result.state||!result.system||!result.localCreated||!result.themeChanged||!result.khmer||!result.khmerFont) throw new Error('Desktop smoke failed');
         console.log('SAMITH_DESKTOP_SMOKE_OK');app.exit(0);
     }
 }
@@ -189,6 +191,7 @@ if(single){
             if(url.host!=='workspace'||!ASSETS.has(url.pathname)||url.search||request.method!=='GET') return new Response('Not found',{status:404});
             const response=await net.fetch(pathToFileURL(path.join(__dirname,'renderer',url.pathname.slice(1))).href);
             const headers=new Headers(response.headers);headers.set('Content-Security-Policy',CSP);headers.set('X-Content-Type-Options','nosniff');
+            if(url.pathname.endsWith('.woff2'))headers.set('Content-Type','font/woff2');
             return new Response(response.body,{status:response.status,headers});
         });
         installHandlers();
