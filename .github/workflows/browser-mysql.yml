@@ -7,6 +7,7 @@ on:
     paths:
       - 'composer.lock'
       - 'app/Support/AiConversationStore.php'
+      - 'app/Support/AiDocumentPrompt.php'
       - 'app/Http/Controllers/Ai*Controller.php'
       - 'app/Models/AiConversation.php'
       - 'database/migrations/*_create_ai_conversations.php'

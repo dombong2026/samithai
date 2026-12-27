@@ -12,7 +12,7 @@ A professional original AI workspace with one shared product identity and one re
 | Streaming, stop generation, retry, copy, code blocks and safe Markdown | Yes | Yes | 2–3 |
 | Model manager, hardware/disk detection, download progress/cancel, verification, update/remove | View approved server models; operator controls | Native local setup/install | 3 |
 | AI Writer, Developer and Translator (English / Khmer) | Yes | Yes | 4 |
-| File/document analysis, OCR, citations, personal knowledge bases | Private retrieval | Local only | 5 |
+| File/document analysis, citations, OCR, personal knowledge bases | Bounded text/Markdown excerpt preview first; later private retrieval | Same bounded excerpt preview, local only | 5 |
 | Image understanding, generation, audio transcription/voice | Hardware/service dependent | Additional local engines | 5 |
 | Controlled tools/agents, permissions, approvals, activity | Yes | Local sandbox | 6 |
 | Historical licenses and order records | Read-only owner/staff access; no storefront or transactions | Not applicable | Retirement |

@@ -101,6 +101,9 @@ final class AiTaskPrompt
         $kind = $task['kind'];
         $primary = $task['primary'];
         $secondary = $task['secondary'];
+        if ($kind === 'document') {
+            return AiDocumentPrompt::compile($input, $primary, $secondary);
+        }
         $options = self::OPTIONS[$kind] ?? null;
         if (! $options || ! isset($options['primary'][$primary], $options['secondary'][$secondary])
             || ($kind === 'translator' && $primary === $secondary)) {

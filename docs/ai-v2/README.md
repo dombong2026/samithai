@@ -11,6 +11,7 @@ Canonical, version-controlled product brief for future chats and engineers. The 
 | [Roadmap](ROADMAP.md) | Phases, builds, acceptance and migration |
 | [Status](STATUS.md) | Living ledger and continuation instructions |
 | [Developer setup](DEVELOPMENT.md) | Reproducible V2 alpha setup and testing |
+| [Document analysis](DOCUMENTS.md) | Bounded local-file intake, reference checks, privacy and next PDF/OCR phase |
 
 Entry point for new sessions: root [AGENTS.md](../../AGENTS.md). Ask future assistants to inspect GitHub main and any open V2 PR, then read these documents, rather than relying on chat memory.
 

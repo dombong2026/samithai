@@ -125,3 +125,57 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('#ai-model-status')).toHaveAttribute('data-error','true');
   await expect(page.locator('#ai-send')).toBeDisabled();
 });
+
+
+test('bounded document import, citation grounding and honest file boundaries', async ({page}) => {
+  await page.goto('/register');
+  await page.locator('#name').fill('Document Browser Test');
+  await page.locator('#email').fill('doc-browser-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@example.test');
+  await page.locator('#password').fill('SecurePass12345');
+  await page.locator('#password_confirmation').fill('SecurePass12345');
+  await page.getByRole('button',{name:'Create account'}).click();
+  await page.goto('/account/ai');
+  await expect(page.locator('#ai-model')).toHaveValue('test:local');
+  await page.locator('#ai-task-mode').selectOption('document');
+  await expect(page.getByRole('heading',{name:'AI Documents'})).toBeVisible();
+  const file=page.locator('#ai-document-file'),prompt=page.locator('#ai-prompt'),send=page.locator('#ai-send');
+  await expect(file).toBeVisible();
+  await file.setInputFiles({name:'unsupported.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7')});
+  await expect(page.locator('#ai-document-status')).toHaveAttribute('data-error','true');
+  await expect(send).toBeDisabled();
+  await file.setInputFiles({name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from([0xff,0xfe])});
+  await expect(page.locator('#ai-document-status')).toHaveAttribute('data-error','true');
+  await file.setInputFiles({name:'large.md',mimeType:'text/markdown',buffer:Buffer.from('x'.repeat(2501))});
+  await expect(page.locator('#ai-document-status')).toHaveAttribute('data-error','true');
+  await prompt.fill(Array(81).fill('line').join('\n'));
+  await expect(send).toBeDisabled();
+  await file.setInputFiles({name:'private-source.md',mimeType:'text/markdown',buffer:Buffer.from('Fixture document line one.\r\nFixture document line two.')});
+  await expect(prompt).toHaveValue('Fixture document line one.\nFixture document line two.');
+  await expect(page.locator('#ai-document-status')).toContainText('Text loaded');
+  await expect(page.locator('#ai-document-privacy')).toContainText('hosted engine');
+  await expect(page.locator('#ai-history-list button')).toHaveCount(0);
+  for (const width of [320,390,768,1024,1440]) {
+    await page.setViewportSize({width,height:900});
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+    await expect(file).toBeVisible();
+    await expect(send).toBeEnabled();
+  }
+  await page.locator('#ai-theme').click();
+  await page.screenshot({path:test.info().outputPath('documents-desktop-preview.png')});
+  await send.click();
+  await expect(page.locator('[data-role="assistant"] p')).toContainText('Document fixture result [L1]');
+  await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check: cited line numbers exist');
+  await expect(page.locator('[data-role="user"] p')).toContainText('L2: Fixture document line two.');
+  await expect(page.locator('#ai-conversation-title')).toHaveText('AI Documents');
+  await page.reload();
+  await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check');
+  await page.locator('#ai-new-chat').click();
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('#ai-menu').click();
+  await page.locator('a[lang="km"]').click();
+  await page.locator('#ai-task-mode').selectOption('document');
+  await expect(page.getByRole('heading',{name:'AI ឯកសារ'})).toBeVisible();
+  await expect(page.locator('#ai-document-privacy')).toContainText('ឯកសារ');
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await page.screenshot({path:test.info().outputPath('documents-khmer-mobile-preview.png')});
+});

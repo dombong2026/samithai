@@ -1,5 +1,6 @@
 'use strict';
 const {LocalError}=require('./local-ollama.cjs');
+const {compileDocument}=require('./document-prompt.cjs');
 const MAX_INPUT=3600;
 const OPTIONS={
   "writer": {
@@ -84,6 +85,7 @@ function compileTask(input,task){
         !['kind','primary','secondary'].every(key=>Object.hasOwn(task,key)&&typeof task[key]==='string')||
         [...input].length>MAX_INPUT)throw new LocalError('invalid');
     const {kind,primary,secondary}=task;
+    if(kind==='document')return compileDocument(input,primary,secondary);
     if(!Object.hasOwn(OPTIONS,kind))throw new LocalError('invalid');
     const options=OPTIONS[kind];
     if(!Object.hasOwn(options.primary,primary)||!Object.hasOwn(options.secondary,secondary)||

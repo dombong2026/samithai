@@ -13,6 +13,10 @@ async function run(){
         req.on('end',()=>{
             const data=JSON.parse(body);
             const prompt=data.messages.at(-1)?.content??'';
+            if(prompt.includes('--- BEGIN NUMBERED SOURCE ---')){
+                if(data.messages.length!==1||!prompt.startsWith('Summarize the source faithfully. Answer in English.')||!prompt.includes('L1: Fixture document line one.\nL2: Fixture document line two.')){res.writeHead(400);res.end();return;}
+                res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame('Document fixture result [L1]',true));return;
+            }
             const task=prompt.match(/\n\nUser input:\nfixture (writer|developer|translator)$/);
             if(task){
                 const expected={writer:'Rewrite the supplied text',developer:'Review the supplied code',translator:'Translate from English to Khmer'}[task[1]];

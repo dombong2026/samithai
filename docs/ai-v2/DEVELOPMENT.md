@@ -25,3 +25,7 @@ In the preview composer choose AI Writer (action and tone), AI Developer (action
 
 ## Retirement regression
 The default application is AI-first, including when the hosted AI flag is off. Run `php artisan test --filter=LegacyMarketplaceRetirementTest` and `npx playwright test --config=playwright.webui.config.mjs` with inference disconnected. The older PHP/browser compatibility fixtures deliberately exercise the previous storefront only inside test environments; never apply the test-mode environment switch to a deployed app. Test restored historical license/order access without new checkout; do not alter production records.
+
+
+## Phase 5A: AI Documents
+Select AI Documents in the workspace tool menu; choose summary, key findings or decisions/action items and English or Khmer. Select a small UTF-8 text/Markdown file or paste an excerpt, review the text, and Run task. Verify line numbering and the reference status in the saved result; cross-check actual claims manually. See [document analysis contract](DOCUMENTS.md) for limits, consent, privacy, test cases and pending PDF/OCR work. Use `php artisan test --filter=AiConversationTest` plus existing workspace browser workflow; in apps/desktop run `npm test`, `npm run smoke` and `npm run smoke:fixture`. Run native CI on both macOS architectures and Windows x64; real local-only inference remains separate physical-device acceptance.

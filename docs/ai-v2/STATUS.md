@@ -1,3 +1,12 @@
+> **Current development — 2026-12-28; v0.0.1:** PR #11 merged at `03bd136ac513c80617285bde0f7ce282fdc56789`. All six post-merge push workflows passed: Laravel, PHP 8.3/8.4/8.5, Browser/MySQL, isolated queue, recovery drill, web release ZIP. Legacy retirement remains authoritative. PR #12 is based on an older marketplace-preservation policy; do not merge stale changes that reactivate the store. Reconcile independently if the owner later requests its homepage changes.
+
+## Current increment: Phase 5A — AI Documents
+- Work from verified main on a dedicated PR. Bounded UTF-8 TXT/Markdown file selection and paste with independent trusted PHP/Node compilers, three analysis actions and EN/KM output, numbered excerpt and deterministic final reference syntax/range status. Existing auth/ownership, local-only desktop, completed-turn history, stream/cancel/export and gates unchanged. No PDF/OCR, new storage endpoint, dependencies, schema, production deployment, web-to-desktop API or version increment.
+- Added server/compiler tests, browser fixture checks and native fixture UI checks. Local JS syntax and focused Node tests passed; check exact PR's actual CI before calling native/browser/HTTP tests green.
+- Next: verify this PR's exact web/native jobs; review UX, real local-only hardware and model-quality acceptance; Phase 5B bounded PDF extraction/page citations and OCR after dependency/security review. Do not merge or deploy without approval.
+
+---
+
 > **Current direction — 2026-12-28:** The owner has retired the former marketplace from main. [LEGACY_RETIREMENT.md](LEGACY_RETIREMENT.md) supersedes historical marketplace-preservation/parity instructions below. Existing historical records remain intact. Version v0.0.1; no production deployment or service activation in this change.
 
 ## Current increment: AI-first retirement

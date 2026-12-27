@@ -6,6 +6,7 @@ on:
       - 'app/Http/Controllers/Ai*Controller.php'
       - 'app/Support/AiConversationStore.php'
       - 'app/Support/AiTaskPrompt.php'
+      - 'app/Support/AiDocumentPrompt.php'
       - 'app/Support/AiStreamCancelled.php'
       - 'app/Models/AiConversation.php'
       - 'database/migrations/*_create_ai_conversations.php'

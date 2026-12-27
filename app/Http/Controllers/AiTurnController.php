@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\AiConversationStore;
+use App\Support\AiDocumentPrompt;
 use App\Support\AiStreamCancelled;
 use App\Support\AiTaskPrompt;
 use App\Support\HostedOllama;
@@ -47,7 +48,8 @@ final class AiTurnController extends Controller
             'operation' => ['required', 'uuid'],
             'task' => ['sometimes', 'array:kind,primary,secondary'],
         ]);
-        $prompt = trim($data['prompt']);
+        $source = trim($data['prompt']);
+        $prompt = $source;
         abort_if($prompt === '', 422);
         $task = $data['task'] ?? null;
         $prompt = AiTaskPrompt::compile($prompt, $task);
@@ -66,7 +68,7 @@ final class AiTurnController extends Controller
         $key = $this->cancelKey($user, $conversation, $data['operation']);
         $context = $store->context($chat, $prompt);
 
-        return response()->stream(function () use ($store, $ollama, $chat, $revision, $context, $data, $prompt, $key): void {
+        return response()->stream(function () use ($store, $ollama, $chat, $revision, $context, $data, $prompt, $key, $source, $task): void {
             $previousAbort = ignore_user_abort(true);
             $lock = null;
             $acquired = false;
@@ -94,6 +96,9 @@ final class AiTurnController extends Controller
                     static fn (string $delta) => $emit(['type' => 'delta', 'content' => $delta]), $cancelled);
                 if ($cancelled()) {
                     throw new AiStreamCancelled;
+                }
+                if (($task['kind'] ?? null) === 'document') {
+                    $reply = AiDocumentPrompt::checkedReply($source, $reply, $task['secondary']);
                 }
                 // Only complete successful responses are persisted; a stale or
                 // deleted conversation cannot be overwritten by late inference.

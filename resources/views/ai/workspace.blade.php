@@ -105,7 +105,7 @@
                         <div class="ai-task-choice">
                             <label for="ai-task-mode">{{ __('ai.tasks.tool') }}</label>
                             <select id="ai-task-mode">
-                                @foreach(['assistant','writer','developer','translator'] as $tool)
+                                @foreach(['assistant','writer','developer','translator','document'] as $tool)
                                     <option value="{{ $tool }}">{{ __('ai.tasks.'.($tool === 'assistant' ? $tool : $tool.'.label')) }}</option>
                                 @endforeach
                             </select>
@@ -114,6 +114,12 @@
                             <label><span id="ai-task-primary-label"></span><select id="ai-task-primary"></select></label>
                             <label><span id="ai-task-secondary-label"></span><select id="ai-task-secondary"></select></label>
                             <p id="ai-task-hint">{{ __('ai.tasks.help') }}</p>
+                        </div>
+                        <div id="ai-document-panel" class="ai-document-panel" hidden>
+                            <label for="ai-document-file">{{ __('ai.tasks.document.file') }}</label>
+                            <input id="ai-document-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-describedby="ai-document-status ai-document-privacy">
+                            <p id="ai-document-status" role="status"></p>
+                            <p id="ai-document-privacy">{{ __('ai.tasks.document.webPrivacy') }}</p>
                         </div>
                         <label class="ai-sr-only" for="ai-prompt">{{ __('ai.prompt_label') }}</label>
                         <textarea id="ai-prompt" name="prompt" rows="3" maxlength="4000" required placeholder="{{ __('ai.prompt_placeholder') }}"></textarea>
