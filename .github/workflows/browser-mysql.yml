@@ -11,6 +11,15 @@ on:
       - 'app/Models/AiConversation.php'
       - 'database/migrations/*_create_ai_conversations.php'
       - 'tests/Feature/AiConversationTest.php'
+      - 'resources/views/layouts/**'
+      - 'resources/views/marketplace/home.blade.php'
+      - 'resources/views/partials/ai-portal.blade.php'
+      - 'resources/views/partials/branding-head.blade.php'
+      - 'public/assets/webui.css'
+      - 'lang/*/webui.php'
+      - 'config/samith.php'
+      - 'tests/webui-browser/**'
+      - 'playwright.webui.config.mjs'
       - '.github/workflows/browser-mysql.yml'
   workflow_dispatch:
 
@@ -78,6 +87,16 @@ jobs:
           npx playwright install chromium --with-deps
       - name: Desktop and mobile browser smoke
         run: npx playwright test --config=playwright.config.mjs
+      - name: AI-first website browser acceptance (inference disabled)
+        run: npx playwright test --config=playwright.webui.config.mjs
+      - name: Upload responsive WebUI screenshots
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: samith-webui-responsive-screenshots
+          path: test-results/webui-rollout-*/**/*.png
+          if-no-files-found: error
+          retention-days: 5
       - name: Create an empty installer acceptance database
         run: |
           php -r '$pdo=new PDO("mysql:host=127.0.0.1;port=3306","root","test_only_password"); $pdo->exec("CREATE DATABASE IF NOT EXISTS samith_installer CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"); $pdo->exec("CREATE DATABASE IF NOT EXISTS samith_occupied CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"); $pdo->exec("CREATE TABLE IF NOT EXISTS samith_occupied.legacy_records (id BIGINT PRIMARY KEY)");'
