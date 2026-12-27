@@ -128,3 +128,13 @@ dialog::backdrop{background:#111815aa}
 dialog h2{font-size:20px;margin:0 0 12px}dialog p{color:var(--muted)}dialog label{display:block;margin-bottom:6px}
 .ai-dialog-actions{justify-content:flex-end;margin-top:18px}
 @media(max-width:767px){.ai-history-list{max-height:160px}.ai-conversation-bar{gap:6px}.ai-conversation-actions{flex-basis:100%}.ai-chat{min-height:calc(100dvh - 60px)}.ai-conversation-bar h2{font-size:14px}.ai-history input{min-height:44px}}
+
+/* Structured tool controls share the workspace's established semantic tokens. */
+.ai-task-choice{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 2px 10px;font-size:13px}
+.ai-task-choice label,.ai-task-options label{font-size:12px;font-weight:650;color:var(--muted)}
+.ai-task-choice select,.ai-task-options select{min-width:0;max-width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--canvas);color:var(--ink)}
+.ai-task-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 2px 10px}
+.ai-task-options label{display:grid;gap:4px;min-width:0}.ai-task-options select{width:100%}
+.ai-task-options p{grid-column:1/-1;margin:0;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.ai-task-options p[data-error="true"]{color:var(--error)}
+@media(max-width:380px){.ai-task-options{grid-template-columns:minmax(0,1fr)}}

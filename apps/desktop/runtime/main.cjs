@@ -1,11 +1,12 @@
 'use strict';
-const {app,BrowserWindow,ipcMain,protocol,session,net,shell,dialog}=require('electron');
+const {app,BrowserWindow,ipcMain,protocol,session,net,shell,dialog,clipboard}=require('electron');
 const path=require('node:path');
 const os=require('node:os');
 const fsSync=require('node:fs');
 const {pathToFileURL}=require('node:url');
 const {createOllama,LocalError,CATALOG}=require('./local-ollama.cjs');
 const {History,MAX_MESSAGES}=require('./history.cjs');
+const {compileTask}=require('./task-prompt.cjs');
 
 const PAGE='samith://workspace/index.html';
 const ASSETS=new Set(['/index.html','/app.css','/app.js']);
@@ -52,6 +53,23 @@ function installHandlers(){
     expose('samith:select-chat',id=>history.select(id),op);
     expose('samith:rename-chat',(id,title)=>history.rename(id,title),op);
     expose('samith:delete-chat',id=>history.remove(id),op);
+    // Only allow copying saved messages, not arbitrary renderer-supplied data.
+    expose('samith:copy-message',(id,index)=>{
+        const item=history.find(id);
+        if(!Number.isInteger(index)||index<0||index>=item.messages.length)throw new LocalError('invalid');
+        clipboard.writeText(item.messages[index].content);
+        return true;
+    },{needsStorage:true});
+    // Destination is chosen explicitly using the native dialog; no renderer
+    // file paths, arbitrary filesystem IPC, or network transfer.
+    expose('samith:export-chat',async id=>{
+        const item=history.find(id);
+        const result=await dialog.showSaveDialog(win,{title:'Export conversation',defaultPath:'samith-ai-conversation.txt',filters:[{name:'Text',extensions:['txt']}]});
+        if(result.canceled||!result.filePath)return false;
+        const text=[item.title||'Samith AI',...item.messages.map(m=>(m.role==='user'?'You':'Samith AI')+'\n'+m.content)].join('\n\n');
+        try{await fsSync.promises.writeFile(result.filePath,text,{encoding:'utf8',mode:0o600});}catch{throw new LocalError('storage');}
+        return true;
+    },op);
     expose('samith:models',()=>ollama.list());
     expose('samith:catalog',()=>CATALOG);
     expose('samith:installer',async()=>{
@@ -82,11 +100,12 @@ Ollama នឹងទាញយកគំរូតាមអ៊ីនធឺណិត�
         });
     },{mutation:true});
     expose('samith:system',()=>({platform:process.platform,arch:process.arch,ramGiB:Math.round(os.totalmem()/1024**3)}));
-    expose('samith:send',async(id,model,prompt)=>{
-        if(typeof prompt!=='string'||!prompt.trim()||[...prompt].length>4000) throw new LocalError('invalid');
+    expose('samith:send',async(id,model,prompt,task)=>{
+        const compiled=compileTask(prompt,task);
         const current=history.find(id);
+        if(task!=null&&current.messages.length)throw new LocalError('invalid');
         if(current.messages.length>=MAX_MESSAGES) throw new LocalError('limit');
-        const user={role:'user',content:prompt.trim()};
+        const user={role:'user',content:compiled};
         let recent=current.messages.slice(-10);
         while(recent.length&&[...recent,user].reduce((n,m)=>n+[...m.content].length,0)>16000) recent=recent.slice(2);
         return withOperation('chat',async signal=>{
@@ -136,7 +155,18 @@ async function createWindow(){
                 stop.click();
                 const stopped=await waitFor(()=>stop.hidden&&prompt.value==='fixture cancel');
                 const final=await window.samithLocal.state();
-                streamChecked=ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2;
+                const mode=document.getElementById('task-mode'),primary=document.getElementById('task-primary'),secondary=document.getElementById('task-secondary');
+                let tasksChecked=true;
+                for(const [kind,first,second,prefix] of [['writer','rewrite','professional','Rewrite the supplied text'],['developer','review','php','Review the supplied code'],['translator','en','km','Translate from English to Khmer']]){
+                    mode.value=kind;mode.dispatchEvent(new Event('change'));
+                    primary.value=first;secondary.value=second;secondary.dispatchEvent(new Event('change'));
+                    prompt.value='fixture '+kind;prompt.dispatchEvent(new Event('input'));send.click();
+                    const success=await waitFor(()=>stop.hidden&&document.getElementById('messages').textContent.includes('Task fixture result')&&!prompt.value);
+                    const result=await window.samithLocal.state();
+                    tasksChecked=tasksChecked&&success&&result.ok&&result.data.conversations[0].messages.length===2&&result.data.conversations[0].messages[0].content.startsWith(prefix);
+                }
+                const taskState=await window.samithLocal.state();
+                streamChecked=ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===4;
             }
             return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer};
         })()`);

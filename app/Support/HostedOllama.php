@@ -157,13 +157,21 @@ final class HostedOllama
                 }
                 $done = $data['done'];
             };
+            // Read to the NDJSON delimiter without waiting for a large transport
+            // buffer. Normal model frames are small; bound hostile frames/total
+            // bytes. Poll the shared cancellation cache on time and frame
+            // boundaries rather than on every byte.
+            $nextCancelCheck = 0;
             while (! $body->eof()) {
-                $check();
-                if (hrtime(true) >= $deadline) {
+                $now = hrtime(true);
+                if ($now >= $deadline) {
                     throw new RuntimeException('Stream timeout');
                 }
-                $chunk = $body->read(4096);
-                $check();
+                if ($now >= $nextCancelCheck) {
+                    $check();
+                    $nextCancelCheck = $now + 100_000_000;
+                }
+                $chunk = $body->read(1);
                 if ($chunk === false || ($chunk === '' && ! $body->eof()) || hrtime(true) >= $deadline) {
                     throw new RuntimeException('Stream timeout');
                 }
@@ -171,13 +179,14 @@ final class HostedOllama
                 if ($bytes > 16 * 1024 * 1024) {
                     throw new RuntimeException('Stream limit');
                 }
-                $buffer .= $chunk;
-                while (($end = strpos($buffer, "\n")) !== false) {
-                    $record(substr($buffer, 0, $end));
-                    $buffer = substr($buffer, $end + 1);
-                }
-                if (strlen($buffer) > 131072) {
-                    throw new RuntimeException('Stream limit');
+                if ($chunk === "\n") {
+                    $record($buffer);
+                    $buffer = '';
+                } else {
+                    $buffer .= $chunk;
+                    if (strlen($buffer) > 131072) {
+                        throw new RuntimeException('Stream limit');
+                    }
                 }
             }
             $record($buffer);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\AiConversationStore;
 use App\Support\AiStreamCancelled;
+use App\Support\AiTaskPrompt;
 use App\Support\HostedOllama;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -44,9 +45,17 @@ final class AiTurnController extends Controller
             'prompt' => ['required', 'string', 'max:4000'],
             'revision' => ['required', 'integer', 'min:0', 'max:1000000'],
             'operation' => ['required', 'uuid'],
+            'task' => ['sometimes', 'array:kind,primary,secondary'],
         ]);
         $prompt = trim($data['prompt']);
         abort_if($prompt === '', 422);
+        $task = $data['task'] ?? null;
+        $prompt = AiTaskPrompt::compile($prompt, $task);
+        // Structured tasks begin in an empty conversation, preventing accidental
+        // reuse of an unrelated prior conversation's private context.
+        if ($task !== null && $chat->messages !== []) {
+            return response()->json(['code' => 'conflict'], 409);
+        }
         $revision = (int) $data['revision'];
         if ($chat->revision !== $revision) {
             return response()->json(['code' => 'conflict'], 409);

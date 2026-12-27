@@ -167,4 +167,59 @@ final class AiConversationTest extends TestCase
         $this->assertSame(['type'=>'error','code'=>'conflict'],end($events));
         $this->getJson(route('ai.conversations.show',$id))->assertJsonPath('conversation.revision',1)->assertJsonCount(0,'conversation.messages');
     }
+    public function test_structured_tasks_compile_fixed_options_and_never_use_other_conversations(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->fakeStream($this->frames('Fixture result'));
+        $cases = [
+            ['writer', 'rewrite', 'professional', 'Rewrite the supplied text while preserving its meaning. Tone: Professional. Return the requested writing; do not invent facts.'],
+            ['developer', 'review', 'php', 'Review the supplied code for correctness, security and maintainability. Language: PHP. Return explanation and code as text only; do not claim to run commands or tests.'],
+            ['translator', 'en', 'km', 'Translate from English to Khmer. Preserve meaning, names and formatting. Return only the translation.'],
+        ];
+        foreach ($cases as [$kind, $primary, $secondary, $instruction]) {
+            $id = $this->createChat()['id'];
+            $input = $this->turnInput();
+            $input['task'] = compact('kind', 'primary', 'secondary');
+            $input['prompt'] = 'Private source សួស្តី';
+            $compiled = $instruction."\n\nUser input:\n".$input['prompt'];
+            $events = $this->events($this->postJson(route('ai.conversations.turn', $id), $input));
+            $this->assertSame('done', end($events)['type']);
+            $this->assertSame($compiled, end($events)['conversation']['messages'][0]['content']);
+            $this->assertSame('Fixture result', end($events)['conversation']['messages'][1]['content']);
+            Http::assertSent(fn (Request $request) => $request->url() === self::CHAT
+                && $request['messages'] === [['role' => 'user', 'content' => $compiled]]);
+        }
+        $input['revision'] = 1;
+        $input['operation'] = (string) Str::uuid();
+        $this->postJson(route('ai.conversations.turn', $id), $input)->assertStatus(409);
+    }
+
+    public function test_invalid_task_choices_are_rejected_before_model_access(): void
+    {
+        $invalid = [
+            ['kind' => 'translator', 'primary' => 'en', 'secondary' => 'en'],
+            ['kind' => 'translator', 'primary' => 'auto', 'secondary' => 'auto'],
+            ['kind' => 'developer', 'primary' => 'execute', 'secondary' => 'php'],
+            ['kind' => 'writer', 'primary' => 'draft', 'secondary' => ['professional']],
+            ['kind' => 'writer', 'primary' => 'draft', 'secondary' => 'professional', 'endpoint' => 'https://example.test'],
+            ['kind' => 'writer', 'primary' => 'draft'],
+        ];
+        foreach ($invalid as $task) {
+            $this->actingAs(User::factory()->create());
+            $id = $this->createChat()['id'];
+            $input = $this->turnInput();
+            $input['task'] = $task;
+            $this->postJson(route('ai.conversations.turn', $id), $input)->assertUnprocessable();
+            $this->getJson(route('ai.conversations.show', $id))->assertJsonPath('conversation.messages', []);
+        }
+        $this->actingAs(User::factory()->create());
+        $id = $this->createChat()['id'];
+        $input = $this->turnInput();
+        $input['prompt'] = str_repeat('ខ', 3601);
+        $input['task'] = ['kind' => 'writer', 'primary' => 'draft', 'secondary' => 'neutral'];
+        $this->postJson(route('ai.conversations.turn', $id), $input)->assertUnprocessable();
+        $this->getJson(route('ai.conversations.show', $id))->assertJsonPath('conversation.messages', []);
+        Http::assertNothingSent();
+    }
+
 }

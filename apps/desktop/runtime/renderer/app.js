@@ -21,11 +21,200 @@ Object.assign(copy.km,{
  installerError:'មិនអាចបើកទំព័រទាញយកផ្លូវការបាន។',setup3:'បន្ទាប់ពី Ollama ដំណើរការក្នុងម៉ាស៊ីន សូមបើកកម្មវិធីគ្រប់គ្រងគំរូដើម្បីទាញយកគំរូដែលបានពិនិត្យ។',
  setupNote:'Samith AI ប្រើតែ 127.0.0.1:11434 និងមិនត្រូវការគេហទំព័រ Samith AI ទេ។ ការដំឡើង Ollama ដោយប្រព័ន្ធប្រតិបត្តិការគឺដាច់ដោយឡែក។ ការទាញយកគំរូត្រូវការការបញ្ជាក់ជាមុន។'
 });
+const taskLabels={
+  "en": {
+    "tool": "Workspace tool",
+    "assistant": "AI Assistant",
+    "run": "Run task",
+    "help": "Each task starts a separate conversation. Results depend on the selected model.",
+    "same": "Choose different source and target languages.",
+    "invalid": "Enter up to 3,600 characters and choose valid task options.",
+    "writer": {
+      "label": "AI Writer",
+      "primaryLabel": "Writing action",
+      "secondaryLabel": "Tone",
+      "placeholder": "Describe what to write, or paste text to revise…",
+      "primary": {
+        "draft": "Draft",
+        "rewrite": "Rewrite",
+        "summarize": "Summarize",
+        "outline": "Outline"
+      },
+      "secondary": {
+        "professional": "Professional",
+        "neutral": "Neutral",
+        "concise": "Concise",
+        "friendly": "Friendly"
+      }
+    },
+    "developer": {
+      "label": "AI Developer",
+      "primaryLabel": "Coding action",
+      "secondaryLabel": "Programming language",
+      "placeholder": "Describe a coding problem or paste code. No code is executed.",
+      "primary": {
+        "explain": "Explain",
+        "review": "Review",
+        "debug": "Debug",
+        "implement": "Implement"
+      },
+      "secondary": {
+        "auto": "Auto / unspecified",
+        "javascript": "JavaScript",
+        "typescript": "TypeScript",
+        "php": "PHP",
+        "python": "Python",
+        "sql": "SQL",
+        "swift": "Swift",
+        "csharp": "C#",
+        "rust": "Rust",
+        "go": "Go"
+      }
+    },
+    "translator": {
+      "label": "AI Translator",
+      "primaryLabel": "Source language",
+      "secondaryLabel": "Target language",
+      "placeholder": "Enter the text to translate…",
+      "primary": {
+        "auto": "Auto-detect",
+        "en": "English",
+        "km": "Khmer",
+        "fr": "French",
+        "zh": "Chinese",
+        "ja": "Japanese",
+        "ko": "Korean",
+        "vi": "Vietnamese",
+        "th": "Thai",
+        "es": "Spanish"
+      },
+      "secondary": {
+        "en": "English",
+        "km": "Khmer",
+        "fr": "French",
+        "zh": "Chinese",
+        "ja": "Japanese",
+        "ko": "Korean",
+        "vi": "Vietnamese",
+        "th": "Thai",
+        "es": "Spanish"
+      }
+    }
+  },
+  "km": {
+    "tool": "ឧបករណ៍ AI",
+    "assistant": "ជំនួយការ AI",
+    "run": "ដំណើរការ",
+    "help": "កិច្ចការនីមួយៗចាប់ផ្តើមការសន្ទនាដាច់ដោយឡែក។ លទ្ធផលអាស្រ័យលើគំរូដែលបានជ្រើសរើស។",
+    "same": "សូមជ្រើសភាសាដើម និងភាសាគោលខុសគ្នា។",
+    "invalid": "បញ្ចូលអត្ថបទមិនលើស ៣,៦០០ តួអក្សរ និងជ្រើសជម្រើសត្រឹមត្រូវ។",
+    "writer": {
+      "label": "AI សរសេរអត្ថបទ",
+      "primaryLabel": "ប្រភេទការសរសេរ",
+      "secondaryLabel": "សំនួន",
+      "placeholder": "ពិពណ៌នាអ្វីដែលត្រូវសរសេរ ឬបញ្ចូលអត្ថបទដើម្បីកែសម្រួល…",
+      "primary": {
+        "draft": "សរសេរព្រាង",
+        "rewrite": "សរសេរឡើងវិញ",
+        "summarize": "សង្ខេប",
+        "outline": "គ្រោងអត្ថបទ"
+      },
+      "secondary": {
+        "professional": "វិជ្ជាជីវៈ",
+        "neutral": "ធម្មតា",
+        "concise": "ខ្លីច្បាស់",
+        "friendly": "រួសរាយ"
+      }
+    },
+    "developer": {
+      "label": "AI អ្នកអភិវឌ្ឍន៍",
+      "primaryLabel": "សកម្មភាពកូដ",
+      "secondaryLabel": "ភាសាកម្មវិធី",
+      "placeholder": "ពិពណ៌នាបញ្ហាកូដ ឬបញ្ចូលកូដ។ កូដមិនត្រូវបានប្រតិបត្តិទេ។",
+      "primary": {
+        "explain": "ពន្យល់",
+        "review": "ពិនិត្យកូដ",
+        "debug": "រកកំហុស",
+        "implement": "បង្កើតមុខងារ"
+      },
+      "secondary": {
+        "auto": "មិនកំណត់",
+        "javascript": "JavaScript",
+        "typescript": "TypeScript",
+        "php": "PHP",
+        "python": "Python",
+        "sql": "SQL",
+        "swift": "Swift",
+        "csharp": "C#",
+        "rust": "Rust",
+        "go": "Go"
+      }
+    },
+    "translator": {
+      "label": "AI បកប្រែ",
+      "primaryLabel": "ភាសាដើម",
+      "secondaryLabel": "ភាសាគោល",
+      "placeholder": "បញ្ចូលអត្ថបទដើម្បីបកប្រែ…",
+      "primary": {
+        "auto": "រកឃើញដោយស្វ័យប្រវត្តិ",
+        "en": "អង់គ្លេស",
+        "km": "ខ្មែរ",
+        "fr": "បារាំង",
+        "zh": "ចិន",
+        "ja": "ជប៉ុន",
+        "ko": "កូរ៉េ",
+        "vi": "វៀតណាម",
+        "th": "ថៃ",
+        "es": "អេស្ប៉ាញ"
+      },
+      "secondary": {
+        "en": "អង់គ្លេស",
+        "km": "ខ្មែរ",
+        "fr": "បារាំង",
+        "zh": "ចិន",
+        "ja": "ជប៉ុន",
+        "ko": "កូរ៉េ",
+        "vi": "វៀតណាម",
+        "th": "ថៃ",
+        "es": "អេស្ប៉ាញ"
+      }
+    }
+  }
+};
+Object.assign(copy.en,{export:'Export text',exported:'Conversation exported.',copy:'Copy',copied:'Copied'});
+Object.assign(copy.km,{export:'នាំចេញជាអត្ថបទ',exported:'បាននាំចេញការសន្ទនា។',copy:'ចម្លង',copied:'បានចម្លង'});
 const getPref=(key)=>{try{return localStorage.getItem(key)}catch{return null}};
 const setPref=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 let lang=getPref('samith-lang')==='km'?'km':'en', modelList=[],selectedModel='', state={conversations:[],selectedId:null}, working=false, loading=false, storage=true, view='chat', engine='checking', systemInfo=null, noticeKey='',noticeError=false, activeKind='',pendingPrompt='',partialReply='',catalog=[],downloadKey='',downloadProgress=null,cancelling=false;
 const t=key=>copy[lang][key]??copy.en[key]??key;
 const chat=()=>state.conversations.find(c=>c.id===state.selectedId);
+const chosenTask=()=>$('task-mode').value==='assistant'?null:{kind:$('task-mode').value,primary:$('task-primary').value,secondary:$('task-secondary').value};
+const sameLanguages=()=>$('task-mode').value==='translator'&&$('task-primary').value===$('task-secondary').value;
+function renderTask(reset=false){
+ const mode=$('task-mode').value,strings=taskLabels[lang],opts=strings[mode];
+ $('task-label').textContent=strings.tool;
+ for(const option of $('task-mode').options)option.textContent=option.value==='assistant'?strings.assistant:strings[option.value].label;
+ $('task-options').hidden=mode==='assistant';
+ $('welcome').querySelector('h1').textContent=mode==='assistant'?t('greeting'):opts.label;
+ $('welcome').querySelector('p').textContent=mode==='assistant'?t('intro'):opts.placeholder;
+ $('welcome').querySelector('.starters').hidden=mode!=='assistant';
+ $('prompt').maxLength=mode==='assistant'?4000:3600;
+ $('prompt').placeholder=mode==='assistant'?t('placeholder'):opts.placeholder;
+ $('send-label').textContent=mode==='assistant'?t('send'):strings.run;
+ if(mode!=='assistant'){
+   const primary=reset?'':$('task-primary').value,secondary=reset?'':$('task-secondary').value;
+   $('task-primary-label').textContent=opts.primaryLabel;$('task-secondary-label').textContent=opts.secondaryLabel;
+   $('task-primary').replaceChildren(...Object.entries(opts.primary).map(([v,label])=>new Option(label,v)));
+   $('task-secondary').replaceChildren(...Object.entries(opts.secondary).map(([v,label])=>new Option(label,v)));
+   if(Object.hasOwn(opts.primary,primary))$('task-primary').value=primary;
+   if(Object.hasOwn(opts.secondary,secondary))$('task-secondary').value=secondary;
+   else if(mode==='translator')$('task-secondary').value='km';
+ }
+ sync();
+}
+function resetTask(){$('task-mode').value='assistant';renderTask();}
+$('task-mode').addEventListener('change',()=>renderTask(true));
+$('task-primary').addEventListener('change',sync);$('task-secondary').addEventListener('change',sync);
 const narrow=matchMedia('(max-width:700px)');
 const collapse=v=>{$('workspace').dataset.collapsed=String(v);$('sidebar-toggle').setAttribute('aria-expanded',String(!v));};
 collapse(narrow.matches);narrow.addEventListener('change',e=>collapse(e.matches));
@@ -40,9 +229,14 @@ function sync(){
  $('stop-pull').hidden=activeKind!=='pull';$('stop-pull').disabled=cancelling;
  for(const id of ['assistant-nav','models-nav','setup','setup-models','installer-models','installer-dialog','open-models'])$(id).disabled=working;
  $('catalog').querySelectorAll('button').forEach(b=>b.disabled=working||loading||engine==='unavailable'||engine==='checking'||b.dataset.installed==='true');
- $('send').disabled=working||loading||!storage||!selectedModel||!$('prompt').value.trim();
+ const invalidTask=chosenTask()&&(sameLanguages()||[...$('prompt').value.trim()].length>3600);
+ $('send').disabled=working||loading||!storage||!selectedModel||!$('prompt').value.trim()||!!invalidTask;
+ for(const id of ['task-mode','task-primary','task-secondary'])$(id).disabled=working||!storage;
+ $('task-hint').textContent=sameLanguages()?taskLabels[lang].same:invalidTask?taskLabels[lang].invalid:taskLabels[lang].help;
+ $('task-hint').dataset.error=String(!!invalidTask);
  $('prompt').readOnly=working||!storage;
- for(const id of ['new','rename','delete']) $(id).disabled=working||!storage;
+ for(const id of ['new','rename','delete','export']) $(id).disabled=working||!storage;
+ $('messages').querySelectorAll('button').forEach(button=>button.disabled=working||!storage);
  $('model').disabled=working||loading||!modelList.length;$('refresh').disabled=working||loading;
  $('history').querySelectorAll('button').forEach(b=>b.disabled=working||!storage);
 }
@@ -60,7 +254,7 @@ $('close-setup').addEventListener('click',()=>$('setup-dialog').close());
 function applyLanguage(){
  root.lang=lang;$('language').value=lang;
  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
- $('prompt').placeholder=t('placeholder');$('sidebar-toggle').setAttribute('aria-label',t('toggle'));$('theme').setAttribute('aria-label',t('theme'));$('close-setup').setAttribute('aria-label',t('close'));
+ renderTask();$('sidebar-toggle').setAttribute('aria-label',t('toggle'));$('theme').setAttribute('aria-label',t('theme'));$('close-setup').setAttribute('aria-label',t('close'));
  renderHistory();renderChat();renderModels();renderDownload();setNotice(noticeKey,noticeError);sync();
 }
 $('language').addEventListener('change',()=>{lang=$('language').value;setPref('samith-lang',lang);applyLanguage();});
@@ -68,18 +262,25 @@ function renderHistory(){
  const list=$('history');list.replaceChildren();
  for(const c of state.conversations){
    const button=document.createElement('button');button.type='button';button.className='chat-item';button.classList.toggle('selected',c.id===state.selectedId);button.textContent=c.title||t('untitled');button.title=button.textContent;
-   button.addEventListener('click',async()=>{if(await change(()=>api.selectChat(c.id))){$('prompt').value='';sync();setView('chat');}});list.append(button);
+   button.addEventListener('click',async()=>{if(await change(()=>api.selectChat(c.id))){$('prompt').value='';resetTask();sync();setView('chat');}});list.append(button);
  }
 }
 function renderChat(){
  const current=chat(), messages=[...(current?.messages??[]),...(pendingPrompt?[{role:'user',content:pendingPrompt}]:[]),...(partialReply?[{role:'assistant',content:partialReply}]:[])];
  $('chat-tools').hidden=!current;$('chat-title').textContent=current?.title||t('untitled');
  $('welcome').hidden=messages.length>0;$('messages').hidden=messages.length===0;$('messages').replaceChildren();
- for(const message of messages){
+ for(const [index,message] of messages.entries()){
    const el=document.createElement('article');el.className='message';el.dataset.role=message.role;
    const label=document.createElement('strong'),body=document.createElement('p');
    label.textContent=t(message.role==='user'?'you':'reply');body.textContent=message.content;
-   el.append(label,body);$('messages').append(el);
+   el.append(label,body);
+   if(index<(current?.messages.length??0)){
+     const tools=document.createElement('div'),button=document.createElement('button');
+     tools.className='message-tools';button.className='subtle';button.type='button';button.textContent=t('copy');button.disabled=working;
+     button.addEventListener('click',async()=>{try{const result=await api.copyMessage(current.id,index);if(!result.ok)throw Error();button.textContent=t('copied');}catch{error('error');}});
+     tools.append(button);el.append(tools);
+   }
+   $('messages').append(el);
  }
  $('content').scrollTop=$('content').scrollHeight;
 }
@@ -165,7 +366,13 @@ async function change(operation){
  try{const result=await operation();if(!result.ok){error(result.error);return false;}state=result.data;renderHistory();renderChat();return true;}
  catch{error('error');return false;}finally{working=false;sync();}
 }
-$('new').addEventListener('click',async()=>{if(await change(()=>api.newChat())){$('prompt').value='';setView('chat');$('prompt').focus();}});
+$('new').addEventListener('click',async()=>{if(await change(()=>api.newChat())){$('prompt').value='';resetTask();setView('chat');$('prompt').focus();}});
+$('export').addEventListener('click',async()=>{
+ const current=chat();if(!current||working)return;
+ working=true;sync();setNotice('');
+ try{const result=await api.exportChat(current.id);if(!result.ok){error(result.error);return;}if(result.data)setNotice('exported');}
+ catch{error('error');}finally{working=false;sync();}
+});
 $('rename').addEventListener('click',async()=>{
  const current=chat();if(!current)return;
  // In-window dialog rather than navigator prompt (which Electron may disable).
@@ -175,18 +382,19 @@ $('rename').addEventListener('click',async()=>{
 });
 $('delete').addEventListener('click',async()=>{
  const current=chat();if(!current)return;
- if(window.confirm(t('deleteConfirm'))&&await change(()=>api.deleteChat(current.id))){$('prompt').value='';sync();}
+ if(window.confirm(t('deleteConfirm'))&&await change(()=>api.deleteChat(current.id))){$('prompt').value='';resetTask();sync();}
 });
-document.querySelectorAll('[data-starter]').forEach(b=>b.addEventListener('click',()=>{if(!working&&storage){$('prompt').value=t(b.dataset.starter+'Prompt');sync();$('prompt').focus();}}));
+document.querySelectorAll('[data-starter]').forEach(b=>b.addEventListener('click',()=>{if(!working&&storage){resetTask();$('prompt').value=t(b.dataset.starter+'Prompt');sync();$('prompt').focus();}}));
 $('prompt').addEventListener('input',sync);
 $('composer').addEventListener('submit',async e=>{
- e.preventDefault();const prompt=$('prompt').value.trim(),model=selectedModel;
+ e.preventDefault();const prompt=$('prompt').value.trim(),model=selectedModel,task=chosenTask();
  if(working||loading||!storage||!prompt||!model)return;
+ if(task&&(sameLanguages()||[...prompt].length>3600))return;
  working=true;sync();setNotice('working');
  try{
-   if(!chat()){const created=await api.newChat();if(!created.ok){error(created.error);return;}state=created.data;renderHistory();}
+   if(!chat()||(task&&chat().messages.length)){const created=await api.newChat();if(!created.ok){error(created.error);return;}state=created.data;renderHistory();}
    pendingPrompt=prompt;partialReply='';activeKind='chat';cancelling=false;renderChat();sync();
-   const result=await api.send(state.selectedId,model,prompt);
+   const result=await api.send(state.selectedId,model,prompt,task);
    if(!result.ok){error(result.error);return;}
    state=result.data;$('prompt').value='';setNotice('');
  }catch{error('error');}

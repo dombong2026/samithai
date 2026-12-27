@@ -14,7 +14,14 @@ const server=http.createServer((req,res)=>{
         if(req.url==='/api/show'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({capabilities:['completion']}));return;}
         if(!body.stream||!Array.isArray(body.messages)){res.writeHead(400);res.end();return;}
         const frame=(content,done=false)=>JSON.stringify({message:{role:'assistant',content},done})+'\n';
-        const cancel=body.messages.at(-1)?.content==='Cancel fixture turn';
+        const prompt=body.messages.at(-1)?.content??'';
+        const task=prompt.match(/\n\nUser input:\nfixture (writer|developer|translator)$/);
+        if(task){
+            const expected={writer:'Rewrite the supplied text',developer:'Review the supplied code',translator:'Translate from English to Khmer'}[task[1]];
+            if(body.messages.length!==1||!prompt.startsWith(expected)){res.writeHead(400);res.end();return;}
+            res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame('Task fixture result',true));return;
+        }
+        const cancel=prompt==='Cancel fixture turn';
         res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-store'});
         res.write(frame(cancel?'Unfinished fixture':'<img src=x onerror=alert(1)> '));
         if(cancel){

@@ -12,6 +12,37 @@
     const history = byId('ai-history-list'), historyStatus = byId('ai-history-status'), search = byId('ai-history-search');
     const historyRefresh = byId('ai-history-refresh'), bar = byId('ai-conversation-bar');
     const rename = byId('ai-rename'), remove = byId('ai-delete'), exportChat = byId('ai-export');
+    const taskMode=byId('ai-task-mode'), taskPrimary=byId('ai-task-primary'), taskSecondary=byId('ai-task-secondary');
+    const taskLabels=JSON.parse(copy.taskLabels);
+    const taskFields=byId('ai-task-options'), taskHint=byId('ai-task-hint');
+    const sendLabel=byId('ai-send-label'), assistantPlaceholder=prompt.placeholder, assistantSend=sendLabel.textContent;
+    const welcomeTitle=welcome.querySelector('h1'),welcomeIntro=welcome.querySelector('p'),starters=welcome.querySelector('.ai-starters');
+    const defaultTitle=welcomeTitle.textContent,defaultIntro=welcomeIntro.textContent;
+    const selectedTask=()=>taskMode.value==='assistant'?null:{kind:taskMode.value,primary:taskPrimary.value,secondary:taskSecondary.value};
+    const sameLanguages=()=>taskMode.value==='translator'&&taskPrimary.value===taskSecondary.value;
+    function renderTask(reset=false){
+        const mode=taskMode.value, options=taskLabels[mode];
+        taskFields.hidden=mode==='assistant';
+        welcomeTitle.textContent=mode==='assistant'?defaultTitle:options.label;
+        welcomeIntro.textContent=mode==='assistant'?defaultIntro:options.placeholder;
+        starters.hidden=mode!=='assistant';
+        prompt.maxLength=mode==='assistant'?4000:3600;
+        prompt.placeholder=mode==='assistant'?assistantPlaceholder:options.placeholder;
+        sendLabel.textContent=mode==='assistant'?assistantSend:taskLabels.run;
+        send.setAttribute('aria-label',sendLabel.textContent);
+        if(mode!=='assistant'){
+            const previousPrimary=reset?'':taskPrimary.value, previousSecondary=reset?'':taskSecondary.value;
+            byId('ai-task-primary-label').textContent=options.primaryLabel;
+            byId('ai-task-secondary-label').textContent=options.secondaryLabel;
+            taskPrimary.replaceChildren(...Object.entries(options.primary).map(([v,label])=>new Option(label,v)));
+            taskSecondary.replaceChildren(...Object.entries(options.secondary).map(([v,label])=>new Option(label,v)));
+            if(Object.hasOwn(options.primary,previousPrimary))taskPrimary.value=previousPrimary;
+            if(Object.hasOwn(options.secondary,previousSecondary))taskSecondary.value=previousSecondary;
+            else if(mode==='translator')taskSecondary.value='km';
+        }
+        sync();
+    }
+    function resetTask(){taskMode.value='assistant';renderTask();}
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     let chats = [], active = null, generating = false, checking = false, historyLoading = false, mutating = false;
@@ -41,7 +72,11 @@
     };
     const sync = () => {
         const busy = locked();
-        send.disabled = busy || checking || historyLoading || !model.value || !prompt.value.trim();
+        const task=selectedTask(), invalidTask=task&&(sameLanguages()||[...prompt.value.trim()].length>3600);
+        send.disabled = busy || checking || historyLoading || !model.value || !prompt.value.trim() || !!invalidTask;
+        taskMode.disabled=busy;taskPrimary.disabled=busy;taskSecondary.disabled=busy;
+        taskHint.textContent=sameLanguages()?taskLabels.same:invalidTask?taskLabels.invalid:taskLabels.help;
+        taskHint.dataset.error=String(!!invalidTask);
         model.disabled = busy || checking || model.options.length < 2;
         fresh.disabled = busy; refresh.disabled = busy || checking;
         historyRefresh.disabled = busy || historyLoading; search.disabled = busy;
@@ -163,7 +198,7 @@
         mutating=true;sync();notice(chatStatus,'');
         try {
             const data=await json(endpoint(id));adopt(data.conversation);
-            prompt.value='';
+            prompt.value='';resetTask();
             if(active.last_model && Array.from(model.options).some(option=>option.value===active.last_model))model.value=active.last_model;
             if(mobile.matches)collapse(true);
         }catch(error){notice(chatStatus,error.message,true);}
@@ -194,7 +229,7 @@
     }
     fresh.addEventListener('click', () => {
         if (locked()) return;
-        active=null;prompt.value='';displayTitle();render([]);renderHistory();remember();notice(chatStatus,'');sync();
+        active=null;prompt.value='';resetTask();displayTitle();render([]);renderHistory();remember();notice(chatStatus,'');sync();
         if (mobile.matches) collapse(true);
         prompt.focus();
     });
@@ -202,8 +237,10 @@
     historyRefresh.addEventListener('click',()=>loadHistory());
     document.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => {
         if (locked()) return;
-        prompt.value = button.dataset.prompt; sync(); prompt.focus();
+        resetTask();prompt.value = button.dataset.prompt; sync(); prompt.focus();
     }));
+    taskMode.addEventListener('change',()=>renderTask(true));
+    taskPrimary.addEventListener('change',sync);taskSecondary.addEventListener('change',sync);
     prompt.addEventListener('input',sync); model.addEventListener('change',sync);
     refresh.addEventListener('click',loadModels);
     const renameDialog=byId('ai-rename-dialog'),deleteDialog=byId('ai-delete-dialog');
@@ -226,7 +263,7 @@
         event.preventDefault();deleteDialog.close();
         mutation(async()=>{
             const id=active.id;await json(endpoint(id),'DELETE',{revision:active.revision});
-            chats=chats.filter(chat=>chat.id!==id);active=null;prompt.value='';displayTitle();render([]);renderHistory();remember();
+            chats=chats.filter(chat=>chat.id!==id);active=null;prompt.value='';resetTask();displayTitle();render([]);renderHistory();remember();
         });
     });
     exportChat.addEventListener('click',()=>{
@@ -273,21 +310,23 @@
     });
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        const text=prompt.value.trim(),chosen=model.value;
+        const text=prompt.value.trim(),chosen=model.value,task=selectedTask();
         if (locked() || checking || historyLoading || !chosen || !text) return;
-        if([...text].length>4000||((active?.messages.length??0)+2)>80){notice(chatStatus,copy.limit,true);return;}
+        if(task&&(sameLanguages()||[...text].length>3600)){notice(chatStatus,taskLabels.invalid,true);return;}
+        if([...text].length>4000||(!task&&((active?.messages.length??0)+2)>80)){notice(chatStatus,copy.limit,true);return;}
         generating=true;sync();notice(chatStatus,copy.working);
         let completed=false,serverError=null,partial='';
         try {
-            if(!active){
-                const title=Array.from(text.replace(/\s+/gu,' ')).slice(0,80).join('');
+            if(!active||(task&&active.messages.length>0)){
+                const baseTitle=task?taskLabels[task.kind].label+': '+text:text;
+                const title=Array.from(baseTitle.replace(/\s+/gu,' ')).slice(0,80).join('');
                 adopt((await json(copy.historyUrl,'POST',{title})).conversation);
             }
             const id=active.id, revision=active.revision;
             operation=crypto.randomUUID();cancelling=false;sync();
             const pending=[...active.messages,{role:'user',content:text}];
             render(pending,true);
-            const response=await request(endpoint(id)+'/turn','POST',{model:chosen,prompt:text,revision,operation});
+            const response=await request(endpoint(id)+'/turn','POST',{model:chosen,prompt:text,revision,operation,...(task?{task}:{})});
             if(!response.ok){
                 const data=await response.json().catch(()=>null);
                 if(response.status===409)await reconcile();
@@ -314,6 +353,7 @@
             generating=false;operation=null;cancelling=false;render(active?.messages??[]);sync();prompt.focus();
         }
     });
+    renderTask();
     loadHistory(true);
     loadModels();
 })();

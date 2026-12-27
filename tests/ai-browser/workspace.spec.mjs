@@ -65,6 +65,32 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.locator('#ai-delete').click();
   await page.locator('#ai-delete-dialog button[type="submit"]').click();
   await expect(page.locator('#ai-welcome')).toBeVisible();
+  // Structured tools use independently saved conversations and actual server compilation.
+  await page.setViewportSize({width:1440,height:900});
+  const tool=page.locator('#ai-task-mode'),primary=page.locator('#ai-task-primary'),secondary=page.locator('#ai-task-secondary');
+  for(const [kind,first,second,input,expected] of [
+    ['writer','rewrite','professional','fixture writer','Rewrite the supplied text'],
+    ['developer','review','php','fixture developer','Review the supplied code'],
+    ['translator','en','km','fixture translator','Translate from English to Khmer']
+  ]){
+    await tool.selectOption(kind);
+    await primary.selectOption(first);await secondary.selectOption(second);
+    await page.locator('#ai-prompt').fill(input);
+    if(kind==='translator'){
+      await secondary.selectOption('en');
+      await expect(page.locator('#ai-send')).toBeDisabled();
+      await secondary.selectOption('km');
+    }
+    await page.locator('#ai-send').click();
+    await expect(page.locator('#ai-stop')).toBeHidden({timeout:18000});
+    await expect(page.locator('[data-role="user"] p')).toHaveText(new RegExp(expected));
+    await expect(page.locator('[data-role="assistant"] p')).toHaveText('Task fixture result');
+    await expect(page.locator('#ai-task-mode')).toHaveValue(kind);
+  }
+  await expect(page.locator('#ai-history-list button')).toHaveCount(3);
+  await page.locator('#ai-new-chat').click();
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('#ai-menu').click();
   await page.locator('a[lang="km"]').click();
   await expect(page.locator('html')).toHaveAttribute('lang','km');
   await expect(page.getByRole('heading',{name:'តើអ្នកចង់ធ្វើអ្វីថ្ងៃនេះ?'})).toBeVisible();

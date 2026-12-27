@@ -5,6 +5,7 @@ on:
     paths:
       - 'app/Http/Controllers/Ai*Controller.php'
       - 'app/Support/AiConversationStore.php'
+      - 'app/Support/AiTaskPrompt.php'
       - 'app/Support/AiStreamCancelled.php'
       - 'app/Models/AiConversation.php'
       - 'database/migrations/*_create_ai_conversations.php'
@@ -60,13 +61,29 @@ jobs:
         run: |
           node tests/ai-browser/fixture-ollama.cjs > "$RUNNER_TEMP/samith-fixture.log" 2>&1 &
           fixture=$!
-          trap 'kill "$fixture" 2>/dev/null || true' EXIT
+          (
+            cd public
+            exec setsid env SAMITH_AI_V2_ENABLED=true SAMITH_AI_V2_MODELS=test:local PHP_CLI_SERVER_WORKERS=4 CACHE_STORE=database php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+          ) > "$RUNNER_TEMP/samith-php.log" 2>&1 &
+          server=$!
+          cleanup() {
+            kill "$fixture" 2>/dev/null || true
+            kill -- "-$server" 2>/dev/null || true
+            kill "$server" 2>/dev/null || true
+            wait "$fixture" "$server" 2>/dev/null || true
+          }
+          trap cleanup EXIT
           for i in $(seq 1 30); do
             if curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
             sleep 1
           done
           curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null
-          npx playwright test -c playwright.ai-v2.config.mjs
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8000/register >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail http://127.0.0.1:8000/register >/dev/null
+          SAMITH_AI_EXTERNAL_TEST_SERVER=1 timeout --signal=TERM --kill-after=10s 230s npx playwright test -c playwright.ai-v2.config.mjs
       - name: Upload browser traces on failure
         if: failure()
         uses: actions/upload-artifact@v4

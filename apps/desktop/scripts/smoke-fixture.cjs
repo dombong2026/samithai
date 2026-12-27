@@ -12,8 +12,15 @@ async function run(){
         let body='';req.on('data',chunk=>body+=chunk);
         req.on('end',()=>{
             const data=JSON.parse(body);
+            const prompt=data.messages.at(-1)?.content??'';
+            const task=prompt.match(/\n\nUser input:\nfixture (writer|developer|translator)$/);
+            if(task){
+                const expected={writer:'Rewrite the supplied text',developer:'Review the supplied code',translator:'Translate from English to Khmer'}[task[1]];
+                if(data.messages.length!==1||!prompt.startsWith(expected)){res.writeHead(400);res.end();return;}
+                res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame('Task fixture result',true));return;
+            }
             res.writeHead(200,{'Content-Type':'application/x-ndjson'});
-            if(data.messages.at(-1).content==='fixture cancel'){res.write(frame('Unfinished'));return;}
+            if(prompt==='fixture cancel'){res.write(frame('Unfinished'));return;}
             res.write(frame('Fixture '));
             const timer=setTimeout(()=>res.end(frame('reply',true)),700);
             res.on('close',()=>clearTimeout(timer));

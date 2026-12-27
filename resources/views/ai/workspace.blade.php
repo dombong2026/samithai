@@ -20,6 +20,7 @@
     data-conflict="{{ __('ai.conflict') }}" data-limit="{{ __('ai.limit') }}" data-cancelled="{{ __('ai.cancelled') }}"
     data-cancelling="{{ __('ai.cancelling') }}" data-history-empty="{{ __('ai.history_empty') }}"
     data-no-results="{{ __('ai.no_results') }}" data-copy="{{ __('ai.copy') }}"
+    data-task-labels="{{ json_encode(__('ai.tasks'), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) }}"
     data-copied="{{ __('ai.copied') }}" data-interrupted="{{ __('ai.interrupted') }}">
     <div class="ai-shell" data-shell>
         <aside id="ai-sidebar" class="ai-sidebar" aria-label="{{ __('ai.navigation') }}">
@@ -101,13 +102,26 @@
                 <div class="ai-composer-wrap">
                     <div id="ai-chat-status" class="ai-chat-status" role="status"></div>
                     <form class="ai-composer" id="ai-form" method="post">
+                        <div class="ai-task-choice">
+                            <label for="ai-task-mode">{{ __('ai.tasks.tool') }}</label>
+                            <select id="ai-task-mode">
+                                @foreach(['assistant','writer','developer','translator'] as $tool)
+                                    <option value="{{ $tool }}">{{ __('ai.tasks.'.($tool === 'assistant' ? $tool : $tool.'.label')) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div id="ai-task-options" class="ai-task-options" hidden>
+                            <label><span id="ai-task-primary-label"></span><select id="ai-task-primary"></select></label>
+                            <label><span id="ai-task-secondary-label"></span><select id="ai-task-secondary"></select></label>
+                            <p id="ai-task-hint">{{ __('ai.tasks.help') }}</p>
+                        </div>
                         <label class="ai-sr-only" for="ai-prompt">{{ __('ai.prompt_label') }}</label>
                         <textarea id="ai-prompt" name="prompt" rows="3" maxlength="4000" required placeholder="{{ __('ai.prompt_placeholder') }}"></textarea>
                         <div class="ai-composer-bottom">
                             <span class="ai-composer-mode">{{ __('ai.hosted') }}</span>
                             <div class="ai-composer-actions">
                             <button id="ai-stop" class="ai-secondary" type="button" hidden>{{ __('ai.stop') }}</button>
-                            <button id="ai-send" class="ai-send" type="submit" disabled aria-label="{{ __('ai.send') }}">{{ __('ai.send') }} <span aria-hidden="true">↑</span></button>
+                            <button id="ai-send" class="ai-send" type="submit" disabled aria-label="{{ __('ai.send') }}"><span id="ai-send-label">{{ __('ai.send') }}</span> <span aria-hidden="true">↑</span></button>
                             </div>
                         </div>
                     </form>
