@@ -15,9 +15,9 @@ class WebuiRolloutTest extends TestCase
     public function test_public_home_is_the_workspace_and_never_the_marketplace_when_enabled(): void
     {
         Http::preventStrayRequests();
-        config(['samith.webui_enabled' => false, 'ai_workspace.enabled' => false]);
+        config(['samith.legacy_marketplace_test_mode' => true, 'samith.webui_enabled' => false, 'ai_workspace.enabled' => false]);
         $this->get(route('home'))->assertOk()->assertDontSee('data-ai-entry', false);
-        config(['samith.webui_enabled' => true]);
+        config(['samith.legacy_marketplace_test_mode' => false, 'samith.webui_enabled' => true]);
 
         $response = $this->withSession(['samith_locale' => 'en'])->get(route('home'));
         $response->assertOk()->assertSee('What would you like to work on?')
@@ -37,7 +37,7 @@ class WebuiRolloutTest extends TestCase
         }
         $this->get(route('locale.home', 'km'))->assertOk()->assertSee('តើអ្នកចង់ធ្វើអ្វីថ្ងៃនេះ?');
         $this->get(route('login'))->assertOk()->assertSee('webui.css');
-        $this->get(route('prompts.index'))->assertOk()->assertSee('webui.css');
+        $this->get(route('prompts.index'))->assertNotFound();
         $this->getJson(route('ai.models'))->assertUnauthorized();
 
         $this->actingAs(User::factory()->create())->get(route('home'))->assertOk()
@@ -54,7 +54,7 @@ class WebuiRolloutTest extends TestCase
     public function test_signed_in_home_enters_the_real_ai_workspace_only_when_enabled(): void
     {
         Http::preventStrayRequests();
-        config(['samith.webui_enabled' => true, 'ai_workspace.enabled' => true]);
+        config(['samith.legacy_marketplace_test_mode' => false, 'samith.webui_enabled' => true, 'ai_workspace.enabled' => true]);
         $this->get(route('home'))->assertOk()->assertSee('data-ai-entry', false)->assertDontSee('data-ai-workspace', false);
         $response = $this->actingAs(User::factory()->create())->get(route('home'));
         $response->assertOk()->assertSee('data-ai-workspace', false)
@@ -66,7 +66,7 @@ class WebuiRolloutTest extends TestCase
 
     public function test_authentication_returns_to_ai_home_and_preserves_intended_legacy_links(): void
     {
-        config(['samith.webui_enabled' => true, 'ai_workspace.enabled' => false]);
+        config(['samith.legacy_marketplace_test_mode' => false, 'samith.webui_enabled' => true, 'ai_workspace.enabled' => false]);
         $user = User::factory()->create(['password' => Hash::make('TestOnlyPassword123')]);
         $credentials = ['email' => $user->email, 'password' => 'TestOnlyPassword123'];
         $this->post(route('login.submit'), $credentials)->assertRedirect(route('home'));
@@ -75,16 +75,18 @@ class WebuiRolloutTest extends TestCase
             ->post(route('login.submit'), $credentials)->assertRedirect(route('account.library'));
     }
 
-    public function test_role_navigation_and_marketplace_records_remain_available_when_ai_is_off(): void
+    public function test_role_navigation_and_historical_records_remain_available_when_ai_is_off(): void
     {
-        config(['samith.webui_enabled' => true, 'ai_workspace.enabled' => false]);
+        config(['samith.legacy_marketplace_test_mode' => false, 'samith.webui_enabled' => true, 'ai_workspace.enabled' => false]);
         $creator = User::factory()->create(['role' => 'creator']);
-        $this->actingAs($creator)->get(route('account.prompts'))->assertOk()->assertSee('webui.css');
+        $this->actingAs($creator)->get(route('account.prompts'))->assertNotFound();
+        $this->get(route('account.library'))->assertOk();
+        $this->get(route('account.orders'))->assertOk();
         $this->get(route('account.settings'))->assertOk()->assertSee('webui.css');
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->get(route('home'))->assertOk()->assertSee(route('dashboard'))->assertDontSee(route('prompts.index'));
         $this->get(route('dashboard'))->assertOk()->assertSee('webui.css');
         $this->get(route('dashboard.users'))->assertOk()->assertSee('webui.css');
-        $this->get(route('prompts.index'))->assertOk()->assertSee('webui.css');
+        $this->get(route('prompts.index'))->assertNotFound();
     }
 }
