@@ -1,6 +1,8 @@
 <?php
 
 return [
+    // Website presentation can be staged independently of inference.
+    'webui_enabled' => (bool) env('SAMITH_WEBUI_ENABLED', false),
     // Explicitly false until real outbound mail delivery and DNS identity are tested.
     'email_delivery_enabled' => (bool) env('SAMITH_EMAIL_DELIVERY_ENABLED', false),
     'smtp_probe_enabled' => (bool) env('SAMITH_SMTP_PROBE_ENABLED', false),

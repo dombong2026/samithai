@@ -21,6 +21,9 @@
 <button type="submit" aria-label="Search">⌕</button>
 </form>@endif
 <div class="main-nav">
+@if(config('samith.webui_enabled'))
+<button type="button" class="icon-btn webui-theme" data-theme-toggle aria-label="{{ __('ai.toggle_theme') }}" title="{{ __('ai.toggle_theme') }}"><x-nav-icon name="moon"/></button>
+@endif
 <a class="btn ghost" href="{{ route('cart.index') }}">{{ __('ui.cart') }}</a>
 <details class="profile-menu"><summary class="icon-btn" aria-label="Account options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-5 4-7 7.5-7s6.7 2 7.5 7"/></svg></summary>
 <div class="dropdown">
@@ -38,6 +41,9 @@
 </div></div></header>
 <nav class="sub-header" aria-label="Marketplace navigation"><div class="container">
 <a href="{{ route('home') }}">{{ __('ui.home') }}</a>
+@if(config('samith.webui_enabled'))
+<a class="webui-ai-nav" href="{{ config('ai_workspace.enabled') ? route('ai.workspace') : route('home').'#ai-tools' }}"><x-nav-icon name="spark"/> {{ __('webui.ai_tools') }}</a>
+@endif
 @if($availability::enabled('catalog'))<a href="{{ route('prompts.index') }}">{{ __('ui.prompts') }}</a>@endif
 @if($availability::enabled('blog'))<a href="{{ route('blog.index') }}">{{ __('ui.blog') }}</a>@endif
 <a href="{{ route('policies.index') }}">{{ __('ui.policies') }}</a>

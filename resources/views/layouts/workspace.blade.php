@@ -33,6 +33,9 @@
 <details class="workspace-nav-shell" open data-workspace-mobile-nav>
 <summary class="workspace-nav-trigger"><x-nav-icon name="menu"/> <span>Navigation menu</span><x-nav-icon name="chevron"/></summary>
 <nav class="workspace-nav" aria-label="{{ $adminWorkspace ? 'Administration navigation' : 'Account navigation' }}">
+@if(config('samith.webui_enabled'))
+<a class="side-link webui-ai-nav" href="{{ config('ai_workspace.enabled') ? route('ai.workspace') : route('home').'#ai-tools' }}"><x-nav-icon name="spark"/><span>{{ __('webui.ai_tools') }}</span></a>
+@endif
 @if($adminWorkspace)
 <div class="workspace-nav-label">WORKSPACE</div>
 <a href="{{ route('dashboard') }}" class="side-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif><x-nav-icon name="dashboard"/><span>Overview</span></a>

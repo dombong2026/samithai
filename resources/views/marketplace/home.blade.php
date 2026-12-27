@@ -1,10 +1,13 @@
 @extends('layouts.site')
-@section('title','Discover AI prompts')
+@section('title', config('samith.webui_enabled') ? __('webui.page_title') : 'Discover AI prompts')
 @section('content')
 @php($pageCopy = \App\Support\FrontendPageCopy::values('home'))
-<section class="hero"><div class="container hero-inner"><div>
+@if(config('samith.webui_enabled'))
+@include('partials.ai-portal')
+@endif
+<section class="hero{{ config('samith.webui_enabled') ? ' webui-marketplace-hero' : '' }}"><div class="container hero-inner"><div>
 <div class="eyebrow">{{ $pageCopy['eyebrow'] }}</div>
-<h1>{{ \App\Models\SiteSetting::text('hero_title','Find the right prompt. Make every idea count.') }}</h1>
+@if(config('samith.webui_enabled'))<h2>{{ \App\Models\SiteSetting::text('hero_title','Find the right prompt. Make every idea count.') }}</h2>@else<h1>{{ \App\Models\SiteSetting::text('hero_title','Find the right prompt. Make every idea count.') }}</h1>@endif
 <p>{{ \App\Models\SiteSetting::text('hero_subtitle','Explore practical AI prompts from creators across different fields.') }}</p>
 <div class="flex wrap">@if(\App\Support\FrontendPageAvailability::enabled('catalog'))<a href="{{ route('prompts.index') }}" class="btn primary">{{ $pageCopy['primary_cta'] }}</a>@endif
 @guest @if(\App\Support\FrontendPageAvailability::enabled('register'))<a href="{{ route('register') }}" class="btn">{{ $pageCopy['guest_cta'] }}</a>@endif @endguest
