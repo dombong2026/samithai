@@ -2,7 +2,7 @@
 @font-face{font-family:Samith Khmer;src:url('fonts/noto-sans-khmer-khmer-wght-normal.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
 html:root[data-theme]{--bg:#f7f9f7;--panel:#fff;--soft:#edf2ee;--ink:#16251c;--muted:#53665a;--line:#cdd9d0;--shadow:0 12px 34px #16251c0a;--primary:#276341;--primary-hover:#1d5133;--secondary:#287b4c;--webui-sidebar:#edf2ee;--webui-accent:#276341;--webui-accent-text:#fff;--webui-active:#dce9df;--webui-focus:#287b4c}
 html:root[data-theme=dark]{--bg:#111815;--panel:#202d25;--soft:#19241e;--ink:#edf5ef;--muted:#a6b9ac;--line:#394c40;--shadow:0 12px 34px #0002;--primary:#85d7a0;--primary-hover:#a2e4b5;--secondary:#a2e4b5;--webui-sidebar:#19241e;--webui-accent:#85d7a0;--webui-accent-text:#16251c;--webui-active:#2a4032;--webui-focus:#a2e4b5}
-html[data-theme][lang=km]{font-family:Samith Khmer,system-ui,sans-serif}
+html[data-theme][lang=km],html[data-theme] [lang=km]{font-family:Samith Khmer,system-ui,sans-serif}
 html[lang=km] body{line-height:1.8}
 html[data-theme] :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid var(--webui-focus);outline-offset:3px}
 html[data-theme] .top-strip{background:var(--webui-sidebar);color:var(--muted);border-bottom:1px solid var(--line)}
