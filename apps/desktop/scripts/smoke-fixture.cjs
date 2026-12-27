@@ -1,0 +1,39 @@
+'use strict';
+// CI-only HTTP fixture. Never bundles a model or impersonates real inference.
+const http=require('node:http'),path=require('node:path'),{spawn}=require('node:child_process');
+const electron=require('electron');
+const model='qwen2.5:1.5b-instruct';
+const frame=(content,done=false)=>JSON.stringify({message:{role:'assistant',content},done})+'\n';
+async function run(){
+    const server=http.createServer((req,res)=>{
+        if(req.url==='/api/tags'){res.end(JSON.stringify({models:[{name:model,size:986000000}]}));return;}
+        if(req.url==='/api/show'){res.end(JSON.stringify({capabilities:['completion']}));return;}
+        if(req.url!=='/api/chat'){res.writeHead(404);res.end();return;}
+        let body='';req.on('data',chunk=>body+=chunk);
+        req.on('end',()=>{
+            const data=JSON.parse(body);
+            const prompt=data.messages.at(-1)?.content??'';
+            const task=prompt.match(/\n\nUser input:\nfixture (writer|developer|translator)$/);
+            if(task){
+                const expected={writer:'Rewrite the supplied text',developer:'Review the supplied code',translator:'Translate from English to Khmer'}[task[1]];
+                if(data.messages.length!==1||!prompt.startsWith(expected)){res.writeHead(400);res.end();return;}
+                res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame('Task fixture result',true));return;
+            }
+            res.writeHead(200,{'Content-Type':'application/x-ndjson'});
+            if(prompt==='fixture cancel'){res.write(frame('Unfinished'));return;}
+            res.write(frame('Fixture '));
+            const timer=setTimeout(()=>res.end(frame('reply',true)),700);
+            res.on('close',()=>clearTimeout(timer));
+        });
+    });
+    await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(11434,'127.0.0.1',resolve);});
+    try{
+        await new Promise((resolve,reject)=>{
+            const child=spawn(electron,[path.resolve(__dirname,'../runtime'),'--samith-smoke-test','--samith-smoke-fixture'],{stdio:'inherit',windowsHide:false});
+            const timer=setTimeout(()=>{child.kill();reject(new Error('Native fixture smoke timed out'));},90000);
+            child.on('error',err=>{clearTimeout(timer);reject(err);});
+            child.on('exit',code=>{clearTimeout(timer);code===0?resolve():reject(new Error('Native fixture smoke failed'));});
+        });
+    }finally{await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});}
+}
+run().then(()=>console.log('Native streamed conversation and cancellation fixture passed')).catch(err=>{console.error(err.message);process.exitCode=1;});

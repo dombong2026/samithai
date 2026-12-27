@@ -1,0 +1,60 @@
+name: Samith AI standalone desktop builds
+
+on:
+  pull_request:
+    paths:
+      - 'apps/desktop/**'
+      - 'apps/macos/**'
+      - 'apps/windows/**'
+      - '.github/workflows/samith-ai-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: 'macOS Apple Silicon', os: 'macos-15', target: 'macos', arch: 'arm64'}
+          - {name: 'macOS Intel', os: 'macos-15-intel', target: 'macos', arch: 'x64'}
+          - {name: 'Windows x64', os: 'windows-2025', target: 'windows', arch: 'x64'}
+    defaults:
+      run:
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify native architecture
+        run: node -e "if(process.arch !== '${{ matrix.arch }}') process.exit(1)"
+      - name: Install independently locked desktop tooling
+        run: npm ci --ignore-scripts --no-fund
+      - name: Audit desktop dependencies
+        run: npm audit
+      - name: Check local-only contracts and conversation storage
+        run: npm test
+      - name: Validate desktop JavaScript syntax
+        run: node -e "const fs=require('node:fs'),cp=require('node:child_process');for(const file of fs.readdirSync('runtime',{recursive:true}).filter(f=>/\.(cjs|js)$/.test(f))){cp.execFileSync(process.execPath,['--check','runtime/'+file],{stdio:'inherit'});}"
+      - name: Launch actual local Electron application without website or models
+        run: npm run smoke
+      - name: Verify streamed chat and cancellation with loopback fixture
+        run: npm run smoke:fixture
+      - name: Package independent native application and smoke-test executable
+        run: npm run package:${{ matrix.target }}
+      - name: Upload development packages (not signed releases)
+        uses: actions/upload-artifact@v4
+        with:
+          name: samith-ai-v0.0.1-desktop-preview-${{ matrix.target }}-${{ matrix.arch }}
+          path: |
+            apps/${{ matrix.target }}/dist/*.zip
+            apps/${{ matrix.target }}/dist/*.dmg
+            apps/${{ matrix.target }}/dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14

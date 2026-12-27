@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="{{ app()->getLocale() }}" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    @include('partials.branding-head')
+    <title>{{ __('ai.workspace') }} — Samith AI</title>
+    <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
+    <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
+</head>
+<body class="ai-body" data-ai-workspace
+    data-models-url="{{ route('ai.models') }}" data-history-url="{{ route('ai.conversations.index') }}"
+    data-loading="{{ __('ai.loading_models') }}" data-ready="{{ __('ai.ready') }}"
+    data-empty="{{ __('ai.no_models') }}" data-unavailable="{{ __('ai.unavailable') }}"
+    data-invalid="{{ __('ai.invalid') }}" data-busy="{{ __('ai.busy') }}"
+    data-working="{{ __('ai.working') }}" data-user="{{ __('ai.you') }}"
+    data-assistant="{{ __('ai.reply') }}" data-error="{{ __('ai.error') }}"
+    data-expired="{{ __('ai.session_expired') }}" data-model-unavailable="{{ __('ai.model_unavailable') }}"
+    data-conflict="{{ __('ai.conflict') }}" data-limit="{{ __('ai.limit') }}" data-cancelled="{{ __('ai.cancelled') }}"
+    data-cancelling="{{ __('ai.cancelling') }}" data-history-empty="{{ __('ai.history_empty') }}"
+    data-no-results="{{ __('ai.no_results') }}" data-copy="{{ __('ai.copy') }}"
+    data-task-labels="{{ json_encode(__('ai.tasks'), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) }}"
+    data-copied="{{ __('ai.copied') }}" data-interrupted="{{ __('ai.interrupted') }}">
+    <div class="ai-shell" data-shell>
+        <aside id="ai-sidebar" class="ai-sidebar" aria-label="{{ __('ai.navigation') }}">
+            <a href="{{ route('ai.workspace') }}" class="ai-brand">
+                <span class="ai-mark"><x-nav-icon name="spark"/></span>
+                <span>Samith AI</span>
+            </a>
+            <button type="button" class="ai-new-chat" id="ai-new-chat">
+                <x-nav-icon name="plus"/> {{ __('ai.new_chat') }}
+            </button>
+            <nav class="ai-nav" aria-label="{{ __('ai.navigation') }}">
+                <a href="{{ route('ai.workspace') }}" aria-current="page"><x-nav-icon name="spark"/> {{ __('ai.assistant') }}</a>
+                @if(\App\Support\FrontendPageAvailability::enabled('catalog'))
+                    <a href="{{ route('prompts.index') }}"><x-nav-icon name="store"/> {{ __('ai.marketplace') }}</a>
+                @endif
+                <a href="{{ route('account.library') }}"><x-nav-icon name="library"/> {{ __('ai.library') }}</a>
+                <a href="{{ route('account.settings') }}"><x-nav-icon name="account"/> {{ __('ai.account') }}</a>
+                @if(auth()->user()->isAdmin())
+                    <a href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>
+                @endif
+            </nav>
+            <section class="ai-history" aria-labelledby="ai-history-heading">
+                <div class="ai-history-heading"><h2 id="ai-history-heading">{{ __('ai.history') }}</h2>
+                    <button type="button" class="ai-history-refresh" id="ai-history-refresh" aria-label="{{ __('ai.refresh_history') }}">{{ __('ai.refresh_history') }}</button></div>
+                <label class="ai-sr-only" for="ai-history-search">{{ __('ai.search_history') }}</label>
+                <input id="ai-history-search" type="search" maxlength="100" placeholder="{{ __('ai.search_history') }}" autocomplete="off">
+                <div id="ai-history-status" class="ai-history-status" role="status"></div>
+                <div id="ai-history-list" class="ai-history-list"></div>
+            </section>
+            <div class="ai-sidebar-bottom">
+                <div class="ai-account"><x-nav-icon name="account"/><span>{{ auth()->user()->name }}</span></div>
+                <form method="post" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="ai-logout"><x-nav-icon name="logout"/> {{ __('ai.sign_out') }}</button>
+                </form>
+            </div>
+        </aside>
+        <main class="ai-main">
+            <header class="ai-header">
+                <button class="ai-icon-button" id="ai-menu" aria-label="{{ __('ai.toggle_sidebar') }}" aria-controls="ai-sidebar" aria-expanded="true"><x-nav-icon name="sidebar"/></button>
+                <span class="ai-header-title">{{ __('ai.workspace') }}</span>
+                <div class="ai-header-end">
+                    <span class="ai-mode"><span></span>{{ __('ai.hosted') }} <small>· {{ __('ai.alpha') }}</small></span>
+                    <div class="ai-languages" aria-label="{{ __('ui.language') }}">
+                        <a href="{{ route('language.switch','en') }}" lang="en" @if(app()->getLocale()==='en') aria-current="true" @endif>EN</a>
+                        <a href="{{ route('language.switch','km') }}" lang="km" @if(app()->getLocale()==='km') aria-current="true" @endif>ខ្មែរ</a>
+                    </div>
+                    <button type="button" class="ai-icon-button" id="ai-theme" aria-label="{{ __('ai.toggle_theme') }}" aria-pressed="false"><span class="ai-moon"><x-nav-icon name="moon"/></span><span class="ai-sun"><x-nav-icon name="sun"/></span></button>
+                </div>
+            </header>
+            <section class="ai-chat" aria-label="{{ __('ai.assistant') }}">
+                <div class="ai-model-bar">
+                    <label for="ai-model">{{ __('ai.model') }}</label>
+                    <select id="ai-model" disabled><option value="">{{ __('ai.choose_model') }}</option></select>
+                    <button id="ai-refresh" class="ai-secondary" type="button">{{ __('ai.retry') }}</button>
+                    <span id="ai-model-status" class="ai-status" role="status">{{ __('ai.loading_models') }}</span>
+                </div>
+                <div class="ai-conversation-bar" id="ai-conversation-bar" hidden>
+                    <h2 id="ai-conversation-title"></h2>
+                    <div class="ai-conversation-actions">
+                        <button type="button" class="ai-secondary" id="ai-rename">{{ __('ai.rename') }}</button>
+                        <button type="button" class="ai-secondary" id="ai-export">{{ __('ai.export') }}</button>
+                        <button type="button" class="ai-secondary ai-danger" id="ai-delete">{{ __('ai.delete') }}</button>
+                    </div>
+                </div>
+                <div class="ai-content">
+                    <section id="ai-welcome" class="ai-welcome">
+                        <div class="ai-hero-mark"><x-nav-icon name="spark"/></div>
+                        <h1>{{ __('ai.greeting') }}</h1>
+                        <p>{{ __('ai.intro') }}</p>
+                        <div class="ai-starters">
+                            @foreach(['write'=>'edit','code'=>'pages','translate'=>'language','learn'=>'knowledge'] as $action => $icon)
+                                <button class="ai-starter" type="button" data-prompt="{{ __('ai.'.$action.'_prompt') }}"><x-nav-icon :name="$icon"/><span>{{ __('ai.'.$action) }}</span><x-nav-icon name="arrow-up-right"/></button>
+                            @endforeach
+                        </div>
+                    </section>
+                    <section id="ai-messages" class="ai-messages" hidden aria-label="{{ __('ai.assistant') }}" aria-live="off"></section>
+                </div>
+                <div class="ai-composer-wrap">
+                    <div id="ai-chat-status" class="ai-chat-status" role="status"></div>
+                    <form class="ai-composer" id="ai-form" method="post">
+                        <div class="ai-task-choice">
+                            <label for="ai-task-mode">{{ __('ai.tasks.tool') }}</label>
+                            <select id="ai-task-mode">
+                                @foreach(['assistant','writer','developer','translator'] as $tool)
+                                    <option value="{{ $tool }}">{{ __('ai.tasks.'.($tool === 'assistant' ? $tool : $tool.'.label')) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div id="ai-task-options" class="ai-task-options" hidden>
+                            <label><span id="ai-task-primary-label"></span><select id="ai-task-primary"></select></label>
+                            <label><span id="ai-task-secondary-label"></span><select id="ai-task-secondary"></select></label>
+                            <p id="ai-task-hint">{{ __('ai.tasks.help') }}</p>
+                        </div>
+                        <label class="ai-sr-only" for="ai-prompt">{{ __('ai.prompt_label') }}</label>
+                        <textarea id="ai-prompt" name="prompt" rows="3" maxlength="4000" required placeholder="{{ __('ai.prompt_placeholder') }}"></textarea>
+                        <div class="ai-composer-bottom">
+                            <span class="ai-composer-mode">{{ __('ai.hosted') }}</span>
+                            <div class="ai-composer-actions">
+                            <button id="ai-stop" class="ai-secondary" type="button" hidden>{{ __('ai.stop') }}</button>
+                            <button id="ai-send" class="ai-send" type="submit" disabled aria-label="{{ __('ai.send') }}"><span id="ai-send-label">{{ __('ai.send') }}</span> <span aria-hidden="true">↑</span></button>
+                            </div>
+                        </div>
+                    </form>
+                    <p class="ai-privacy">{{ __('ai.privacy') }}</p>
+                    <noscript><p>{{ __('ai.javascript') }}</p></noscript>
+                </div>
+            </section>
+        </main>
+    </div>
+    <dialog id="ai-rename-dialog" aria-labelledby="ai-rename-heading">
+        <form id="ai-rename-form">
+            <h2 id="ai-rename-heading">{{ __('ai.rename') }}</h2>
+            <label for="ai-rename-input">{{ __('ai.chat_title') }}</label>
+            <input id="ai-rename-input" type="text" maxlength="100" required autocomplete="off">
+            <div class="ai-dialog-actions"><button type="button" class="ai-secondary" data-close-dialog>{{ __('ai.close') }}</button><button type="submit" class="ai-send">{{ __('ai.save') }}</button></div>
+        </form>
+    </dialog>
+    <dialog id="ai-delete-dialog" aria-labelledby="ai-delete-heading">
+        <form id="ai-delete-form">
+            <h2 id="ai-delete-heading">{{ __('ai.delete') }}</h2>
+            <p>{{ __('ai.delete_confirm') }}</p>
+            <div class="ai-dialog-actions"><button type="button" class="ai-secondary" data-close-dialog>{{ __('ai.close') }}</button><button type="submit" class="ai-secondary ai-danger">{{ __('ai.delete') }}</button></div>
+        </form>
+    </dialog>
+</body>
+</html>

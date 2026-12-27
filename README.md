@@ -1,10 +1,12 @@
 # Samith AI
 
+> **Samith AI redesign (v0.0.1):** Start with [AGENTS.md](AGENTS.md) and the [V2 development handbook](docs/ai-v2/README.md) for the new premium UI, Ollama-first architecture, implementation roadmap, status and release gates. The V2 web preview is opt-in; this existing marketplace remains supported during migration. See [single-repository independent platform architecture](docs/ai-v2/MONOREPO.md) and [desktop setup](apps/desktop/README.md). Web, macOS and Windows build independently and never depend on one another at runtime.
+
 Samith AI is a Laravel 13 digital marketplace for discovering, publishing, licensing, and managing reusable AI prompts.
 
 - **Website:** https://samithai.com
 - **Owner / Author:** Ton Samith — https://tonsamith.com
-- **Version:** 0.0.1
+- **Version:** v0.0.1 (no change for fixes or ordinary development without owner approval)
 - **Stack:** Laravel 13, Tailwind CSS, JavaScript
 - **Workspaces:** /dashboard (administration), /account (customers and creators)
 - **Hosting targets:** cPanel and aaPanel

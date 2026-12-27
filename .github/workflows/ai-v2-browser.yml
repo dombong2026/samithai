@@ -1,0 +1,107 @@
+name: Samith AI V2 workspace browser acceptance
+
+on:
+  pull_request:
+    paths:
+      - 'app/Http/Controllers/Ai*Controller.php'
+      - 'app/Support/AiConversationStore.php'
+      - 'app/Support/AiTaskPrompt.php'
+      - 'app/Support/AiStreamCancelled.php'
+      - 'app/Models/AiConversation.php'
+      - 'database/migrations/*_create_ai_conversations.php'
+      - 'tests/Feature/Ai*Test.php'
+      - 'composer.lock'
+      - 'app/Support/HostedOllama.php'
+      - 'config/ai_workspace.php'
+      - 'lang/*/ai.php'
+      - 'routes/web.php'
+      - 'resources/views/ai/**'
+      - 'public/assets/ai-v2.*'
+      - 'public/assets/fonts/**'
+      - 'tests/ai-browser/**'
+      - 'playwright.ai-v2.config.mjs'
+      - '.github/workflows/ai-v2-browser.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, dom, fileinfo, pdo_sqlite, sqlite3, xml, openssl
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Isolated Laravel setup
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress
+          cp .env.example .env
+          touch database/database.sqlite
+          php artisan key:generate --force
+          php artisan migrate --force
+          mkdir -p storage/app
+          printf "CI integration only\n" > storage/app/installed.lock
+      - name: Focused Laravel workspace contract tests (release audit remains mandatory separately)
+        run: php artisan test --filter='AiWorkspaceTest|AiConversationTest'
+      - name: Check independent workspace JavaScript
+        run: node --check public/assets/ai-v2.js
+      - name: Install browser dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm install --no-save @playwright/test@^1.56
+          npx playwright install chromium --with-deps
+      - name: Test preview desktop and mobile UX through real loopback HTTP fixture
+        run: |
+          node tests/ai-browser/fixture-ollama.cjs > "$RUNNER_TEMP/samith-fixture.log" 2>&1 &
+          fixture=$!
+          (
+            cd public
+            exec setsid env SAMITH_AI_V2_ENABLED=true SAMITH_AI_V2_MODELS=test:local PHP_CLI_SERVER_WORKERS=4 CACHE_STORE=database php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+          ) > "$RUNNER_TEMP/samith-php.log" 2>&1 &
+          server=$!
+          cleanup() {
+            kill "$fixture" 2>/dev/null || true
+            kill -- "-$server" 2>/dev/null || true
+            kill "$server" 2>/dev/null || true
+            wait "$fixture" "$server" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8000/register >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail http://127.0.0.1:8000/register >/dev/null
+          SAMITH_AI_EXTERNAL_TEST_SERVER=1 timeout --signal=TERM --kill-after=10s 230s npx playwright test -c playwright.ai-v2.config.mjs
+      - name: Upload verified workspace screenshots
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: samith-ai-v2-workspace-previews
+          path: test-results/**/*-preview.png
+          retention-days: 7
+      - name: Classify isolated test-server errors without request data
+        if: failure()
+        run: |
+          if [ -f storage/logs/laravel.log ]; then
+            grep -Eo 'database is locked|SQLSTATE\[[A-Z0-9]+\]|[A-Za-z]+Exception' storage/logs/laravel.log | sort | uniq -c || true
+          fi
+      - name: Upload browser traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: samith-ai-v2-browser-failure-traces
+          path: test-results/
+          retention-days: 5

@@ -25,3 +25,9 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Independent desktop development and packaged artifacts.
+/apps/desktop/node_modules/
+/apps/desktop/runtime/node_modules/
+/apps/macos/dist/
+/apps/windows/dist/

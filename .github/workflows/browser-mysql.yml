@@ -3,6 +3,15 @@ name: Browser and MySQL integration acceptance
 on:
   push:
     branches: [main]
+  pull_request:
+    paths:
+      - 'composer.lock'
+      - 'app/Support/AiConversationStore.php'
+      - 'app/Http/Controllers/Ai*Controller.php'
+      - 'app/Models/AiConversation.php'
+      - 'database/migrations/*_create_ai_conversations.php'
+      - 'tests/Feature/AiConversationTest.php'
+      - '.github/workflows/browser-mysql.yml'
   workflow_dispatch:
 
 permissions:
@@ -53,6 +62,15 @@ jobs:
         run: |
           php artisan migrate:fresh --force
           php artisan migrate:status
+      - name: Verify private AI persistence against isolated MySQL
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: samith_ci
+          DB_USERNAME: root
+          DB_PASSWORD: test_only_password
+        run: php artisan test --filter=AiConversationTest
       - name: Install browser dependencies
         run: |
           npm ci --ignore-scripts

@@ -75,4 +75,5 @@ jobs:
       - name: Build Tailwind assets
         run: |
           npm ci --ignore-scripts
+          npm audit --audit-level=high
           npm run build

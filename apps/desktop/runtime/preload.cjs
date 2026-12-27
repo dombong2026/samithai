@@ -1,0 +1,26 @@
+'use strict';
+const {contextBridge,ipcRenderer}=require('electron');
+const listen=(channel,callback)=>{
+    if(typeof callback!=='function')return ()=>{};
+    const handler=(_event,payload)=>callback(payload);
+    ipcRenderer.on(channel,handler);
+    return ()=>ipcRenderer.removeListener(channel,handler);
+};
+contextBridge.exposeInMainWorld('samithLocal',Object.freeze({
+    state:()=>ipcRenderer.invoke('samith:state'),
+    newChat:()=>ipcRenderer.invoke('samith:new-chat'),
+    selectChat:id=>ipcRenderer.invoke('samith:select-chat',id),
+    renameChat:(id,title)=>ipcRenderer.invoke('samith:rename-chat',id,title),
+    deleteChat:id=>ipcRenderer.invoke('samith:delete-chat',id),
+    models:()=>ipcRenderer.invoke('samith:models'),
+    send:(id,model,prompt,task)=>ipcRenderer.invoke('samith:send',id,model,prompt,task),
+    copyMessage:(id,index)=>ipcRenderer.invoke('samith:copy-message',id,index),
+    exportChat:id=>ipcRenderer.invoke('samith:export-chat',id),
+    catalog:()=>ipcRenderer.invoke('samith:catalog'),
+    pull:model=>ipcRenderer.invoke('samith:pull',model),
+    cancel:kind=>ipcRenderer.invoke('samith:cancel',kind),
+    openInstaller:()=>ipcRenderer.invoke('samith:installer'),
+    onChatProgress:callback=>listen('samith:chat-progress',callback),
+    onPullProgress:callback=>listen('samith:pull-progress',callback),
+    system:()=>ipcRenderer.invoke('samith:system'),
+}));

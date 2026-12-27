@@ -4,6 +4,7 @@
 @section('heading',auth()->user()->isCreator() ? 'Creator dashboard' : 'Account dashboard')
 @section('subtitle',auth()->user()->isCreator() ? 'Manage your prompt catalog and follow real audience activity.' : 'Your library, saved prompts and account activity in one place.')
 @section('toolbar')
+@if(config('ai_workspace.enabled'))<a class="btn primary" href="{{ route('ai.workspace') }}">{{ __('ai.open_workspace') }}</a>@endif
 <a class="btn" href="{{ route('prompts.index') }}"><x-nav-icon name="store"/> Explore prompts</a>
 @if(auth()->user()->isCreator())<a class="btn primary" href="{{ route('account.prompts') }}"><x-nav-icon name="posts"/> Manage prompts</a>@endif
 @endsection

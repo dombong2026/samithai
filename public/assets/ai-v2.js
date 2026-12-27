@@ -1,0 +1,361 @@
+(() => {
+    'use strict';
+    const app = document.querySelector('[data-ai-workspace]');
+    if (!app) return;
+    const root = document.documentElement, copy = app.dataset;
+    const byId = id => document.getElementById(id);
+    const theme = byId('ai-theme'), shell = document.querySelector('[data-shell]'), menu = byId('ai-menu');
+    const mobile = matchMedia('(max-width: 767px)');
+    const model = byId('ai-model'), refresh = byId('ai-refresh'), status = byId('ai-model-status');
+    const form = byId('ai-form'), prompt = byId('ai-prompt'), send = byId('ai-send'), fresh = byId('ai-new-chat'), stop = byId('ai-stop');
+    const welcome = byId('ai-welcome'), log = byId('ai-messages'), chatStatus = byId('ai-chat-status');
+    const history = byId('ai-history-list'), historyStatus = byId('ai-history-status'), search = byId('ai-history-search');
+    const historyRefresh = byId('ai-history-refresh'), bar = byId('ai-conversation-bar');
+    const rename = byId('ai-rename'), remove = byId('ai-delete'), exportChat = byId('ai-export');
+    const taskMode=byId('ai-task-mode'), taskPrimary=byId('ai-task-primary'), taskSecondary=byId('ai-task-secondary');
+    const taskLabels=JSON.parse(copy.taskLabels);
+    const taskFields=byId('ai-task-options'), taskHint=byId('ai-task-hint');
+    const sendLabel=byId('ai-send-label'), assistantPlaceholder=prompt.placeholder, assistantSend=sendLabel.textContent;
+    const welcomeTitle=welcome.querySelector('h1'),welcomeIntro=welcome.querySelector('p'),starters=welcome.querySelector('.ai-starters');
+    const defaultTitle=welcomeTitle.textContent,defaultIntro=welcomeIntro.textContent;
+    const selectedTask=()=>taskMode.value==='assistant'?null:{kind:taskMode.value,primary:taskPrimary.value,secondary:taskSecondary.value};
+    const sameLanguages=()=>taskMode.value==='translator'&&taskPrimary.value===taskSecondary.value;
+    function renderTask(reset=false){
+        const mode=taskMode.value, options=taskLabels[mode];
+        taskFields.hidden=mode==='assistant';
+        welcomeTitle.textContent=mode==='assistant'?defaultTitle:options.label;
+        welcomeIntro.textContent=mode==='assistant'?defaultIntro:options.placeholder;
+        starters.hidden=mode!=='assistant';
+        prompt.maxLength=mode==='assistant'?4000:3600;
+        prompt.placeholder=mode==='assistant'?assistantPlaceholder:options.placeholder;
+        sendLabel.textContent=mode==='assistant'?assistantSend:taskLabels.run;
+        send.setAttribute('aria-label',sendLabel.textContent);
+        if(mode!=='assistant'){
+            const previousPrimary=reset?'':taskPrimary.value, previousSecondary=reset?'':taskSecondary.value;
+            byId('ai-task-primary-label').textContent=options.primaryLabel;
+            byId('ai-task-secondary-label').textContent=options.secondaryLabel;
+            taskPrimary.replaceChildren(...Object.entries(options.primary).map(([v,label])=>new Option(label,v)));
+            taskSecondary.replaceChildren(...Object.entries(options.secondary).map(([v,label])=>new Option(label,v)));
+            if(Object.hasOwn(options.primary,previousPrimary))taskPrimary.value=previousPrimary;
+            if(Object.hasOwn(options.secondary,previousSecondary))taskSecondary.value=previousSecondary;
+            else if(mode==='translator')taskSecondary.value='km';
+        }
+        sync();
+    }
+    function resetTask(){taskMode.value='assistant';renderTask();}
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    let chats = [], active = null, generating = false, checking = false, historyLoading = false, mutating = false;
+    let operation = null, cancelling = false;
+    const locked = () => generating || mutating;
+    const setTheme = value => { root.dataset.theme = value; theme.setAttribute('aria-pressed', String(value === 'dark')); };
+    let preferred;
+    try { preferred = localStorage.getItem('samith-ai-v2-theme'); } catch {}
+    setTheme(preferred === 'dark' || preferred === 'light' ? preferred : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    theme.addEventListener('click', () => {
+        const value = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        setTheme(value);
+        try { localStorage.setItem('samith-ai-v2-theme', value); } catch {}
+    });
+    const collapse = value => { shell.dataset.collapsed = String(value); menu.setAttribute('aria-expanded', String(!value)); };
+    collapse(mobile.matches);
+    mobile.addEventListener('change', event => collapse(event.matches));
+    menu.addEventListener('click', () => collapse(shell.dataset.collapsed !== 'true'));
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && mobile.matches && shell.dataset.collapsed !== 'true' && !document.querySelector('dialog[open]')) {
+            collapse(true); menu.focus();
+        }
+    });
+    const notice = (element, value, error = false) => {
+        element.textContent = value;
+        element.dataset.error = String(error);
+    };
+    const sync = () => {
+        const busy = locked();
+        const task=selectedTask(), invalidTask=task&&(sameLanguages()||[...prompt.value.trim()].length>3600);
+        send.disabled = busy || checking || historyLoading || !model.value || !prompt.value.trim() || !!invalidTask;
+        taskMode.disabled=busy;taskPrimary.disabled=busy;taskSecondary.disabled=busy;
+        taskHint.textContent=sameLanguages()?taskLabels.same:invalidTask?taskLabels.invalid:taskLabels.help;
+        taskHint.dataset.error=String(!!invalidTask);
+        model.disabled = busy || checking || model.options.length < 2;
+        fresh.disabled = busy || historyLoading; refresh.disabled = busy || checking || historyLoading;
+        historyRefresh.disabled = busy || historyLoading || checking; search.disabled = busy;
+        prompt.readOnly = busy;
+        stop.hidden = !generating || !operation;
+        stop.disabled = cancelling;
+        for (const button of history.querySelectorAll('button')) button.disabled = busy || historyLoading || checking;
+        for (const button of [rename, remove, exportChat]) button.disabled = busy || historyLoading || checking || !active;
+    };
+    const headers = {'Accept':'application/json','X-CSRF-TOKEN':csrf};
+    const codeFor = code => ({conflict:copy.conflict,limit:copy.limit,cancelled:copy.cancelled,model:copy.modelUnavailable,
+        busy:copy.busy,unavailable:copy.unavailable})[code] || copy.error;
+    const errorFor = statusCode => {
+        if (statusCode === 401 || statusCode === 419 || statusCode === 403) return copy.expired;
+        if (statusCode === 429) return copy.busy;
+        if (statusCode === 422) return copy.invalid;
+        if (statusCode === 409) return copy.conflict;
+        if (statusCode === 503) return copy.unavailable;
+        return copy.error;
+    };
+    const endpoint = id => {
+        if (typeof id !== 'string' || !uuid.test(id)) throw new Error('Invalid conversation');
+        return copy.historyUrl + '/' + encodeURIComponent(id);
+    };
+    async function request(url, method='GET', body) {
+        return fetch(url, {method,headers:{...headers,...(body===undefined?{}:{'Content-Type':'application/json'})},
+            credentials:'same-origin',cache:'no-store',redirect:'error',...(body===undefined?{}:{body:JSON.stringify(body)})});
+    }
+    async function json(url,method='GET',body) {
+        const response = await request(url,method,body);
+        const data = await response.json().catch(()=>null);
+        if (!response.ok) {
+            const error=new Error(data?.code?codeFor(data.code):errorFor(response.status));
+            error.code=data?.code;error.status=response.status;throw error;
+        }
+        if (!data || typeof data !== 'object') throw new Error(copy.error);
+        return data;
+    }
+    const validSummary = chat => chat && typeof chat.id==='string' && uuid.test(chat.id) &&
+        typeof chat.title==='string' && Number.isInteger(chat.revision) && chat.revision>=0;
+    const validChat = chat => validSummary(chat) && Array.isArray(chat.messages) && chat.messages.length<=80 &&
+        chat.messages.length%2===0 && chat.messages.every((message,i)=>message?.role===(i%2?'assistant':'user') &&
+            typeof message.content==='string' && [...message.content].length<=4000);
+    const displayTitle = () => {
+        bar.hidden = !active;
+        byId('ai-conversation-title').textContent = active?.title ?? '';
+    };
+    const remember = () => {
+        // Only an opaque conversation UUID, not conversation text. Verify against
+        // the authenticated list on every reload; never load another account's ID.
+        try { if(active) sessionStorage.setItem('samith-ai-v2-active',active.id);
+              else sessionStorage.removeItem('samith-ai-v2-active'); } catch {}
+    };
+    function render(list, pending = false) {
+        welcome.hidden = list.length > 0;
+        log.hidden = list.length === 0;
+        log.replaceChildren();
+        for (const [index,message] of list.entries()) {
+            const article = document.createElement('article');
+            article.className = 'ai-message'; article.dataset.role = message.role;
+            const label = document.createElement('strong'), content = document.createElement('p');
+            label.textContent = message.role === 'user' ? copy.user : copy.assistant;
+            content.textContent = message.content; // Never interpret model/user HTML.
+            const partial = pending && index >= (active?.messages.length ?? 0);
+            if (partial) article.dataset.pending = 'true';
+            article.append(label,content);
+            if (!partial) {
+                const tools=document.createElement('div'),button=document.createElement('button');
+                tools.className='ai-message-tools';button.className='ai-copy';button.type='button';button.textContent=copy.copy;
+                button.addEventListener('click',async()=>{
+                    try { await navigator.clipboard.writeText(message.content);button.textContent=copy.copied; }
+                    catch { notice(chatStatus,copy.error,true); }
+                });
+                tools.append(button);article.append(tools);
+            }
+            log.append(article);
+        }
+        if (list.length) log.lastElementChild?.scrollIntoView({block:'nearest'});
+    }
+    function renderHistory() {
+        history.replaceChildren();
+        const query=search.value.trim().toLocaleLowerCase();
+        const found=chats.filter(chat=>chat.title.toLocaleLowerCase().includes(query));
+        for (const chat of found) {
+            const button=document.createElement('button');
+            button.type='button';button.className='ai-history-item';button.textContent=chat.title;button.title=chat.title;
+            if (active?.id===chat.id)button.setAttribute('aria-current','true');
+            button.addEventListener('click',()=>selectChat(chat.id));
+            history.append(button);
+        }
+        if(!historyLoading && historyStatus.dataset.error!=='true')notice(historyStatus,found.length?'':query?copy.noResults:copy.historyEmpty);
+        sync();
+    }
+    function adopt(chat) {
+        if(!validChat(chat))throw new Error(copy.error);
+        active=chat;
+        const {messages,...summary}=chat;
+        chats=[summary,...chats.filter(item=>item.id!==chat.id)];
+        displayTitle();render(active.messages);renderHistory();remember();
+    }
+    async function loadHistory(restore=false) {
+        if (historyLoading || checking || locked()) return;
+        historyLoading=true;notice(historyStatus,copy.loading);sync();
+        try {
+            const data=await json(copy.historyUrl);
+            if(!Array.isArray(data.conversations)||data.conversations.length>100||!data.conversations.every(validSummary))throw new Error(copy.error);
+            chats=data.conversations;
+            notice(historyStatus,'');
+            if(restore){
+                let id;try{id=sessionStorage.getItem('samith-ai-v2-active');}catch{}
+                if(chats.some(chat=>chat.id===id))adopt((await json(endpoint(id))).conversation);
+                else remember();
+            }
+        }catch(error){notice(historyStatus,error.message===copy.expired?copy.expired:copy.error,true);}
+        finally{historyLoading=false;renderHistory();sync();}
+    }
+    async function selectChat(id) {
+        if(locked()||historyLoading||checking)return;
+        mutating=true;sync();notice(chatStatus,'');
+        try {
+            const data=await json(endpoint(id));adopt(data.conversation);
+            prompt.value='';resetTask();
+            if(active.last_model && Array.from(model.options).some(option=>option.value===active.last_model))model.value=active.last_model;
+            if(mobile.matches)collapse(true);
+        }catch(error){notice(chatStatus,error.message,true);}
+        finally{mutating=false;sync();}
+    }
+    async function reconcile() {
+        if(!active)return;
+        try{adopt((await json(endpoint(active.id))).conversation);}
+        catch(error){if(error.status===404){chats=chats.filter(c=>c.id!==active.id);active=null;displayTitle();render([]);renderHistory();remember();}}
+    }
+    async function loadModels() {
+        if (checking || historyLoading || locked()) return;
+        checking = true;
+        const previous = model.value;
+        while (model.options.length > 1) model.remove(1);
+        model.value = '';notice(status, copy.loading);sync();
+        try {
+            const data=await json(copy.modelsUrl);
+            if (!Array.isArray(data.models)) throw new Error(copy.error);
+            for (const name of data.models) if (typeof name === 'string') model.add(new Option(name,name));
+            if (model.options.length > 1) {
+                const desired=active?.last_model||previous;
+                model.value = data.models.includes(desired) ? desired : data.models[0];
+                notice(status,copy.ready);
+            } else notice(status,copy.empty);
+        } catch(error) { notice(status,error.message===copy.expired?copy.expired:copy.unavailable,true); }
+        finally { checking = false; sync(); }
+    }
+    fresh.addEventListener('click', () => {
+        if (locked() || historyLoading) return;
+        active=null;prompt.value='';resetTask();displayTitle();render([]);renderHistory();remember();notice(chatStatus,'');sync();
+        if (mobile.matches) collapse(true);
+        prompt.focus();
+    });
+    search.addEventListener('input',renderHistory);
+    historyRefresh.addEventListener('click',()=>loadHistory(!active));
+    document.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => {
+        if (locked()) return;
+        resetTask();prompt.value = button.dataset.prompt; sync(); prompt.focus();
+    }));
+    taskMode.addEventListener('change',()=>renderTask(true));
+    taskPrimary.addEventListener('change',sync);taskSecondary.addEventListener('change',sync);
+    prompt.addEventListener('input',sync); model.addEventListener('change',sync);
+    refresh.addEventListener('click',loadModels);
+    const renameDialog=byId('ai-rename-dialog'),deleteDialog=byId('ai-delete-dialog');
+    document.querySelectorAll('[data-close-dialog]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
+    rename.addEventListener('click',()=>{if(!active||locked())return;byId('ai-rename-input').value=active.title;renameDialog.showModal();byId('ai-rename-input').select();});
+    remove.addEventListener('click',()=>{if(active&&!locked())deleteDialog.showModal();});
+    async function mutation(run) {
+        if(!active||locked()||checking||historyLoading)return;
+        mutating=true;sync();notice(chatStatus,'');
+        try{await run();}
+        catch(error){if(error.status===409)await reconcile();notice(chatStatus,error.message||copy.error,true);}
+        finally{mutating=false;sync();}
+    }
+    byId('ai-rename-form').addEventListener('submit',event=>{
+        event.preventDefault();const title=byId('ai-rename-input').value.trim();
+        if(!title)return;renameDialog.close();
+        mutation(async()=>adopt((await json(endpoint(active.id),'PATCH',{title,revision:active.revision})).conversation));
+    });
+    byId('ai-delete-form').addEventListener('submit',event=>{
+        event.preventDefault();deleteDialog.close();
+        mutation(async()=>{
+            const id=active.id;await json(endpoint(id),'DELETE',{revision:active.revision});
+            chats=chats.filter(chat=>chat.id!==id);active=null;prompt.value='';resetTask();displayTitle();render([]);renderHistory();remember();
+        });
+    });
+    exportChat.addEventListener('click',()=>{
+        if(!active||locked())return;
+        const content=[active.title,...active.messages.map(message=>(message.role==='user'?copy.user:copy.assistant)+'\n'+message.content)].join('\n\n');
+        const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));
+        const link=document.createElement('a');link.href=url;link.download='samith-ai-conversation.txt';document.body.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+    async function readStream(response,onEvent) {
+        if(!response.body || !response.headers.get('content-type')?.includes('application/x-ndjson'))throw new Error(copy.error);
+        const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
+        let buffer='',bytes=0,terminal=false,started=false,frames=0;
+        const line=raw=>{
+            if(!raw.trim())return;
+            if(terminal||++frames>4098)throw new Error(copy.error);
+            const event=JSON.parse(raw);
+            if(event?.type==='start'){if(started)throw new Error(copy.error);started=true;}
+            else if(event?.type==='delta'){if(!started||typeof event.content!=='string')throw new Error(copy.error);}
+            else if(event?.type==='done'){if(!started||!validChat(event.conversation))throw new Error(copy.error);terminal=true;}
+            else if(event?.type==='error'){if(typeof event.code!=='string')throw new Error(copy.error);terminal=true;}
+            else throw new Error(copy.error);
+            onEvent(event);
+        };
+        try{
+            while(true){
+                const {done,value}=await reader.read();
+                if(done)break;
+                bytes+=value.byteLength;if(bytes>4*1024*1024)throw new Error(copy.error);
+                buffer+=decoder.decode(value,{stream:true});
+                let end;while((end=buffer.indexOf('\n'))!==-1){line(buffer.slice(0,end));buffer=buffer.slice(end+1);}
+                if(buffer.length>3*1024*1024)throw new Error(copy.error);
+            }
+            buffer+=decoder.decode();if(buffer.length)line(buffer);
+            if(!terminal)throw new Error(copy.error);
+        }finally{try{await reader.cancel();}catch{}reader.releaseLock();}
+    }
+    stop.addEventListener('click',async()=>{
+        if(!generating||!operation||cancelling||!active)return;
+        const token=operation, id=active.id;
+        cancelling=true;sync();notice(chatStatus,copy.cancelling);
+        try{await json(endpoint(id)+'/cancel','POST',{operation:token});}
+        catch(error){if(operation===token){cancelling=false;notice(chatStatus,error.message,true);sync();}}
+    });
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const text=prompt.value.trim(),chosen=model.value,task=selectedTask();
+        if (locked() || checking || historyLoading || !chosen || !text) return;
+        if(task&&(sameLanguages()||[...text].length>3600)){notice(chatStatus,taskLabels.invalid,true);return;}
+        if([...text].length>4000||(!task&&((active?.messages.length??0)+2)>80)){notice(chatStatus,copy.limit,true);return;}
+        generating=true;sync();notice(chatStatus,copy.working);
+        let completed=false,serverError=null,partial='';
+        try {
+            if(!active||(task&&active.messages.length>0)){
+                const baseTitle=task?taskLabels[task.kind].label+': '+text:text;
+                const title=Array.from(baseTitle.replace(/\s+/gu,' ')).slice(0,80).join('');
+                adopt((await json(copy.historyUrl,'POST',{title})).conversation);
+            }
+            const id=active.id, revision=active.revision;
+            operation=crypto.randomUUID();cancelling=false;sync();
+            const pending=[...active.messages,{role:'user',content:text}];
+            render(pending,true);
+            const response=await request(endpoint(id)+'/turn','POST',{model:chosen,prompt:text,revision,operation,...(task?{task}:{})});
+            if(!response.ok){
+                const data=await response.json().catch(()=>null);
+                if(response.status===409)await reconcile();
+                notice(chatStatus,data?.code?codeFor(data.code):errorFor(response.status),true);
+                return;
+            }
+            await readStream(response,event=>{
+                if(event.type==='delta'){
+                    partial+=event.content;if([...partial].length>4000)throw new Error(copy.error);
+                    // Append the untrusted text only; no HTML parsing.
+                    if(log.lastElementChild?.dataset.role!=='assistant'||log.lastElementChild?.dataset.pending!=='true')render([...pending,{role:'assistant',content:partial}],true);
+                    else{log.lastElementChild.querySelector('p').textContent=partial;log.lastElementChild.scrollIntoView({block:'nearest'});}
+                }else if(event.type==='done'){
+                    if(event.conversation.id!==id||event.conversation.revision!==revision+1)throw new Error(copy.error);
+                    adopt(event.conversation);completed=true;
+                }else if(event.type==='error')serverError=event.code;
+            });
+            if(completed){prompt.value='';notice(chatStatus,'');}
+            else if(serverError){if(serverError==='conflict')await reconcile();notice(chatStatus,codeFor(serverError),serverError!=='cancelled');}
+            else throw new Error(copy.error);
+        }catch(error){
+            await reconcile();notice(chatStatus,operation?copy.interrupted:(error.message||copy.error),true);
+        }finally{
+            generating=false;operation=null;cancelling=false;render(active?.messages??[]);sync();prompt.focus({preventScroll:true});
+        }
+    });
+    renderTask();
+    // Sequential bootstrap avoids competing same-session/cache writes on
+    // multi-worker hosts (especially SQLite). Model and history refreshes
+    // are mutually exclusive; streaming cancellation remains concurrent.
+    loadHistory(true).then(loadModels);
+})();

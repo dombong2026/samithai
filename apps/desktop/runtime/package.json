@@ -1,0 +1,10 @@
+{
+  "name": "samith-ai-desktop-preview",
+  "productName": "Samith AI",
+  "version": "0.0.1",
+  "description": "Standalone local Samith AI desktop workspace",
+  "main": "main.cjs",
+  "author": "Ton Samith",
+  "license": "UNLICENSED",
+  "private": true
+}
