@@ -1,9 +1,10 @@
 # Samith AI 2.0 — development handbook
 
-Canonical, version-controlled product brief for future chats and engineers. The approved direction is a complete UI/UX replacement and selective modernization of infrastructure, not an Open WebUI rebrand. The existing production site and data stay protected until verified cutover.
+Canonical, version-controlled product brief for future chats and engineers. The approved direction is a complete UI/UX replacement and selective modernization of infrastructure, not an Open WebUI rebrand. The existing production site and data stay protected until verified cutover. Owner decision: one GitHub repository, three independently running applications; desktop does not depend on the web app.
 
 | Document | Purpose |
 | --- | --- |
+| [Monorepo](MONOREPO.md) | Mandatory three independent runtime and build boundaries |
 | [Product](PRODUCT.md) | Goals, functionality, parity and non-goals |
 | [Design](DESIGN.md) | Visual tokens, navigation, responsive and accessibility rules |
 | [Architecture](ARCHITECTURE.md) | Current audit, target infrastructure, APIs, security and license boundaries |

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Samith AI</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+<div class="workspace" id="workspace">
+  <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+    <div class="brand"><span class="mark" aria-hidden="true">✧</span><span>Samith AI</span></div>
+    <button id="new" class="primary new" type="button"><span aria-hidden="true">＋</span><span data-i18n="newChat">New chat</span></button>
+    <nav class="navigation">
+      <button id="assistant-nav" class="nav-button selected" aria-current="page" type="button"><span class="glyph">✦</span><span data-i18n="assistant">AI Assistant</span></button>
+      <button id="models-nav" class="nav-button" type="button"><span class="glyph">▤</span><span data-i18n="modelManager">Model manager</span></button>
+    </nav>
+    <div class="history-header" data-i18n="history">Recent conversations</div>
+    <div id="history" class="history" aria-label="Recent conversations"></div>
+    <div class="side-bottom">
+      <div class="local-mode"><span class="local-dot"></span><div><strong data-i18n="localMode">Local workspace</strong><small data-i18n="notSignedIn">No account required</small></div></div>
+      <button id="setup" class="nav-button" type="button"><span class="glyph">?</span><span data-i18n="setup">Local AI setup</span></button>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="top">
+      <button class="icon-button" id="sidebar-toggle" type="button" aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+      <div class="model-picker">
+        <label for="model" class="sr-only" data-i18n="selectModel">Select local model</label>
+        <select id="model" disabled><option value="" data-i18n="selectModel">Select local model</option></select>
+      </div>
+      <div class="top-end">
+        <span class="chip" id="engine-status" role="status" data-state="checking"><span class="dot"></span><span id="engine-label" data-i18n="checking">Checking engine…</span></span>
+        <label for="language" class="sr-only" data-i18n="language">Language</label>
+        <select id="language" class="language"><option value="en">EN</option><option value="km">ខ្មែរ</option></select>
+        <button type="button" class="icon-button" id="theme" aria-label="Switch light or dark mode" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
+      </div>
+    </header>
+    <section id="chat-panel" class="chat">
+      <div class="chat-toolbar" id="chat-tools" hidden>
+        <h2 id="chat-title"></h2>
+        <div><button type="button" class="subtle" id="rename" data-i18n="rename">Rename</button><button type="button" class="subtle" id="delete" data-i18n="delete">Delete</button></div>
+      </div>
+      <div class="content" id="content">
+        <div class="welcome" id="welcome">
+          <div class="hero-mark" aria-hidden="true">✧</div>
+          <h1 data-i18n="greeting">What would you like to work on?</h1>
+          <p data-i18n="intro">Create, learn and solve problems with local AI.</p>
+          <div class="starters">
+            <button type="button" class="starter" data-starter="write"><span>✎</span><span data-i18n="write">Write &amp; create</span><span class="arrow">↗</span></button>
+            <button type="button" class="starter" data-starter="code"><span>⌘</span><span data-i18n="code">Build &amp; code</span><span class="arrow">↗</span></button>
+            <button type="button" class="starter" data-starter="translate"><span>文</span><span data-i18n="translate">Translate Khmer</span><span class="arrow">↗</span></button>
+            <button type="button" class="starter" data-starter="learn"><span>⌑</span><span data-i18n="learn">Explore a topic</span><span class="arrow">↗</span></button>
+          </div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite" hidden></div>
+      </div>
+      <div class="composer-wrap">
+        <div class="notice" id="notice" role="status"></div>
+        <form class="composer" id="composer">
+          <label class="sr-only" for="prompt" data-i18n="message">Message</label>
+          <textarea id="prompt" rows="3" maxlength="4000" placeholder="Ask Samith AI anything…" required></textarea>
+          <div class="composer-footer"><span class="mode-label" data-i18n="localOllama">Local Ollama</span><button type="submit" class="primary send" id="send" disabled><span data-i18n="send">Send</span><span aria-hidden="true">↑</span></button></div>
+        </form>
+        <p class="privacy" data-i18n="privacy">Chat history stays on this computer. Use a local-only Ollama daemon. No automatic sync.</p>
+      </div>
+    </section>
+    <section id="models-panel" class="models-panel" hidden>
+      <div class="section-title"><div><h1 data-i18n="modelManager">Model manager</h1><p data-i18n="modelIntro">Installed models on this computer.</p></div><button type="button" id="refresh" class="secondary" data-i18n="refresh">Refresh models</button></div>
+      <div class="system-panel"><span data-i18n="system">This computer</span><strong id="system-value">—</strong></div>
+      <div id="model-list" class="model-list"></div>
+      <p id="model-note" class="note" role="status"></p>
+      <div class="setup-panel"><h2 data-i18n="setup">Local AI setup</h2><p data-i18n="setupHint">Install Ollama and a reviewed local model first. Enable local-only mode and restart the Ollama daemon before using chat.</p><button class="secondary" id="setup-models" type="button" data-i18n="instructions">View instructions</button></div>
+    </section>
+  </main>
+</div>
+<dialog id="setup-dialog">
+  <div class="dialog-heading"><h2 data-i18n="setup">Local AI setup</h2><button class="icon-button" id="close-setup" type="button" aria-label="Close">×</button></div>
+  <ol><li data-i18n="setup1">Install official Ollama on this computer (ollama.com/download).</li><li data-i18n="setup2">Disable Ollama cloud features using server.json or OLLAMA_NO_CLOUD=1; restart and verify local-only mode.</li><li data-i18n="setup3">Use Ollama's official tooling to install a reviewed local model. Refresh the model list in Samith AI.</li></ol>
+  <p class="note" data-i18n="setupNote">Samith AI uses only the local address 127.0.0.1:11434. It never needs access to the Samith AI website. This preview does not install models automatically.</p>
+</dialog>
+</body>
+</html>

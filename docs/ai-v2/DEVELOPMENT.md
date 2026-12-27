@@ -15,3 +15,6 @@ Use the installed project's supported PHP/Laravel, Composer and Node versions (s
 - `php artisan test`, `php artisan route:list`, `php artisan view:cache`, `npm run build`, `node --check public/assets/ai-v2.js`.
 - Browser validation: use actual staging login, desktop/tablet/mobile widths, en/km, both modes, collapse, keyboard, status, empty list and error; check browser console, no horizontal overflow, no execution of raw model HTML. Dedicated live model acceptance on hardware; CI cannot substitute for it.
 - Existing GitHub workflows and external acceptance ledgers remain mandatory. Check reports for exact commit; note workflow triggers.
+
+## Independent desktop development
+Do not install desktop dependencies on the web host. On each desktop OS, use Node 24 and run `cd apps/desktop`, `npm ci`, `npm test`, `npm start`, `npm run smoke`, then the native target package script. See [desktop setup](../../apps/desktop/README.md), [macOS](../../apps/macos/README.md), [Windows](../../apps/windows/README.md) and [monorepo contract](MONOREPO.md). Do not require a web server or web login for any desktop test. The existing web packaging workflow excludes apps/; desktop packs only apps/desktop/runtime. Separate local data and inference, not sync.
