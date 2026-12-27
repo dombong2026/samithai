@@ -19,6 +19,7 @@
     const welcomeTitle=welcome.querySelector('h1'),welcomeIntro=welcome.querySelector('p'),starters=welcome.querySelector('.ai-starters');
     const defaultTitle=welcomeTitle.textContent,defaultIntro=welcomeIntro.textContent;
     const documentPanel=byId('ai-document-panel'),documentFile=byId('ai-document-file'),documentStatus=byId('ai-document-status');
+    const documentQuestion=byId('ai-document-question'),questionWrap=byId('ai-document-question-wrap');
     let documentReadId=0,readingDocument=false;
     const docMode=()=>taskMode.value==='document';
     const docText=value=>value.replace(/\r\n?/g,'\n').trim();
@@ -26,14 +27,16 @@
     function resetDocumentRead(){
         documentReadId++;readingDocument=false;documentFile.value='';documentStatus.textContent='';documentStatus.dataset.error='false';
     }
-    const selectedTask=()=>taskMode.value==='assistant'?null:{kind:taskMode.value,primary:taskPrimary.value,secondary:taskSecondary.value};
+    const asksQuestion=()=>docMode()&&taskPrimary.value==='ask';
+    const questionValid=()=>{const value=documentQuestion.value;return !!value.trim()&&[...value].length<=300&&!/[\x00-\x1F\x7F]/.test(value)&&!/[\uD800-\uDFFF]/u.test(value);};
+    const selectedTask=()=>taskMode.value==='assistant'?null:{kind:taskMode.value,primary:taskPrimary.value,secondary:taskSecondary.value,...(asksQuestion()?{question:documentQuestion.value.trim()}:{})};
     const sameLanguages=()=>taskMode.value==='translator'&&taskPrimary.value===taskSecondary.value;
     function renderTask(reset=false){
         const mode=taskMode.value, options=taskLabels[mode];
         document.querySelectorAll('[data-ai-tool]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.aiTool===mode)));
         taskFields.hidden=mode==='assistant';
         // Leaving the document workflow must not send its sensitive draft as another tool.
-        if(reset&&!documentPanel.hidden&&mode!=='document')prompt.value='';
+        if(!documentPanel.hidden&&mode!=='document'){prompt.value='';documentQuestion.value='';}
         documentPanel.hidden=mode!=='document';
         resetDocumentRead();
         welcomeTitle.textContent=mode==='assistant'?defaultTitle:options.label;
@@ -85,10 +88,14 @@
     };
     const sync = () => {
         const busy = locked();
-        const task=selectedTask(), invalidTask=task&&(sameLanguages()||(docMode()?!!prompt.value.trim()&&!docValid(prompt.value):[...prompt.value.trim()].length>3600));
+        const questionMissing=asksQuestion()&&!questionValid();
+        questionWrap.hidden=!asksQuestion();
+        if(questionWrap.hidden)documentQuestion.value='';
+        documentQuestion.disabled=busy;
+        const task=selectedTask(), invalidTask=task&&(sameLanguages()||(docMode()?(!!prompt.value.trim()&&!docValid(prompt.value))||questionMissing:[...prompt.value.trim()].length>3600));
         send.disabled = readingDocument || busy || checking || historyLoading || !model.value || !prompt.value.trim() || !!invalidTask;
         taskMode.disabled=busy;taskPrimary.disabled=busy;taskSecondary.disabled=busy;documentFile.disabled=busy||readingDocument;
-        taskHint.textContent=docMode()?(invalidTask?taskLabels.document.invalid:taskLabels.document.help):sameLanguages()?taskLabels.same:invalidTask?taskLabels.invalid:taskLabels.help;
+        taskHint.textContent=docMode()?(questionMissing?taskLabels.document.questionInvalid:invalidTask?taskLabels.document.invalid:taskLabels.document.help):sameLanguages()?taskLabels.same:invalidTask?taskLabels.invalid:taskLabels.help;
         taskHint.dataset.error=String(!!invalidTask);
         model.disabled = busy || checking || model.options.length < 2;
         fresh.disabled = busy || historyLoading; refresh.disabled = busy || checking || historyLoading;
@@ -261,16 +268,24 @@
         if (mobile.matches) collapse(true);
         prompt.focus({preventScroll:true});
     }));
+    documentQuestion.addEventListener('input',sync);
     taskPrimary.addEventListener('change',sync);taskSecondary.addEventListener('change',sync);
     prompt.addEventListener('input',()=>{if(docMode())resetDocumentRead();sync();}); model.addEventListener('change',sync);
     documentFile.addEventListener('change',async()=>{
-        const file=documentFile.files?.[0];
-        if(!file||!docMode()||locked())return;
+        const files=Array.from(documentFile.files||[]);
+        if(!files.length||!docMode()||locked())return;
         const id=++documentReadId;
         readingDocument=true;prompt.value='';notice(documentStatus,taskLabels.document.reading);sync();
         try{
-            if(!/\.(txt|md|markdown)$/i.test(file.name)||!file.size||file.size>12000)throw new Error();
-            const text=docText(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
+            if(files.length>3||files.reduce((n,file)=>n+file.size,0)>12000||files.some(file=>!/\.(txt|md|markdown|csv|json)$/i.test(file.name)||!file.size))throw new Error();
+            const sources=[];
+            for(const file of files){
+                const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+                if(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(raw)||!docValid(raw))throw new Error();
+                sources.push(docText(raw));
+                if(id!==documentReadId||!docMode())return;
+            }
+            const text=sources.length===1?sources[0]:sources.map((source,index)=>'--- Source '+(index+1)+' ---\n'+source).join('\n\n');
             if(!docValid(text))throw new Error();
             if(id!==documentReadId||!docMode())return;
             prompt.value=text;notice(documentStatus,taskLabels.document.loaded);
@@ -350,7 +365,7 @@
         event.preventDefault();
         const text=prompt.value.trim(),chosen=model.value,task=selectedTask();
         if (readingDocument || locked() || checking || historyLoading || !chosen || !text) return;
-        if(task&&(sameLanguages()||(docMode()?!docValid(text):[...text].length>3600))){notice(chatStatus,docMode()?taskLabels.document.invalid:taskLabels.invalid,true);return;}
+        if(task&&(sameLanguages()||(docMode()?(!docValid(text)||(asksQuestion()&&!questionValid())):[...text].length>3600))){notice(chatStatus,docMode()?taskLabels.document.invalid:taskLabels.invalid,true);return;}
         if([...text].length>4000||(!task&&((active?.messages.length??0)+2)>80)){notice(chatStatus,copy.limit,true);return;}
         generating=true;sync();notice(chatStatus,copy.working);
         let completed=false,serverError=null,partial='';
@@ -382,7 +397,7 @@
                     adopt(event.conversation);completed=true;
                 }else if(event.type==='error')serverError=event.code;
             });
-            if(completed){prompt.value='';resetDocumentRead();notice(chatStatus,'');}
+            if(completed){prompt.value='';documentQuestion.value='';resetDocumentRead();notice(chatStatus,'');}
             else if(serverError){if(serverError==='conflict')await reconcile();notice(chatStatus,codeFor(serverError),serverError!=='cancelled');}
             else throw new Error(copy.error);
         }catch(error){

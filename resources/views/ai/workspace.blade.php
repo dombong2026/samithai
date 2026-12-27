@@ -118,7 +118,11 @@
                         </div>
                         <div id="ai-document-panel" class="ai-document-panel" hidden>
                             <label for="ai-document-file">{{ __('ai.tasks.document.file') }}</label>
-                            <input id="ai-document-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-describedby="ai-document-status ai-document-privacy">
+                            <input id="ai-document-file" type="file" multiple accept=".txt,.md,.markdown,.csv,.json,text/plain,text/markdown,text/csv,application/json" aria-describedby="ai-document-status ai-document-privacy">
+                            <div class="ai-document-question" id="ai-document-question-wrap" hidden>
+                                <label for="ai-document-question">{{ __('ai.tasks.document.questionLabel') }}</label>
+                                <input id="ai-document-question" type="text" maxlength="300" placeholder="{{ __('ai.tasks.document.questionPlaceholder') }}" autocomplete="off" aria-describedby="ai-task-hint">
+                            </div>
                             <p id="ai-document-status" role="status"></p>
                             <p id="ai-document-privacy">{{ __('ai.tasks.document.webPrivacy') }}</p>
                         </div>

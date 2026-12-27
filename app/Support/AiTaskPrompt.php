@@ -93,7 +93,7 @@ final class AiTaskPrompt
         if ($task === null) {
             return $input;
         }
-        if (! is_array($task) || count($task) !== 3
+        if (! is_array($task) || ! in_array(count($task), [3, 4], true)
             || ! is_string($task['kind'] ?? null) || ! is_string($task['primary'] ?? null)
             || ! is_string($task['secondary'] ?? null) || trim($input) === '' || mb_strlen($input) > self::MAX_INPUT) {
             throw ValidationException::withMessages(['task' => 'Invalid task options or input.']);
@@ -101,8 +101,12 @@ final class AiTaskPrompt
         $kind = $task['kind'];
         $primary = $task['primary'];
         $secondary = $task['secondary'];
+        $isQuestion = $kind === 'document' && $primary === 'ask';
+        if ($isQuestion ? (count($task) !== 4 || !is_string($task['question'] ?? null)) : count($task) !== 3) {
+            throw ValidationException::withMessages(['task' => 'Invalid task options.']);
+        }
         if ($kind === 'document') {
-            return AiDocumentPrompt::compile($input, $primary, $secondary);
+            return AiDocumentPrompt::compile($input, $primary, $secondary, $isQuestion ? $task['question'] : null);
         }
         $options = self::OPTIONS[$kind] ?? null;
         if (! $options || ! isset($options['primary'][$primary], $options['secondary'][$secondary])

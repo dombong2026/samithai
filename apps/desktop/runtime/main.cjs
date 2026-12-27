@@ -181,6 +181,25 @@ async function createWindow(){
                 const documentDone=await waitFor(()=>stop.hidden&&document.getElementById('messages').textContent.includes('Reference check: cited line numbers exist')&&!prompt.value);
                 const taskState=await window.samithLocal.state();
                 tasksChecked=tasksChecked&&invalidFile&&documentLoaded&&documentDone&&taskState.ok&&taskState.data.conversations[0].messages[0].content.includes('L2: Fixture document line two.');
+                const selectSources=entries=>{const transfer=new DataTransfer();for(const [name,contents] of entries)transfer.items.add(new File([contents],name,{type:'text/plain'}));picker.files=transfer.files;picker.dispatchEvent(new Event('change'));};
+                const inputs=[['private-report.csv','status,open'],['private-report.json','{"status":"closed"}']];
+                primary.value='compare';primary.dispatchEvent(new Event('change'));
+                selectSources([...inputs,['third.txt','x'],['fourth.txt','y']]);
+                const tooMany=await waitFor(()=>document.getElementById('document-status').dataset.error==='true'&&send.disabled&&!prompt.value);
+                selectSources(inputs);
+                const multiLoaded=await waitFor(()=>prompt.value.includes('--- Source 2 ---')&&!prompt.value.includes('private-report')&&!send.disabled);
+                send.click();
+                const comparisonDone=await waitFor(()=>stop.hidden&&!prompt.value&&document.getElementById('messages').textContent.includes('Reference check: cited line numbers exist'));
+                primary.value='ask';primary.dispatchEvent(new Event('change'));
+                selectSources(inputs);
+                const question=document.getElementById('document-question');
+                const questionBlocked=await waitFor(()=>prompt.value.includes('--- Source 2 ---')&&send.disabled&&!question.value);
+                question.value='What changed?';question.dispatchEvent(new Event('input'));
+                const questionReady=await waitFor(()=>!send.disabled);
+                send.click();
+                const questionDone=await waitFor(()=>stop.hidden&&!prompt.value&&!question.value&&document.getElementById('messages').textContent.includes('Reference check: cited line numbers exist'));
+                const multiState=await window.samithLocal.state();
+                tasksChecked=tasksChecked&&tooMany&&multiLoaded&&comparisonDone&&questionBlocked&&questionReady&&questionDone&&multiState.ok&&multiState.data.conversations.length===7&&multiState.data.conversations[0].messages[0].content.includes('User question: What changed?')&&multiState.data.conversations[0].messages[0].content.includes('L5: {"status":"closed"}');
                 streamChecked=ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
             }
             return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer,khmerFont};

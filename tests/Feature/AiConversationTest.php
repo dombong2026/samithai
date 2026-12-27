@@ -271,4 +271,43 @@ final class AiConversationTest extends TestCase
         $this->assertLessThanOrEqual(4000,mb_strlen(\App\Support\AiDocumentPrompt::compile($max,'actions','km')));
     }
 
+    public function test_document_comparison_and_question_use_exact_bounded_sources(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $source="--- Source 1 ---\nstatus,open\n\n--- Source 2 ---\n{\"status\":\"closed\"}";
+        $this->fakeStream($this->frames('Changed [L2] [L5].'));
+        foreach ([
+            ['kind'=>'document','primary'=>'compare','secondary'=>'en'],
+            ['kind'=>'document','primary'=>'ask','secondary'=>'en','question'=>'What changed?'],
+        ] as $task) {
+            $id=$this->createChat()['id'];
+            $events=$this->events($this->postJson(route('ai.conversations.turn',$id),[...$this->turnInput(),'prompt'=>$source,'task'=>$task]));
+            $done=end($events);
+            $this->assertSame('done',$done['type']);
+            $compiled=$done['conversation']['messages'][0]['content'];
+            $this->assertStringContainsString("L2: status,open\nL3: \nL4: --- Source 2 ---\nL5: {\"status\":\"closed\"}",$compiled);
+            if ($task['primary']==='ask') {
+                $this->assertStringContainsString("User question: What changed?\n\n--- BEGIN NUMBERED SOURCE ---",$compiled);
+            } else {
+                $this->assertStringStartsWith('Compare the supplied source excerpts.',$compiled);
+            }
+            Http::assertSent(fn (Request $request)=>$request->url()===self::CHAT && $request['messages']===[['role'=>'user','content'=>$compiled]]);
+            $this->assertStringContainsString('Reference check: cited line numbers exist',$done['conversation']['messages'][1]['content']);
+        }
+        $max=implode("\n",array_fill(0,80,str_repeat('ខ',30)));
+        $this->assertLessThanOrEqual(4000,mb_strlen(\App\Support\AiDocumentPrompt::compile($max,'ask','km',str_repeat('ខ',300))));
+    }
+
+    public function test_document_question_rejects_wrong_shape_without_upstream_access(): void
+    {
+        $base=['kind'=>'document','primary'=>'ask','secondary'=>'en'];
+        foreach ([$base,[...$base,'question'=>''],[...$base,'question'=>1],[...$base,'question'=>str_repeat('x',301)],[...$base,'question'=>"a\nb"],[...$base,'question'=>"a\0b"],[...$base,'question'=>'x','extra'=>true],[...$base,'primary'=>'compare','question'=>'x'],['kind'=>'writer','primary'=>'draft','secondary'=>'neutral','question'=>'x']] as $task) {
+            $this->actingAs(User::factory()->create());
+            $id=$this->createChat()['id'];
+            $this->postJson(route('ai.conversations.turn',$id),[...$this->turnInput(),'prompt'=>'Text','task'=>$task])->assertUnprocessable();
+            $this->getJson(route('ai.conversations.show',$id))->assertJsonCount(0,'conversation.messages');
+        }
+        Http::assertNothingSent();
+    }
+
 }

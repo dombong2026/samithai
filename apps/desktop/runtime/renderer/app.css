@@ -49,3 +49,13 @@ html[lang="km"] .welcome h1{letter-spacing:normal;line-height:1.6}
 .document-panel input::file-selector-button{font:inherit;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:7px 10px;margin-inline-end:8px;cursor:pointer}
 .document-panel p{font-size:12px;color:var(--muted);margin:0;overflow-wrap:anywhere}
 .document-panel p:empty{display:none}.document-panel p[data-error="true"]{color:var(--danger)}
+
+.document-question{display:grid;gap:4px;min-width:0}
+.document-question[hidden]{display:none}
+.document-question input{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--surface);min-height:44px;font-size:14px}
+/* Keep the question and Send reachable in short native windows. */
+@media(max-height:760px){
+    .main:has(.document-panel:not([hidden])){overflow-y:auto}
+    .main:has(.document-panel:not([hidden])) .top{flex-shrink:0}
+    .chat:has(.document-panel:not([hidden])){min-height:660px}
+}

@@ -16,8 +16,12 @@ const server=http.createServer((req,res)=>{
         const frame=(content,done=false)=>JSON.stringify({message:{role:'assistant',content},done})+'\n';
         const prompt=body.messages.at(-1)?.content??'';
         if(prompt.includes('--- BEGIN NUMBERED SOURCE ---')){
-            if(body.messages.length!==1||!prompt.startsWith('Summarize the source faithfully. Answer in English.')||!prompt.includes('L1: Fixture document line one.\nL2: Fixture document line two.')){res.writeHead(400);res.end();return;}
-            res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame('Document fixture result [L1]',true));return;
+            const summary=prompt.startsWith('Summarize the source faithfully. Answer in English.')&&prompt.includes('L1: Fixture document line one.\nL2: Fixture document line two.');
+            const sources=prompt.includes('L1: --- Source 1 ---\nL2: status,open\nL3: \nL4: --- Source 2 ---\nL5: {"status":"closed"}');
+            const question=prompt.startsWith('Answer the user question using the supplied source excerpts. Answer in English.')&&prompt.includes('User question: What changed?');
+            const comparison=prompt.startsWith('Compare the supplied source excerpts.');
+            if(body.messages.length!==1||!(summary||(sources&&(question||comparison)))){res.writeHead(400);res.end();return;}
+            res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame(summary?'Document fixture result [L1]':'Document fixture result [L2] [L5]',true));return;
         }
         const task=prompt.match(/\n\nUser input:\nfixture (writer|developer|translator)$/);
         if(task){

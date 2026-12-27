@@ -181,8 +181,8 @@ const taskLabels={
     }
   }
 };
-taskLabels.en.document={"label":"AI Documents","primaryLabel":"Analysis","secondaryLabel":"Answer language","placeholder":"Paste a short text excerpt or choose a UTF-8 .txt or .md file…","primary":{"summarize":"Summarize","key_points":"Key findings","actions":"Decisions & action items"},"secondary":{"en":"English","km":"Khmer"},"file":"Choose text / Markdown","help":"Up to 2,500 characters and 80 lines. References point to the numbered excerpt, not factual verification.","webPrivacy":"The file is read in your browser. Run sends the excerpt to the hosted engine and saves it in your private conversation.","desktopPrivacy":"Read only the selected file. Run sends its text to local Ollama and saves it on this computer.","reading":"Reading selected file…","loaded":"Text loaded. Review it, then run analysis.","fileError":"Use a nonempty UTF-8 .txt or .md file within 2,500 characters and 80 lines (12,000 bytes max).","invalid":"Enter a nonempty text excerpt of at most 2,500 characters and 80 lines."};
-taskLabels.km.document={"label":"AI ឯកសារ","primaryLabel":"ការវិភាគ","secondaryLabel":"ភាសាចម្លើយ","placeholder":"បញ្ចូលអត្ថបទខ្លី ឬជ្រើសឯកសារ UTF-8 .txt ឬ .md…","primary":{"summarize":"សង្ខេប","key_points":"ចំណុចសំខាន់ៗ","actions":"សេចក្ដីសម្រេច និងកិច្ចការ"},"secondary":{"en":"អង់គ្លេស","km":"ខ្មែរ"},"file":"ជ្រើសឯកសារអត្ថបទ / Markdown","help":"មិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។ ឯកសារយោងបង្ហាញលេខបន្ទាត់ មិនមែនការបញ្ជាក់ការពិតទេ។","webPrivacy":"ឯកសារត្រូវបានអានក្នុងកម្មវិធីរុករក។ ការដំណើរការផ្ញើអត្ថបទទៅម៉ាស៊ីន AI និងរក្សាទុកក្នុងការសន្ទនាឯកជន។","desktopPrivacy":"អានតែឯកសារដែលបានជ្រើស។ ការដំណើរការផ្ញើអត្ថបទទៅ Ollama ក្នុងម៉ាស៊ីន និងរក្សាទុកក្នុងកុំព្យូទ័រនេះ។","reading":"កំពុងអានឯកសារ…","loaded":"បានបញ្ចូលអត្ថបទ។ សូមពិនិត្យ រួចដំណើរការវិភាគ។","fileError":"ប្រើឯកសារ UTF-8 .txt ឬ .md មិនទទេ មិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់ (១២,០០០ បៃ)។","invalid":"បញ្ចូលអត្ថបទមិនទទេ មិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។"};
+taskLabels.en.document={"label":"AI Documents","primaryLabel":"Analysis","secondaryLabel":"Answer language","placeholder":"Paste text or choose up to three UTF-8 text, Markdown, CSV or JSON files…","primary":{"summarize":"Summarize","key_points":"Key findings","actions":"Decisions & action items","compare":"Compare sources","ask":"Ask a question"},"secondary":{"en":"English","km":"Khmer"},"file":"Choose up to 3 text / Markdown / CSV / JSON files","help":"Combined limit: 2,500 characters and 80 lines. References identify numbered excerpt lines, not factual verification.","webPrivacy":"Files are read in your browser. Run sends the reviewed excerpt and any question to the hosted engine and saves them in your private conversation.","desktopPrivacy":"Only selected files are read. Run sends the reviewed excerpt and any question to local Ollama and saves them on this computer.","reading":"Reading selected files…","loaded":"Text loaded. Review it, then run analysis.","fileError":"Select 1–3 nonempty UTF-8 TXT, Markdown, CSV or JSON files. Combined limit: 12,000 bytes, 2,500 characters and 80 lines, including source labels.","invalid":"Enter a nonempty text excerpt of at most 2,500 characters and 80 lines.","questionLabel":"Question about the sources","questionPlaceholder":"What would you like to know?","questionInvalid":"Enter one question of at most 300 characters."};
+taskLabels.km.document={"label":"AI ឯកសារ","primaryLabel":"ការវិភាគ","secondaryLabel":"ភាសាចម្លើយ","placeholder":"បញ្ចូលអត្ថបទ ឬជ្រើសឯកសារ UTF-8 អត្ថបទ Markdown CSV ឬ JSON រហូតដល់ ៣…","primary":{"summarize":"សង្ខេប","key_points":"ចំណុចសំខាន់ៗ","actions":"សេចក្ដីសម្រេច និងកិច្ចការ","compare":"ប្រៀបធៀបប្រភព","ask":"សួរសំណួរ"},"secondary":{"en":"អង់គ្លេស","km":"ខ្មែរ"},"file":"ជ្រើសឯកសារអត្ថបទ / Markdown / CSV / JSON រហូតដល់ ៣","help":"សរុបមិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។ ឯកសារយោងបង្ហាញលេខបន្ទាត់ មិនមែនការបញ្ជាក់ការពិតទេ។","webPrivacy":"ឯកសារត្រូវបានអានក្នុងកម្មវិធីរុករក។ ការដំណើរការផ្ញើអត្ថបទដែលបានពិនិត្យ និងសំណួរទៅម៉ាស៊ីន AI ហើយរក្សាទុកក្នុងការសន្ទនាឯកជន។","desktopPrivacy":"អានតែឯកសារដែលបានជ្រើស។ ការដំណើរការផ្ញើអត្ថបទដែលបានពិនិត្យ និងសំណួរទៅ Ollama ក្នុងម៉ាស៊ីន ហើយរក្សាទុកក្នុងកុំព្យូទ័រនេះ។","reading":"កំពុងអានឯកសារ…","loaded":"បានបញ្ចូលអត្ថបទ។ សូមពិនិត្យ រួចដំណើរការវិភាគ។","fileError":"ជ្រើសឯកសារ UTF-8 TXT, Markdown, CSV ឬ JSON មិនទទេ ១–៣។ សរុបមិនលើស ១២,០០០ បៃ ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់ រួមទាំងស្លាកប្រភព។","invalid":"បញ្ចូលអត្ថបទមិនទទេ មិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។","questionLabel":"សំណួរអំពីប្រភព","questionPlaceholder":"តើអ្នកចង់ដឹងអ្វី?","questionInvalid":"បញ្ចូលសំណួរមួយ មិនលើស ៣០០ តួអក្សរ។"};
 Object.assign(copy.en,{export:'Export text',exported:'Conversation exported.',copy:'Copy',copied:'Copied'});
 Object.assign(copy.km,{export:'នាំចេញជាអត្ថបទ',exported:'បាននាំចេញការសន្ទនា។',copy:'ចម្លង',copied:'បានចម្លង'});
 const getPref=(key)=>{try{return localStorage.getItem(key)}catch{return null}};
@@ -196,16 +196,18 @@ const docText=value=>value.replace(/\r\n?/g,'\n').trim();
 const docValid=value=>{const text=docText(value);return !!text&&[...text].length<=2500&&text.split('\n').length<=80&&!/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(text)&&!/[\uD800-\uDFFF]/u.test(text);};
 function documentNotice(value,error=false){$('document-status').textContent=value;$('document-status').dataset.error=String(error);}
 function resetDocumentRead(){documentReadId++;readingDocument=false;$('document-file').value='';documentNotice('');}
-const chosenTask=()=>$('task-mode').value==='assistant'?null:{kind:$('task-mode').value,primary:$('task-primary').value,secondary:$('task-secondary').value};
+const asksQuestion=()=>docMode()&&$('task-primary').value==='ask';
+const questionValid=()=>{const value=$('document-question').value;return !!value.trim()&&[...value].length<=300&&!/[\x00-\x1F\x7F]/.test(value)&&!/[\uD800-\uDFFF]/u.test(value);};
+const chosenTask=()=>$('task-mode').value==='assistant'?null:{kind:$('task-mode').value,primary:$('task-primary').value,secondary:$('task-secondary').value,...(asksQuestion()?{question:$('document-question').value.trim()}:{})};
 const sameLanguages=()=>$('task-mode').value==='translator'&&$('task-primary').value===$('task-secondary').value;
 function renderTask(reset=false){
  const mode=$('task-mode').value,strings=taskLabels[lang],opts=strings[mode];
  $('task-label').textContent=strings.tool;
  for(const option of $('task-mode').options)option.textContent=option.value==='assistant'?strings.assistant:strings[option.value].label;
  $('task-options').hidden=mode==='assistant';
- if(reset&&!$('document-panel').hidden&&mode!=='document')$('prompt').value='';
+ if(!$('document-panel').hidden&&mode!=='document'){$('prompt').value='';$('document-question').value='';}
  $('document-panel').hidden=mode!=='document';resetDocumentRead();
- $('document-label').textContent=strings.document.file;$('document-privacy').textContent=strings.document.desktopPrivacy;
+ $('document-label').textContent=strings.document.file;$('document-question-label').textContent=strings.document.questionLabel;$('document-question').placeholder=strings.document.questionPlaceholder;$('document-privacy').textContent=strings.document.desktopPrivacy;
  $('welcome').querySelector('h1').textContent=mode==='assistant'?t('greeting'):opts.label;
  $('welcome').querySelector('p').textContent=mode==='assistant'?t('intro'):opts.placeholder;
  $('welcome').querySelector('.starters').hidden=mode!=='assistant';
@@ -225,6 +227,7 @@ function renderTask(reset=false){
 }
 function resetTask(){$('task-mode').value='assistant';renderTask();}
 $('task-mode').addEventListener('change',()=>renderTask(true));
+$('document-question').addEventListener('input',sync);
 $('task-primary').addEventListener('change',sync);$('task-secondary').addEventListener('change',sync);
 const narrow=matchMedia('(max-width:700px)');
 const collapse=v=>{$('workspace').dataset.collapsed=String(v);$('sidebar-toggle').setAttribute('aria-expanded',String(!v));};
@@ -240,11 +243,15 @@ function sync(){
  $('stop-pull').hidden=activeKind!=='pull';$('stop-pull').disabled=cancelling;
  for(const id of ['assistant-nav','models-nav','setup','setup-models','installer-models','installer-dialog','open-models'])$(id).disabled=working;
  $('catalog').querySelectorAll('button').forEach(b=>b.disabled=working||loading||engine==='unavailable'||engine==='checking'||b.dataset.installed==='true');
- const invalidTask=chosenTask()&&(sameLanguages()||(docMode()?!!$('prompt').value.trim()&&!docValid($('prompt').value):[...$('prompt').value.trim()].length>3600));
+ const questionMissing=asksQuestion()&&!questionValid();
+ $('document-question-wrap').hidden=!asksQuestion();
+ if($('document-question-wrap').hidden)$('document-question').value='';
+ $('document-question').disabled=working||!storage;
+ const invalidTask=chosenTask()&&(sameLanguages()||(docMode()?(!!$('prompt').value.trim()&&!docValid($('prompt').value))||questionMissing:[...$('prompt').value.trim()].length>3600));
  $('send').disabled=readingDocument||working||loading||!storage||!selectedModel||!$('prompt').value.trim()||!!invalidTask;
  for(const id of ['task-mode','task-primary','task-secondary'])$(id).disabled=working||!storage;
  $('document-file').disabled=working||!storage||readingDocument;
- $('task-hint').textContent=docMode()?(invalidTask?taskLabels[lang].document.invalid:taskLabels[lang].document.help):sameLanguages()?taskLabels[lang].same:invalidTask?taskLabels[lang].invalid:taskLabels[lang].help;
+ $('task-hint').textContent=docMode()?(questionMissing?taskLabels[lang].document.questionInvalid:invalidTask?taskLabels[lang].document.invalid:taskLabels[lang].document.help):sameLanguages()?taskLabels[lang].same:invalidTask?taskLabels[lang].invalid:taskLabels[lang].help;
  $('task-hint').dataset.error=String(!!invalidTask);
  $('prompt').readOnly=working||!storage;
  for(const id of ['new','rename','delete','export']) $(id).disabled=working||!storage;
@@ -399,12 +406,19 @@ $('delete').addEventListener('click',async()=>{
 document.querySelectorAll('[data-starter]').forEach(b=>b.addEventListener('click',()=>{if(!working&&storage){resetTask();$('prompt').value=t(b.dataset.starter+'Prompt');sync();$('prompt').focus();}}));
 $('prompt').addEventListener('input',()=>{if(docMode())resetDocumentRead();sync();});
 $('document-file').addEventListener('change',async()=>{
- const file=$('document-file').files?.[0];
- if(!file||!docMode()||working||!storage)return;
+ const files=Array.from($('document-file').files||[]);
+ if(!files.length||!docMode()||working||!storage)return;
  const id=++documentReadId;readingDocument=true;$('prompt').value='';documentNotice(taskLabels[lang].document.reading);sync();
  try{
-   if(!/\.(txt|md|markdown)$/i.test(file.name)||!file.size||file.size>12000)throw new Error();
-   const text=docText(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
+   if(files.length>3||files.reduce((n,file)=>n+file.size,0)>12000||files.some(file=>!/\.(txt|md|markdown|csv|json)$/i.test(file.name)||!file.size))throw new Error();
+   const sources=[];
+   for(const file of files){
+     const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+     if(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(raw)||!docValid(raw))throw new Error();
+     sources.push(docText(raw));
+     if(id!==documentReadId||!docMode())return;
+   }
+   const text=sources.length===1?sources[0]:sources.map((source,index)=>'--- Source '+(index+1)+' ---\n'+source).join('\n\n');
    if(!docValid(text))throw new Error();
    if(id!==documentReadId||!docMode())return;
    $('prompt').value=text;documentNotice(taskLabels[lang].document.loaded);
@@ -417,14 +431,14 @@ $('document-file').addEventListener('change',async()=>{
 $('composer').addEventListener('submit',async e=>{
  e.preventDefault();const prompt=$('prompt').value.trim(),model=selectedModel,task=chosenTask();
  if(readingDocument||working||loading||!storage||!prompt||!model)return;
- if(task&&(sameLanguages()||(docMode()?!docValid(prompt):[...prompt].length>3600)))return;
+ if(task&&(sameLanguages()||(docMode()?(!docValid(prompt)||(asksQuestion()&&!questionValid())):[...prompt].length>3600)))return;
  working=true;sync();setNotice('working');
  try{
    if(!chat()||(task&&chat().messages.length)){const created=await api.newChat();if(!created.ok){error(created.error);return;}state=created.data;renderHistory();}
    pendingPrompt=prompt;partialReply='';activeKind='chat';cancelling=false;renderChat();sync();
    const result=await api.send(state.selectedId,model,prompt,task);
    if(!result.ok){error(result.error);return;}
-   state=result.data;$('prompt').value='';resetDocumentRead();setNotice('');
+   state=result.data;$('prompt').value='';$('document-question').value='';resetDocumentRead();setNotice('');
  }catch{error('error');}
  finally{working=false;activeKind='';pendingPrompt='';partialReply='';cancelling=false;renderHistory();renderChat();sync();$('prompt').focus();}
 });

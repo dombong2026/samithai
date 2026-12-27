@@ -2,7 +2,7 @@
 
 An independent, original AI workspace powered by Ollama.
 
-- **Web** — https://samithai.com, a responsive English/Khmer-first interface with secure accounts, streamed chat, private conversation history, AI Writer, AI Developer and AI Translator and bounded TXT/Markdown document analysis. Hosted Ollama runs separately on a private server; no paid AI API is required.
+- **Web** — https://samithai.com, a responsive English/Khmer-first interface with secure accounts, streamed chat, private conversation history, AI Writer, AI Developer and AI Translator and bounded multi-source TXT/Markdown/CSV/JSON document analysis, comparison and Q&A. Hosted Ollama runs separately on a private server; no paid AI API is required.
 - **macOS and Windows** — independent native applications with a bundled interface, local history and local Ollama. No website login or runtime dependency.
 
 The website can function with AI generation disabled. It does not fabricate replies or show unapproved models. Real hosted model configuration, capacity testing and native signed installations remain separate milestones.

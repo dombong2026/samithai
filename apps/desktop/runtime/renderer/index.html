@@ -72,8 +72,12 @@
             <p id="task-hint"></p>
           </div>
           <div id="document-panel" class="document-panel" hidden>
-            <label for="document-file" id="document-label">Choose text / Markdown</label>
-            <input id="document-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-describedby="document-status document-privacy">
+            <label for="document-file" id="document-label">Choose up to 3 text / Markdown / CSV / JSON files</label>
+            <input id="document-file" type="file" multiple accept=".txt,.md,.markdown,.csv,.json,text/plain,text/markdown,text/csv,application/json" aria-describedby="document-status document-privacy">
+            <div class="document-question" id="document-question-wrap" hidden>
+              <label for="document-question" id="document-question-label">Question about the sources</label>
+              <input id="document-question" type="text" maxlength="300" autocomplete="off" aria-describedby="task-hint">
+            </div>
             <p id="document-status" role="status"></p><p id="document-privacy"></p>
           </div>
           <label class="sr-only" for="prompt" data-i18n="message">Message</label>
