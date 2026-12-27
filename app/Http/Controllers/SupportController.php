@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ContentEntry;
 use App\Models\SupportTicket;
 use App\Support\AuditTrail;
 use Illuminate\Http\RedirectResponse;
@@ -19,10 +18,7 @@ class SupportController extends Controller
 
     public function center(): View
     {
-        return view('support.center', [
-            'articles' => ContentEntry::where('kind','article')->where('status','published')
-                ->orderBy('title')->paginate(10),
-        ]);
+        return view('support.center');
     }
 
     public function tickets(Request $request): View

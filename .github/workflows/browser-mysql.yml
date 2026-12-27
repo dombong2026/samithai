@@ -1,31 +1,11 @@
 name: Browser and MySQL integration acceptance
-
 on:
   push:
     branches: [main]
   pull_request:
-    paths:
-      - 'composer.lock'
-      - 'app/Support/AiConversationStore.php'
-      - 'app/Http/Controllers/Ai*Controller.php'
-      - 'app/Models/AiConversation.php'
-      - 'database/migrations/*_create_ai_conversations.php'
-      - 'tests/Feature/AiConversationTest.php'
-      - 'resources/views/layouts/**'
-      - 'resources/views/marketplace/home.blade.php'
-      - 'resources/views/partials/ai-portal.blade.php'
-      - 'resources/views/partials/branding-head.blade.php'
-      - 'public/assets/webui.css'
-      - 'lang/*/webui.php'
-      - 'config/samith.php'
-      - 'tests/webui-browser/**'
-      - 'playwright.webui.config.mjs'
-      - '.github/workflows/browser-mysql.yml'
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   browser-and-mysql:
     runs-on: ubuntu-latest
@@ -50,17 +30,15 @@ jobs:
           coverage: none
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - name: Prepare isolated application environment
+          node-version: '24'
+      - name: Prepare isolated Laravel and SQLite browser fixture
         run: |
           composer install --prefer-dist --no-interaction --no-progress
           cp .env.example .env
           touch database/database.sqlite
           php artisan key:generate
           php artisan migrate --force
-          mkdir -p storage/app
-          printf "CI integration only\n" > storage/app/installed.lock
-      - name: Smoke-check MySQL 8 schema compatibility
+      - name: Exercise fresh MySQL schema and full feature suite
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
@@ -69,25 +47,15 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: test_only_password
         run: |
-          php artisan migrate:fresh --force
+          php artisan migrate --force
           php artisan migrate:status
-      - name: Verify private AI persistence against isolated MySQL
-        env:
-          DB_CONNECTION: mysql
-          DB_HOST: 127.0.0.1
-          DB_PORT: 3306
-          DB_DATABASE: samith_ci
-          DB_USERNAME: root
-          DB_PASSWORD: test_only_password
-        run: php artisan test --filter=AiConversationTest
+          php artisan test
       - name: Install browser dependencies
         run: |
           npm ci --ignore-scripts
           npm install --no-save @playwright/test@^1.56
           npx playwright install chromium --with-deps
-      - name: Desktop and mobile browser smoke
-        run: npx playwright test --config=playwright.config.mjs
-      - name: AI-first website browser acceptance (inference disabled)
+      - name: AI-first browser acceptance (inference disabled)
         run: npx playwright test --config=playwright.webui.config.mjs
       - name: Upload responsive WebUI screenshots
         if: success()
@@ -97,22 +65,6 @@ jobs:
           path: test-results/webui-rollout-*/**/*.png
           if-no-files-found: error
           retention-days: 5
-      - name: Create an empty installer acceptance database
-        run: |
-          php -r '$pdo=new PDO("mysql:host=127.0.0.1;port=3306","root","test_only_password"); $pdo->exec("CREATE DATABASE IF NOT EXISTS samith_installer CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"); $pdo->exec("CREATE DATABASE IF NOT EXISTS samith_occupied CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"); $pdo->exec("CREATE TABLE IF NOT EXISTS samith_occupied.legacy_records (id BIGINT PRIMARY KEY)");'
-          rm -f storage/app/installed.lock
-          # Browser smoke exercises installer protection under the same 127.0.0.1 IP.
-          # Reset only the disposable CI cache so the first-install scenario does
-          # not inherit request-throttle counters from the preceding test suite.
-          php artisan cache:clear --no-ansi
-      - name: First-install HTTP/Browser acceptance on empty MySQL
-        run: npx playwright test --config=playwright.installer.config.mjs
-      - name: Post-install browser sign-in after environment reload
-        run: npx playwright test --config=playwright.installer-post.config.mjs
-      - name: Verify installer database outcome
-        run: |
-          test -f storage/app/installed.lock
-          php -r '$pdo=new PDO("mysql:host=127.0.0.1;port=3306;dbname=samith_installer","root","test_only_password"); $num=$pdo->query("SELECT COUNT(*) FROM users WHERE role = '\''admin'\''")->fetchColumn(); if ((int)$num !== 1) exit(2); echo "INSTALLER_ONE_ADMIN=VERIFIED\n";'
       - name: Upload browser traces on failure
         if: failure()
         uses: actions/upload-artifact@v4

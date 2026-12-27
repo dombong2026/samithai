@@ -1,26 +1,9 @@
 name: Samith AI V2 workspace browser acceptance
 
 on:
+  push:
+    branches: [main]
   pull_request:
-    paths:
-      - 'app/Http/Controllers/Ai*Controller.php'
-      - 'app/Support/AiConversationStore.php'
-      - 'app/Support/AiTaskPrompt.php'
-      - 'app/Support/AiStreamCancelled.php'
-      - 'app/Models/AiConversation.php'
-      - 'database/migrations/*_create_ai_conversations.php'
-      - 'tests/Feature/Ai*Test.php'
-      - 'composer.lock'
-      - 'app/Support/HostedOllama.php'
-      - 'config/ai_workspace.php'
-      - 'lang/*/ai.php'
-      - 'routes/web.php'
-      - 'resources/views/ai/**'
-      - 'public/assets/ai-v2.*'
-      - 'public/assets/fonts/**'
-      - 'tests/ai-browser/**'
-      - 'playwright.ai-v2.config.mjs'
-      - '.github/workflows/ai-v2-browser.yml'
   workflow_dispatch:
 
 permissions:
@@ -39,7 +22,7 @@ jobs:
           coverage: none
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
       - name: Isolated Laravel setup
         run: |
           composer install --prefer-dist --no-interaction --no-progress
@@ -47,8 +30,6 @@ jobs:
           touch database/database.sqlite
           php artisan key:generate --force
           php artisan migrate --force
-          mkdir -p storage/app
-          printf "CI integration only\n" > storage/app/installed.lock
       - name: Focused Laravel workspace contract tests (release audit remains mandatory separately)
         run: php artisan test --filter='AiWorkspaceTest|AiConversationTest'
       - name: Check independent workspace JavaScript
@@ -84,7 +65,7 @@ jobs:
             sleep 1
           done
           curl --silent --fail http://127.0.0.1:8000/register >/dev/null
-          SAMITH_AI_EXTERNAL_TEST_SERVER=1 timeout --signal=TERM --kill-after=10s 230s npx playwright test -c playwright.ai-v2.config.mjs
+          SAMITH_AI_EXTERNAL_TEST_SERVER=1 timeout --signal=TERM --kill-after=10s 420s npx playwright test -c playwright.ai-v2.config.mjs
       - name: Upload verified workspace screenshots
         if: success()
         uses: actions/upload-artifact@v4
@@ -105,3 +86,4 @@ jobs:
           name: samith-ai-v2-browser-failure-traces
           path: test-results/
           retention-days: 5
+

@@ -1,71 +1,59 @@
 name: Build cPanel and aaPanel release ZIP
-
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   package:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: mbstring, dom, fileinfo, pdo_mysql, sqlite3, xml, openssl
+          extensions: mbstring, dom, fileinfo, pdo_mysql, pdo_sqlite, sqlite3, xml, openssl
           coverage: none
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - name: Confirm tracked dependency lockfiles
-        run: test -s composer.lock && test -s package-lock.json
-      - name: Install runtime dependencies
-        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
-      - name: Compile production frontend assets
+          node-version: '24'
+      - name: Install and audit runtime dependencies
         run: |
+          composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+          composer audit --no-dev
           npm ci --ignore-scripts
+          npm audit --audit-level=high
           npm run build
-      - name: Require pending external acceptance to remain blocked
-        run: php support/acceptance/check.php support/acceptance/pending.json --expect-blocked
-      - name: Assemble protected customer package
+      - name: Build web-only candidate and verify checksum
         run: |
           set -Eeuo pipefail
           RELEASE="$RUNNER_TEMP/Samith-AI"
           mkdir -p "$RELEASE"
-          rsync -a --exclude='.git/' --exclude='.github/' --exclude='apps/' --exclude='node_modules/' --exclude='tests/' --exclude='.env' --exclude='.env.*.local' --exclude='phpunit.xml' --exclude='*.md' --exclude='playwright*.mjs' --exclude='package*.json' --exclude='vite.config.js' --exclude='storage/logs/*.log' ./ "$RELEASE/"
-          rm -f "$RELEASE/README.md" "$RELEASE/INSTALLATION.md" "$RELEASE/storage/app/installed.lock" "$RELEASE/storage/app/installing.lock"
+          # Explicit allowlist: do not package repository, desktop, logs, database files, or credentials.
+          mkdir -p "$RELEASE/database" "$RELEASE/storage/app/private" "$RELEASE/storage/app/public" "$RELEASE/storage/logs" "$RELEASE/storage/framework/cache/data" "$RELEASE/storage/framework/sessions" "$RELEASE/storage/framework/views"
+          cp -a app bootstrap config lang public resources routes vendor artisan composer.json composer.lock .env.example LICENSE.txt INSTALLATION.txt INSTALLATION.md RELEASE_GATES.md "$RELEASE/"
+          cp -a database/migrations database/factories database/seeders "$RELEASE/database/"
           test -f "$RELEASE/vendor/autoload.php"
+          test -f "$RELEASE/public/assets/ai-v2.js"
+          test -f "$RELEASE/public/assets/ai-entry.js"
           test -f "$RELEASE/public/build/manifest.json"
-          test -f "$RELEASE/public/assets/app.css"
-          printf '%s\n' \
-            'Samith AI v0.0.1 - DEVELOPMENT CANDIDATE ONLY' \
-            'NOT approved for customer production deployment or paid checkout.' \
-            'CI does not replace actual aaPanel/cPanel, offsite restore, SMTP, tax, legal or physical device acceptance.' \
-            'See EXTERNAL_ACCEPTANCE.md in source. Payment processing stays disabled.' > "$RELEASE/RELEASE_STATUS.txt"
-          test -f "$RELEASE/RELEASE_STATUS.txt"
-          test -f "$RELEASE/INSTALLATION.txt"
-          test -f "$RELEASE/.env.example"
-          test ! -e "$RELEASE/.env"
-          test ! -e "$RELEASE/.git"
-          test ! -e "$RELEASE/apps"
+          for path in .env .git apps node_modules tests database/database.sqlite; do
+            test ! -e "$RELEASE/$path"
+          done
+          printf '%s\n' 'Samith AI v0.0.1 - DEVELOPMENT CANDIDATE ONLY' "Source: $GITHUB_SHA" 'Actual-host and native device acceptance are separate. Do not activate inference or mail automatically.' > "$RELEASE/RELEASE_STATUS.txt"
           cd "$RUNNER_TEMP"
-          zip -qr "$GITHUB_WORKSPACE/Samith-AI-v0.0.1.zip" "Samith-AI"
-          # A portable checksum manifest must use only the archive basename.
-          # Absolute GitHub runner paths would fail sha256sum -c on cPanel/aaPanel.
-          (
-            cd "$GITHUB_WORKSPACE"
-            sha256sum Samith-AI-v0.0.1.zip > Samith-AI-v0.0.1.sha256
-            sha256sum -c Samith-AI-v0.0.1.sha256
-          )
-      - name: Upload release package
-        uses: actions/upload-artifact@v4
+          zip -qr "$GITHUB_WORKSPACE/Samith-AI-v0.0.1.zip" Samith-AI
+          cd "$GITHUB_WORKSPACE"
+          sha256sum Samith-AI-v0.0.1.zip > Samith-AI-v0.0.1.sha256
+          sha256sum -c Samith-AI-v0.0.1.sha256
+      - uses: actions/upload-artifact@v4
         with:
           name: samith-ai-v0.0.1-development-candidate
           path: |
             Samith-AI-v0.0.1.zip
             Samith-AI-v0.0.1.sha256
+          if-no-files-found: error
           retention-days: 14

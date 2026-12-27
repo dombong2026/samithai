@@ -76,8 +76,7 @@ class AccountRecoveryTest extends TestCase
         $this->actingAs($user)->post(route('verification.send'))->assertRedirect();
         Notification::assertSentTo($user,VerifyEmail::class);
 
-        $this->actingAs($user)->post(route('account.creator'))
-            ->assertRedirect(route('verification.notice'));
+        $this->get(route('ai.workspace'))->assertRedirect(route('verification.notice'));
 
         $link=URL::temporarySignedRoute('verification.verify',now()->addMinutes(30),[
             'id'=>$user->getKey(),
@@ -85,7 +84,6 @@ class AccountRecoveryTest extends TestCase
         ]);
         $this->actingAs($user)->get($link)->assertRedirect(route('account'));
         $this->assertNotNull($user->fresh()->email_verified_at);
-        $this->actingAs($user)->post(route('account.creator'))->assertRedirect(route('account.prompts'));
     }
 
     public function test_invalid_signed_verification_is_rejected(): void

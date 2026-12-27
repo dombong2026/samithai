@@ -1,64 +1,38 @@
-# Samith AI v0.0.1 — installation guide
+# Web installation — Samith AI v0.0.1
 
-## Important status
+Requirements: PHP 8.3+ with PDO MySQL or SQLite, mbstring, dom, fileinfo, xml, openssl; Composer 2; HTTPS; a private database; Node 24+ only for development assets. The Nginx/Apache document root must be **public/**. Never expose .env, vendor, storage, source or database files. Use appropriate filesystem permissions.
 
-This repository contains actual Laravel 13 code. GitHub Actions assembles a development ZIP with Composer vendor files and compiled frontend assets. The archive must still pass independent cPanel/aaPanel install/upgrade, backups and recovery acceptance before customer release.
+## Existing samithai.com data
 
-## Prerequisites
+Use the reviewed, checksum-verified exact web candidate. Do not run a browser installer or a generic reset. Preserve the complete existing database, APP_KEY, private storage and session configuration. Do not generate a replacement key or seed any user. Keep the existing database connection private. Verify required account, audit, support and AI tables against a separate restored-data clone; no production migration is necessary if those tables already exist. A missing table requires an isolated migration rehearsal and owner-reviewed data-preserving upgrade. No unrelated database or vhost may be altered. Use a fresh data-only backup and verify an off-host recovery copy; do not create unnecessary on-server copies of old source. Retain the previous exact source commit in Git and a tested rollback procedure until acceptance is complete.
 
-- PHP 8.3+ and the PHP extensions listed by the web installer.
-- MySQL server; one freshly created empty database and a database user with appropriate privileges.
-- Webserver document root pointing **only** at the Laravel public/ directory.
-- HTTPS in production, writable storage/ and bootstrap/cache/, and a private writable .env.
-- A complete release that includes Composer vendor/ dependencies.
+Set APP_ENV=production, APP_DEBUG=false, APP_URL=https://samithai.com, SESSION_SECURE_COOKIE=true. Keep SAMITH_AI_V2_ENABLED=false and SAMITH_EMAIL_DELIVERY_ENABLED=false until separate operator approvals. Run config and view cache checks, secure file permissions, test site-specific Nginx config and HTTPS. Verify root, locales, authentication, account isolation, support and admin, disabled inference and no exposure. Switch only this site after all gates pass.
 
-## Shared hosting (cPanel) / VPS (aaPanel)
+## New, empty development database
 
-1. Upload the approved release into a directory outside the publicly served webroot. Point the domain document root to the release's public/ directory.
-2. Confirm vendor/autoload.php exists. Do not serve .env, storage/, vendor/, git data or Laravel project root.
-3. Create an empty MySQL database and associated user. Configure PHP extensions and permissions, especially storage/ and bootstrap/cache/.
-4. Open /installer over HTTPS. The first-boot bootstrap securely creates a private .env (from .env.example), a random APP_KEY, and INSTALL_TOKEN if needed.
-5. Find INSTALL_TOKEN in the private .env using File Manager (or SSH on VPS). Enter the token, site URL, MySQL connection details, and first administrator account. Press Install Samith AI once.
-6. The installer checks MySQL, migrates tables, creates the administrator, saves .env and locks the installer. Sign in at /login and use /dashboard.
-7. Test authentication, customer/creator restrictions, prompt moderation, free checkout and private library access on that specific host. Check outbound SMTP delivery, signed email verification, legal acceptance settings, payments (disabled), and physical devices separately.
+From the repository root:
 
-Do not put the project root directly under a public web document root. Do not use an existing or partially initialized database for a fresh installation. Any existing table causes the installer to stop without migrating. After an interrupted installation, preserve the state for investigation and recover using an independently verified backup or a new empty database; never remove an installation lock to force a reinstall. Do not delete storage/app/installed.lock to reinstall an existing site.
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+php artisan samith:create-admin admin@example.test
+php artisan serve
+```
 
-## Admin account
+The initial-admin command refuses an occupied users table. Never run these initial setup steps on an existing deployment. Use a strong unique administrator password entered privately. Configure MySQL via the environment instead of SQLite for production. WebUI uses bundled local styles and scripts.
 
-Only the first-install flow creates an administrator. Self-registered accounts remain customers; customers may opt into the creator workspace.
+## Tests
 
-## Current commerce boundary
+```bash
+php artisan test
+composer audit --no-dev
+npm ci --ignore-scripts
+npm audit --audit-level=high
+npm run build
+python3 tests/source-boundaries.py
+```
 
-Paid prompt listings can be created, but paid checkout is intentionally disabled. Only truly free prompts can produce completed orders and entitlements. Do not take money, expose private prompt content, or manually mark payments completed without verified provider integration.
-
-## Developer QA
-
-From a trusted development machine with Composer, Node and the necessary PHP extensions:
-
-    composer install
-    cp .env.example .env
-    php artisan key:generate
-    php artisan migrate
-    php artisan test
-    npm install --ignore-scripts
-    npm run build
-
-Set APP_ENV=testing and use an isolated database when running tests. Never run tests on a production database.
-
-## Outstanding release gates
-
-Independent cPanel/aaPanel fresh-install and upgrade testing, installer interruption/retry recovery, locked dependency release reproducibility, password reset and email verification, extended media-security review, full localization and native-language review, payment sandbox and merchant eligibility, tax invoices, refunds, licensing enforcement, backups/restores, and physical-device/browser security acceptance are not yet complete. CI covers PHP/Blade, feature cases, MySQL 8 migrations, browser emulation, and an isolated web-installer/restart acceptance. Independent cPanel, aaPanel, genuine SMTP delivery and physical devices remain untested.
-
-
-## Security release flags
-
-In .env (after independent verification, with the application private and HTTPS-enabled):
-
-- SAMITH_EMAIL_DELIVERY_ENABLED=true only after a real supported non-log mail transport, sender address/domain identity and inbox delivery are tested.
-- SAMITH_REQUIRE_VERIFIED_EMAIL=true only once existing customers can actually receive verification links.
-- SAMITH_REQUIRE_LEGAL_ACCEPTANCE=true only after reviewed and published current Regular/Extended and Marketplace Terms versions are present. The application will otherwise block free checkout.
-- Keep SAMITH_PAYMENTS_ENABLED=false and SAMITH_PAYMENT_PROVIDER=disabled until a signed, provider-specific adapter and verified settlement/reconciliation tests are completed.
-- Leave SAMITH_TRUST_CF_COUNTRY=false unless the site is protected by a trusted Cloudflare reverse proxy.
-
-Changing these values is an operator action and should be tested on staging before production.
+GitHub Actions exercise PHP 8.3–8.5, isolated MySQL, responsive WebUI, and streamed conversation transport using a synthetic loopback fixture. These are not claims of real inference, live host acceptance or a legal/privacy audit. Desktop source and npm lockfile are independent.

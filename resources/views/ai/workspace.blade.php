@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="{{ app()->getLocale() }}" data-theme="light">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" data-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    @include('partials.branding-head')
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <title>{{ __('ai.workspace') }} — Samith AI</title>
     <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
     <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
@@ -24,7 +24,7 @@
     data-copied="{{ __('ai.copied') }}" data-interrupted="{{ __('ai.interrupted') }}">
     <div class="ai-shell" data-shell>
         <aside id="ai-sidebar" class="ai-sidebar" aria-label="{{ __('ai.navigation') }}">
-            <a href="{{ route('ai.workspace') }}" class="ai-brand">
+            <a href="{{ route('home') }}" class="ai-brand">
                 <span class="ai-mark"><x-nav-icon name="spark"/></span>
                 <span>Samith AI</span>
             </a>
@@ -32,11 +32,10 @@
                 <x-nav-icon name="plus"/> {{ __('ai.new_chat') }}
             </button>
             <nav class="ai-nav" aria-label="{{ __('ai.navigation') }}">
-                <a href="{{ route('ai.workspace') }}" aria-current="page"><x-nav-icon name="spark"/> {{ __('ai.assistant') }}</a>
-                @if(\App\Support\FrontendPageAvailability::enabled('catalog'))
-                    <a href="{{ route('prompts.index') }}"><x-nav-icon name="store"/> {{ __('ai.marketplace') }}</a>
-                @endif
-                @if(\App\Support\LegacyMarketplace::enabled())<a href="{{ route('account.library') }}"><x-nav-icon name="library"/> {{ __('ai.library') }}</a>@endif
+                <button type="button" class="ai-tool-link" data-ai-tool="assistant" aria-pressed="true"><x-nav-icon name="spark"/> {{ __('ai.assistant') }}</button>
+                @foreach(['writer'=>'edit','developer'=>'pages','translator'=>'language','document'=>'pages'] as $tool => $icon)
+                    <button type="button" class="ai-tool-link" data-ai-tool="{{ $tool }}" aria-pressed="false"><x-nav-icon :name="$icon"/> {{ __('ai.tasks.'.$tool.'.label') }}</button>
+                @endforeach
                 <a href="{{ route('account.settings') }}"><x-nav-icon name="account"/> {{ __('ai.account') }}</a>
                 @if(auth()->user()->isAdmin())
                     <a href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>
@@ -51,6 +50,8 @@
                 <div id="ai-history-list" class="ai-history-list"></div>
             </section>
             <div class="ai-sidebar-bottom">
+                <a class="ai-account" href="{{ route('support.center') }}"><x-nav-icon name="support"/> {{ __('ui.support') }}</a>
+                <a class="ai-account" href="{{ route('privacy') }}"><x-nav-icon name="policies"/> {{ __('ui.privacy') }}</a>
                 <div class="ai-account"><x-nav-icon name="account"/><span>{{ auth()->user()->name }}</span></div>
                 <form method="post" action="{{ route('logout') }}">
                     @csrf
@@ -71,7 +72,7 @@
                     <button type="button" class="ai-icon-button" id="ai-theme" aria-label="{{ __('ai.toggle_theme') }}" aria-pressed="false"><span class="ai-moon"><x-nav-icon name="moon"/></span><span class="ai-sun"><x-nav-icon name="sun"/></span></button>
                 </div>
             </header>
-            <section class="ai-chat" aria-label="{{ __('ai.assistant') }}">
+            <section id="ai-tools" class="ai-chat" aria-label="{{ __('ai.assistant') }}">
                 <div class="ai-model-bar">
                     <label for="ai-model">{{ __('ai.model') }}</label>
                     <select id="ai-model" disabled><option value="">{{ __('ai.choose_model') }}</option></select>
@@ -105,7 +106,7 @@
                         <div class="ai-task-choice">
                             <label for="ai-task-mode">{{ __('ai.tasks.tool') }}</label>
                             <select id="ai-task-mode">
-                                @foreach(['assistant','writer','developer','translator'] as $tool)
+                                @foreach(['assistant','writer','developer','translator','document'] as $tool)
                                     <option value="{{ $tool }}">{{ __('ai.tasks.'.($tool === 'assistant' ? $tool : $tool.'.label')) }}</option>
                                 @endforeach
                             </select>
@@ -114,6 +115,12 @@
                             <label><span id="ai-task-primary-label"></span><select id="ai-task-primary"></select></label>
                             <label><span id="ai-task-secondary-label"></span><select id="ai-task-secondary"></select></label>
                             <p id="ai-task-hint">{{ __('ai.tasks.help') }}</p>
+                        </div>
+                        <div id="ai-document-panel" class="ai-document-panel" hidden>
+                            <label for="ai-document-file">{{ __('ai.tasks.document.file') }}</label>
+                            <input id="ai-document-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-describedby="ai-document-status ai-document-privacy">
+                            <p id="ai-document-status" role="status"></p>
+                            <p id="ai-document-privacy">{{ __('ai.tasks.document.webPrivacy') }}</p>
                         </div>
                         <label class="ai-sr-only" for="ai-prompt">{{ __('ai.prompt_label') }}</label>
                         <textarea id="ai-prompt" name="prompt" rows="3" maxlength="4000" required placeholder="{{ __('ai.prompt_placeholder') }}"></textarea>

@@ -13,6 +13,19 @@ use RuntimeException;
 
 final class AiWorkspaceController extends Controller
 {
+    /** Public WebUI entry; rendering the shell never enables inference. */
+    public function home()
+    {
+        if (auth()->check() && config('ai_workspace.enabled') === true) {
+            if (config('samith.require_verified_email') && !auth()->user()->hasVerifiedEmail()) {
+                return redirect()->route('verification.notice');
+            }
+            return $this->index();
+        }
+
+        return response()->view('ai.entry')->header('Cache-Control', 'private, no-store');
+    }
+
     private function enabled(): void
     {
         abort_unless(config('ai_workspace.enabled') === true, 404);

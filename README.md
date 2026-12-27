@@ -1,33 +1,16 @@
-# Samith AI
+# Samith AI · v0.0.1
 
-**Independent AI workspace for Web, macOS and Windows — v0.0.1**
+An independent, original AI workspace powered by Ollama.
 
-Samith AI is an original AI workspace for conversation, writing, software development and translation, with document and multimodal tools on the roadmap. It is not a prompt marketplace.
+- **Web** — https://samithai.com, a responsive English/Khmer-first interface with secure accounts, streamed chat, private conversation history, AI Writer, AI Developer and AI Translator and bounded TXT/Markdown document analysis. Hosted Ollama runs separately on a private server; no paid AI API is required.
+- **macOS and Windows** — independent native applications with a bundled interface, local history and local Ollama. No website login or runtime dependency.
 
-- Website: https://samithai.com
-- Owner / author: Ton Samith — https://tonsamith.com
-- Product version: **v0.0.1** (no bump for minor changes, fixes or preview builds)
-- Source license: proprietary; see [LICENSE.txt](LICENSE.txt).
+The website can function with AI generation disabled. It does not fabricate replies or show unapproved models. Real hosted model configuration, capacity testing and native signed installations remain separate milestones.
 
-## Start here
+## Development and deployment
 
-Read [AGENTS.md](AGENTS.md) and the [development handbook](docs/ai-v2/README.md) before editing. They contain the owner-approved design, infrastructure, platform independence, scope, phases, release gates and persistent handoff for future chats.
+The web application lives at the repository root and uses PHP 8.3+, Laravel, MySQL/SQLite, Blade and static local assets. Desktop source lives under `apps/desktop` with separate native targets. See [installation](INSTALLATION.md), [release gates](RELEASE_GATES.md) and [developer instructions](AGENTS.md), [development handoff](docs/ai/DEVELOPMENT.md) and [document analysis](docs/ai/DOCUMENTS.md).
 
-| Application | Source and runtime | Status |
-| --- | --- | --- |
-| Web | Laravel at repository root; [web platform](apps/web/README.md) | AI-first web surface, account/support/admin functionality. Hosted inference remains disabled until separately approved. |
-| macOS | [macOS target](apps/macos/README.md), [desktop source](apps/desktop/README.md) | Bundled local UI, local storage and local Ollama preview. Physical device and distribution acceptance pending. |
-| Windows | [Windows target](apps/windows/README.md), [desktop source](apps/desktop/README.md) | Bundled local UI, local storage and local Ollama preview. Physical device and distribution acceptance pending. |
+The owner retains all existing production data. Source cleanup does not authorize deleting or overwriting any database or private file. Website-only release requires exact tested source, secure data-preserving staged deployment and verification; no other websites or shared services may be changed.
 
-One repository, three independent applications. Desktop never requires samithai.com, a web login, a hosted API or the other desktop application. Web has its own database and inference infrastructure. Shared source is build-time only.
-
-## Development and release
-
-- [Product scope](docs/ai-v2/PRODUCT.md) · [Design](docs/ai-v2/DESIGN.md) · [Architecture](docs/ai-v2/ARCHITECTURE.md) · [Monorepo contract](docs/ai-v2/MONOREPO.md)
-- [Development instructions](docs/ai-v2/DEVELOPMENT.md) · [Roadmap](docs/ai-v2/ROADMAP.md) · [Current status / next steps](docs/ai-v2/STATUS.md)
-- [Legacy retirement decision](docs/ai-v2/LEGACY_RETIREMENT.md)
-- [Web installation](INSTALLATION.md) · [Release gates](RELEASE_GATES.md) · [External acceptance](EXTERNAL_ACCEPTANCE.md) · [Recovery](RECOVERY_RUNBOOK.md)
-
-GitHub is authoritative. Use scoped PRs and validate the exact commit through [Actions](https://github.com/dombong2026/samithai/actions). Keep secrets and production databases out of Git. Set the web document root to public/. Do not expose Ollama to the internet, enable hosted inference, payments or email, distribute production installers or deploy unapproved changes.
-
-The former storefront is retired from the active application. No new commerce or creator publishing. Existing accounts, historical purchases, licensed snapshots, legal records, private media and backups are retained without destructive migrations. Historical integration and operational records remain evidence, not current feature commitments.
+Owner: Ton Samith · https://tonsamith.com

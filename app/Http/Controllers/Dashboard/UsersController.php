@@ -22,7 +22,7 @@ class UsersController extends Controller
         $this->admin($request);
         $data = $request->validate([
             'q'=>['nullable','string','max:100'],
-            'role'=>['nullable','in:admin,creator,customer'],
+            'role'=>['nullable','in:admin,customer'],
         ]);
         $query = User::query();
         if (filled($data['q'] ?? null)) {
@@ -42,7 +42,7 @@ class UsersController extends Controller
     public function role(Request $request, User $user): RedirectResponse
     {
         $this->admin($request);
-        $data = $request->validate(['role'=>['required','in:admin,creator,customer']]);
+        $data = $request->validate(['role'=>['required','in:admin,customer']]);
         if ($user->id === $request->user()->id && $data['role'] !== 'admin') {
             return back()->withErrors(['role'=>'You cannot remove your own administrator role.']);
         }

@@ -40,12 +40,13 @@ class AuthController extends Controller
         $request->session()->regenerate();
         AuditTrail::record($request,'auth.login',$request->user());
 
-        return redirect()->intended(auth()->user()->isAdmin() ? route('dashboard') : route('account'))
+        return redirect()->intended(route('home'))
             ->with('success', 'Signed in successfully.');
     }
 
     public function register(Request $request): RedirectResponse
     {
+        if (is_string($request->input('email'))) $request->merge(['email'=>strtolower(trim($request->input('email')))]);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
@@ -64,7 +65,7 @@ class AuthController extends Controller
             $user->sendEmailVerificationNotification();
         }
 
-        return redirect()->route('account')->with('success', 'Your account was created.');
+        return redirect()->route('home')->with('success', 'Your account was created.');
     }
 
     public function logout(Request $request): RedirectResponse
