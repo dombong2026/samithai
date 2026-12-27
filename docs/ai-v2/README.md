@@ -1,4 +1,4 @@
-# Samith AI 2.0 — development handbook
+# Samith AI — V2 modernization handbook (v0.0.1)
 
 Canonical, version-controlled product brief for future chats and engineers. The approved direction is a complete UI/UX replacement and selective modernization of infrastructure, not an Open WebUI rebrand. The existing production site and data stay protected until verified cutover. Owner decision: one GitHub repository, three independently running applications; desktop does not depend on the web app.
 
@@ -17,4 +17,4 @@ Entry point for new sessions: root [AGENTS.md](../../AGENTS.md). Ask future assi
 Owner: Ton Samith · https://tonsamith.com  
 Product: Samith AI · https://samithai.com  
 Source: https://github.com/dombong2026/samithai  
-Handbook initialized: 2026-12-27. Aim at 2.0; existing application version remains 0.0.1 until release approval.
+Handbook initialized: 2026-12-27. V2 is an internal modernization initiative only. Product version **v0.0.1** stays unchanged across all three platforms for minor releases, fixes and redesign work unless the owner explicitly authorizes a new product version.

@@ -1,16 +1,17 @@
 'use strict';
-const {app,BrowserWindow,ipcMain,protocol,session,net}=require('electron');
+const {app,BrowserWindow,ipcMain,protocol,session,net,shell,dialog}=require('electron');
 const path=require('node:path');
 const os=require('node:os');
 const fsSync=require('node:fs');
 const {pathToFileURL}=require('node:url');
-const {createOllama,LocalError}=require('./local-ollama.cjs');
+const {createOllama,LocalError,CATALOG}=require('./local-ollama.cjs');
 const {History,MAX_MESSAGES}=require('./history.cjs');
 
 const PAGE='samith://workspace/index.html';
 const ASSETS=new Set(['/index.html','/app.css','/app.js']);
 const CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
 const smoke=app.commandLine.hasSwitch('samith-smoke-test');
+const fixtureSmoke=smoke&&app.commandLine.hasSwitch('samith-smoke-fixture');
 protocol.registerSchemesAsPrivileged([{scheme:'samith',privileges:{standard:true,secure:true,supportFetchAPI:true}}]);
 app.enableSandbox();
 const dataDirectory=smoke?fsSync.mkdtempSync(path.join(os.tmpdir(),'samith-smoke-')):path.join(app.getPath('appData'),'Samith AI 2 Preview');
@@ -19,10 +20,10 @@ app.setPath('userData',dataDirectory);
 const single=smoke||app.requestSingleInstanceLock();
 if(!single) app.quit();
 
-let win,history,busy=false,storageAvailable=true;
+let win,history,busy=false,storageAvailable=true,active=null;
 const ollama=createOllama();
 const trusted=event=>win&&!win.isDestroyed()&&event.sender.id===win.webContents.id&&event.senderFrame?.parent===null&&event.senderFrame.url===PAGE;
-const known=new Set(['busy','invalid','model','unavailable','storage','limit']);
+const known=new Set(['busy','invalid','model','unavailable','storage','limit','cancelled']);
 function expose(channel,fn,{mutation=false,needsStorage=false}={}) {
     ipcMain.handle(channel,async(event,...args)=>{
         if(!trusted(event)) return {ok:false,error:'invalid'};
@@ -34,6 +35,16 @@ function expose(channel,fn,{mutation=false,needsStorage=false}={}) {
         finally{if(mutation)busy=false;}
     });
 }
+function sendProgress(channel,data) {
+    if(active&&!active.controller.signal.aborted&&!active.contents.isDestroyed())active.contents.send(channel,data);
+}
+async function withOperation(kind,run) {
+    if(active)throw new LocalError('busy');
+    const op={kind,controller:new AbortController(),contents:win.webContents};
+    active=op;
+    try{return await run(op.controller.signal);}
+    finally{if(active===op)active=null;}
+}
 function installHandlers(){
     const op={mutation:true,needsStorage:true};
     expose('samith:state',()=>history.snapshot(),{needsStorage:true});
@@ -42,6 +53,34 @@ function installHandlers(){
     expose('samith:rename-chat',(id,title)=>history.rename(id,title),op);
     expose('samith:delete-chat',id=>history.remove(id),op);
     expose('samith:models',()=>ollama.list());
+    expose('samith:catalog',()=>CATALOG);
+    expose('samith:installer',async()=>{
+        const url=process.platform==='darwin'?'https://ollama.com/download/mac':process.platform==='win32'?'https://ollama.com/download/windows':null;
+        if(!url)throw new LocalError('invalid');
+        await shell.openExternal(url);
+        return true;
+    });
+    expose('samith:cancel',kind=>{
+        if(!active||active.kind!==kind)return false;
+        active.controller.abort();return true;
+    });
+    expose('samith:pull',async model=>{
+        const item=CATALOG.find(m=>m.name===model);
+        if(!item)throw new LocalError('model');
+        const choice=await dialog.showMessageBox(win,{type:'question',buttons:['Download','Cancel'],defaultId:1,cancelId:1,
+            title:'Download local AI model',message:item.name,detail:`${item.sizeLabel} approximate download, ${item.license}. Ollama will contact its model registry; no chats are sent by Samith AI. Verify local-only Ollama configuration and available disk space first. Proceed?
+
+Ollama នឹងទាញយកគំរូតាមអ៊ីនធឺណិត។ សូមពិនិត្យទំហំថាស និងការកំណត់ក្នុងម៉ាស៊ីនជាមុន។`});
+        if(choice.response!==0)throw new LocalError('cancelled');
+        if(!win||win.isDestroyed())throw new LocalError('cancelled');
+        return withOperation('pull',signal=>{
+            let last=0;
+            return ollama.pull(model,{signal,onProgress:progress=>{
+                const now=Date.now();
+                if(progress.stage==='success'||now-last>=100){last=now;sendProgress('samith:pull-progress',progress);}
+            }});
+        });
+    },{mutation:true});
     expose('samith:system',()=>({platform:process.platform,arch:process.arch,ramGiB:Math.round(os.totalmem()/1024**3)}));
     expose('samith:send',async(id,model,prompt)=>{
         if(typeof prompt!=='string'||!prompt.trim()||[...prompt].length>4000) throw new LocalError('invalid');
@@ -50,8 +89,11 @@ function installHandlers(){
         const user={role:'user',content:prompt.trim()};
         let recent=current.messages.slice(-10);
         while(recent.length&&[...recent,user].reduce((n,m)=>n+[...m.content].length,0)>16000) recent=recent.slice(2);
-        const reply=await ollama.chat(model,[...recent,user]);
-        return history.append(id,user.content,reply);
+        return withOperation('chat',async signal=>{
+            const reply=await ollama.chat(model,[...recent,user],{signal,onText:text=>sendProgress('samith:chat-progress',text)});
+            if(signal.aborted)throw new LocalError('cancelled');
+            return history.append(id,user.content,reply);
+        });
     },op);
 }
 async function createWindow(){
@@ -60,6 +102,7 @@ async function createWindow(){
         backgroundColor:'#111815',
         webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,webviewTag:false,devTools:!app.isPackaged},
     });
+    win.on('closed',()=>{active?.controller.abort();});
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
     win.webContents.on('will-navigate',event=>event.preventDefault());
     win.webContents.on('will-frame-navigate',(event)=>event.preventDefault());
@@ -78,9 +121,26 @@ async function createWindow(){
             document.getElementById('new').click();
             for(let n=0;n<50&&!document.querySelector('.chat-item');n++)await new Promise(resolve=>setTimeout(resolve,50));
             const saved=await window.samithLocal.state();
-            return {url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer};
+            const catalog=await window.samithLocal.catalog();
+            let streamChecked=true;
+            if(${fixtureSmoke}){
+                const waitFor=async fn=>{for(let n=0;n<150;n++){if(fn())return true;await new Promise(resolve=>setTimeout(resolve,40));}return false;};
+                const ready=await waitFor(()=>!document.getElementById('model').disabled);
+                const prompt=document.getElementById('prompt'),send=document.getElementById('send'),stop=document.getElementById('stop-chat');
+                prompt.value='fixture success';prompt.dispatchEvent(new Event('input'));send.click();
+                const partial=await waitFor(()=>document.getElementById('messages').textContent.includes('Fixture ')&&!stop.hidden);
+                const completed=await waitFor(()=>stop.hidden&&document.getElementById('messages').textContent.includes('Fixture reply'));
+                const stored=await window.samithLocal.state();
+                prompt.value='fixture cancel';prompt.dispatchEvent(new Event('input'));send.click();
+                const canStop=await waitFor(()=>document.getElementById('messages').textContent.includes('Unfinished')&&!stop.hidden);
+                stop.click();
+                const stopped=await waitFor(()=>stop.hidden&&prompt.value==='fixture cancel');
+                const final=await window.samithLocal.state();
+                streamChecked=ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2;
+            }
+            return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer};
         })()`);
-        if(result.url!==PAGE||result.title!=='Samith AI'||!result.bridge||result.require!=='undefined'||!result.state||!result.system||!result.localCreated||!result.themeChanged||!result.khmer) throw new Error('Desktop smoke failed');
+        if(app.getVersion()!=='0.0.1'||!result.version||!result.catalog||!result.streamChecked||result.url!==PAGE||result.title!=='Samith AI'||!result.bridge||result.require!=='undefined'||!result.state||!result.system||!result.localCreated||!result.themeChanged||!result.khmer) throw new Error('Desktop smoke failed');
         console.log('SAMITH_DESKTOP_SMOKE_OK');app.exit(0);
     }
 }

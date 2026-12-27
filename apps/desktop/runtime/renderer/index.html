@@ -20,7 +20,7 @@
     <div class="history-header" data-i18n="history">Recent conversations</div>
     <div id="history" class="history" aria-label="Recent conversations"></div>
     <div class="side-bottom">
-      <div class="local-mode"><span class="local-dot"></span><div><strong data-i18n="localMode">Local workspace</strong><small data-i18n="notSignedIn">No account required</small></div></div>
+      <div class="local-mode"><span class="local-dot"></span><div><strong data-i18n="localMode">Local workspace</strong><small data-i18n="notSignedIn">No account required</small><small>v0.0.1</small></div></div>
       <button id="setup" class="nav-button" type="button"><span class="glyph">?</span><span data-i18n="setup">Local AI setup</span></button>
     </div>
   </aside>
@@ -62,7 +62,7 @@
         <form class="composer" id="composer">
           <label class="sr-only" for="prompt" data-i18n="message">Message</label>
           <textarea id="prompt" rows="3" maxlength="4000" placeholder="Ask Samith AI anything…" required></textarea>
-          <div class="composer-footer"><span class="mode-label" data-i18n="localOllama">Local Ollama</span><button type="submit" class="primary send" id="send" disabled><span data-i18n="send">Send</span><span aria-hidden="true">↑</span></button></div>
+          <div class="composer-footer"><span class="mode-label" data-i18n="localOllama">Local Ollama</span><div class="composer-actions"><button type="button" class="secondary" id="stop-chat" data-i18n="stop" hidden>Stop</button><button type="submit" class="primary send" id="send" disabled><span data-i18n="send">Send</span><span aria-hidden="true">↑</span></button></div></div>
         </form>
         <p class="privacy" data-i18n="privacy">Chat history stays on this computer. Use a local-only Ollama daemon. No automatic sync.</p>
       </div>
@@ -72,14 +72,24 @@
       <div class="system-panel"><span data-i18n="system">This computer</span><strong id="system-value">—</strong></div>
       <div id="model-list" class="model-list"></div>
       <p id="model-note" class="note" role="status"></p>
-      <div class="setup-panel"><h2 data-i18n="setup">Local AI setup</h2><p data-i18n="setupHint">Install Ollama and a reviewed local model first. Enable local-only mode and restart the Ollama daemon before using chat.</p><button class="secondary" id="setup-models" type="button" data-i18n="instructions">View instructions</button></div>
+      <div class="setup-panel download-panel">
+        <h2 data-i18n="downloadModels">Download a local model</h2>
+        <p data-i18n="downloadHint">Downloads require internet and free disk space. Once installed, local chat needs neither your website nor internet. Model quality, memory and speed vary.</p>
+        <div id="catalog" class="model-list"></div>
+        <div id="download-progress" hidden>
+          <div class="download-status"><span id="download-status" role="status"></span><button class="secondary" id="stop-pull" data-i18n="stopDownload" type="button" hidden>Cancel download</button></div>
+          <progress id="progress-bar" max="100" hidden></progress>
+        </div>
+      </div>
+      <div class="setup-panel"><h2 data-i18n="setup">Local AI setup</h2><p data-i18n="setupHint">Install Ollama and a reviewed local model first. Enable local-only mode and restart the Ollama daemon before using chat.</p><button class="primary" id="installer-models" type="button" data-i18n="downloadOllama">Get Ollama</button><button class="secondary" id="setup-models" type="button" data-i18n="instructions">View instructions</button></div>
     </section>
   </main>
 </div>
 <dialog id="setup-dialog">
   <div class="dialog-heading"><h2 data-i18n="setup">Local AI setup</h2><button class="icon-button" id="close-setup" type="button" aria-label="Close">×</button></div>
-  <ol><li data-i18n="setup1">Install official Ollama on this computer (ollama.com/download).</li><li data-i18n="setup2">Disable Ollama cloud features using server.json or OLLAMA_NO_CLOUD=1; restart and verify local-only mode.</li><li data-i18n="setup3">Use Ollama's official tooling to install a reviewed local model. Refresh the model list in Samith AI.</li></ol>
-  <p class="note" data-i18n="setupNote">Samith AI uses only the local address 127.0.0.1:11434. It never needs access to the Samith AI website. This preview does not install models automatically.</p>
+  <ol><li data-i18n="setup1">Install official Ollama on this computer (ollama.com/download).</li><li data-i18n="setup2">Disable Ollama cloud features using server.json or OLLAMA_NO_CLOUD=1; restart and verify local-only mode.</li><li data-i18n="setup3">After Ollama is running in local-only mode, open Model manager to download a reviewed model.</li></ol>
+  <p class="note" data-i18n="setupNote">Samith AI uses only the local address 127.0.0.1:11434. It never needs access to the Samith AI website. Model downloads contact the Ollama registry only after you confirm.</p>
+  <div class="dialog-actions"><button class="primary" id="installer-dialog" type="button" data-i18n="downloadOllama">Get Ollama</button><button class="secondary" id="open-models" type="button" data-i18n="modelManager">Model manager</button></div>
 </dialog>
 </body>
 </html>

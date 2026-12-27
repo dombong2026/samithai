@@ -44,14 +44,17 @@ jobs:
         run: node -e "const fs=require('node:fs'),cp=require('node:child_process');for(const file of fs.readdirSync('runtime',{recursive:true}).filter(f=>/\.(cjs|js)$/.test(f))){cp.execFileSync(process.execPath,['--check','runtime/'+file],{stdio:'inherit'});}"
       - name: Launch actual local Electron application without website or models
         run: npm run smoke
+      - name: Verify streamed chat and cancellation with loopback fixture
+        run: npm run smoke:fixture
       - name: Package independent native application and smoke-test executable
         run: npm run package:${{ matrix.target }}
-      - name: Upload portable preview
+      - name: Upload development packages (not signed releases)
         uses: actions/upload-artifact@v4
         with:
-          name: samith-ai-desktop-preview-${{ matrix.target }}-${{ matrix.arch }}
+          name: samith-ai-v0.0.1-desktop-preview-${{ matrix.target }}-${{ matrix.arch }}
           path: |
             apps/${{ matrix.target }}/dist/*.zip
+            apps/${{ matrix.target }}/dist/*.dmg
             apps/${{ matrix.target }}/dist/*.sha256
           if-no-files-found: error
           retention-days: 14

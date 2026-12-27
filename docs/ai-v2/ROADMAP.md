@@ -20,5 +20,5 @@
 6. Promotion to production requires explicit owner approval, tested release SHA, independent operational/security/legal acceptance as applicable, migration window, rollback command and post-deploy checks. Any significant failure: flag off or revert tested release; restore only if needed under operator control. No raw Ollama public port.
 7. Update STATUS.md each PR. Clearly split implemented, tests verified, external acceptance pending and next action. Do not confuse docs, visual alpha, simulated CI responses or production availability.
 
-## Definition of done for final 2.0
+## Definition of done for the modernization initiative (product version v0.0.1 unless approved)
 All approved capabilities either fully functional or explicitly deferred by owner; new design consistent across web/desktop, working existing roles and routes/data, offline desktop/independent online web, no mandated web login/API or cross-app dependency, no mandatory paid provider, audited licenses/security, measurable performance within capacity, reversible migrations and signed install/upgrade release. Existing marketplace payment restrictions remain unless separately verified and approved.
