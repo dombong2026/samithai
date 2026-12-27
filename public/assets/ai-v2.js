@@ -50,12 +50,12 @@
     const locked = () => generating || mutating;
     const setTheme = value => { root.dataset.theme = value; theme.setAttribute('aria-pressed', String(value === 'dark')); };
     let preferred;
-    try { preferred = localStorage.getItem('samith-ai-v2-theme'); } catch {}
+    try { preferred = localStorage.getItem('samith-theme') || localStorage.getItem('samith-ai-v2-theme'); } catch {}
     setTheme(preferred === 'dark' || preferred === 'light' ? preferred : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
     theme.addEventListener('click', () => {
         const value = root.dataset.theme === 'dark' ? 'light' : 'dark';
         setTheme(value);
-        try { localStorage.setItem('samith-ai-v2-theme', value); } catch {}
+        try { localStorage.setItem('samith-theme', value); localStorage.setItem('samith-ai-v2-theme', value); } catch {}
     });
     const collapse = value => { shell.dataset.collapsed = String(value); menu.setAttribute('aria-expanded', String(!value)); };
     collapse(mobile.matches);
@@ -240,6 +240,13 @@
         resetTask();prompt.value = button.dataset.prompt; sync(); prompt.focus();
     }));
     taskMode.addEventListener('change',()=>renderTask(true));
+    document.querySelectorAll('[data-ai-tool]').forEach(button => button.addEventListener('click', () => {
+        if (locked() || historyLoading) return;
+        taskMode.value = button.dataset.aiTool;
+        renderTask(true);
+        if (mobile.matches) collapse(true);
+        prompt.focus({preventScroll:true});
+    }));
     taskPrimary.addEventListener('change',sync);taskSecondary.addEventListener('change',sync);
     prompt.addEventListener('input',sync); model.addEventListener('change',sync);
     refresh.addEventListener('click',loadModels);
