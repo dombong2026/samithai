@@ -55,7 +55,8 @@ jobs:
           dump samith_recovery_source > "$RUNNER_TEMP/before.sql"
           sha256sum "$RUNNER_TEMP/before.sql" > "$RUNNER_TEMP/before.sha256"
           sha256sum -c "$RUNNER_TEMP/before.sha256"
-          mysql --protocol=TCP -h 127.0.0.1 -uroot -e 'CREATE DATABASE samith_recovery_restored CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+          # Preserve the disposable source schema's actual default charset / collation.
+          mysql --protocol=TCP -h 127.0.0.1 -uroot -N -B -e 'SHOW CREATE DATABASE samith_recovery_source' | cut -f2- | sed 's/samith_recovery_source/samith_recovery_restored/' | mysql --protocol=TCP -h 127.0.0.1 -uroot
           mysql --protocol=TCP -h 127.0.0.1 -uroot samith_recovery_restored < "$RUNNER_TEMP/before.sql"
           DB_DATABASE=samith_recovery_restored php tests/Fixtures/recovery-data.php --inventory > "$RUNNER_TEMP/restored.json"
           diff -u "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/restored.json"
