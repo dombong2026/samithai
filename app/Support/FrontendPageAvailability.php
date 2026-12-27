@@ -23,11 +23,15 @@ final class FrontendPageAvailability
 
     public static function toggleable(string $key): bool
     {
-        return isset(self::OPTIONAL[$key]);
+        return !LegacyMarketplace::retiredPage($key) && isset(self::OPTIONAL[$key]);
     }
 
     public static function enabled(string $key): bool
     {
+        if (LegacyMarketplace::retiredPage($key)) {
+            return false;
+        }
+
         if (!self::toggleable($key)) {
             return true;
         }

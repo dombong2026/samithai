@@ -38,7 +38,7 @@ class FrontendPageController extends Controller
                 : trim($data['fields'][$name]);
         }
         SiteSetting::updateOrCreate(
-            ['key' => 'frontend_copy.'.$page],
+            ['key' => FrontendPageCopy::storageKey($page)],
             ['value' => json_encode($values, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]
         );
 
@@ -71,7 +71,7 @@ class FrontendPageController extends Controller
         $definition = FrontendPageCopy::definition($page);
         abort_unless($definition, 404);
 
-        SiteSetting::query()->whereKey('frontend_copy.'.$page)->delete();
+        SiteSetting::query()->whereKey(FrontendPageCopy::storageKey($page))->delete();
         AuditTrail::record($request, 'frontend_page.reset', null, ['page' => $page]);
         return back()->with('success', $definition['name'].' restored to defaults.');
     }

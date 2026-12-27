@@ -192,12 +192,25 @@ final class FrontendPageCopy
 
     public static function definitions(): array
     {
-        return self::DEFINITIONS;
+        if (LegacyMarketplace::enabled()) return self::DEFINITIONS;
+        $definitions = array_filter(self::DEFINITIONS, fn ($key) => !LegacyMarketplace::retiredPage($key), ARRAY_FILTER_USE_KEY);
+        $definitions['login']['fields']['subtitle']['default'] = 'Sign in to your Samith AI workspace.';
+        $definitions['register']['fields']['subtitle']['default'] = 'Create your Samith AI account.';
+        $definitions['policies']['fields']['title']['default'] = 'Samith AI policies';
+        $definitions['policies']['fields']['description']['default'] = 'Review published legal and privacy policies.';
+        $definitions['policies']['fields']['empty_message']['default'] = 'No published policies yet.';
+        return $definitions;
+    }
+
+    public static function storageKey(string $key): string
+    {
+        // Preserve historical copy without reusing it in active auth/policy screens.
+        return 'frontend_copy.'.(!LegacyMarketplace::enabled() && in_array($key, ['login','register','policies'], true) ? 'ai_'.$key : $key);
     }
 
     public static function definition(string $key): ?array
     {
-        return self::DEFINITIONS[$key] ?? null;
+        return self::definitions()[$key] ?? null;
     }
 
     public static function values(string $key): array
@@ -205,7 +218,7 @@ final class FrontendPageCopy
         $definition = self::definition($key);
         if (!$definition) return [];
 
-        $stored = json_decode(SiteSetting::text('frontend_copy.'.$key), true);
+        $stored = json_decode(SiteSetting::text(self::storageKey($key)), true);
         if (!is_array($stored)) $stored = [];
 
         $values = [];
@@ -220,6 +233,6 @@ final class FrontendPageCopy
 
     public static function hasCustomCopy(string $key): bool
     {
-        return SiteSetting::query()->whereKey('frontend_copy.'.$key)->exists();
+        return SiteSetting::query()->whereKey(self::storageKey($key))->exists();
     }
 }

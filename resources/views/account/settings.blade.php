@@ -21,7 +21,7 @@
 <h2>{{ auth()->user()->name }}</h2>
 <p>{{ auth()->user()->email }}</p>
 </div>
-<span class="account-settings-role">{{ auth()->user()->isAdmin() ? 'Administrator' : (auth()->user()->isCreator() ? 'Creator' : 'Member') }}</span>
+<span class="account-settings-role">{{ auth()->user()->isAdmin() ? 'Administrator' : ((\App\Support\LegacyMarketplace::enabled() && auth()->user()->isCreator()) ? 'Creator' : 'Member') }}</span>
 </section>
 <div class="account-settings-grid">
 <section class="account-settings-panel" aria-labelledby="account-profile-heading">
@@ -41,6 +41,10 @@
 <div class="account-settings-security-note"><x-nav-icon name="check"/><span>Changing your password requires the current password and rotates the remember token.</span></div>
 </section>
 </div>
+@if(!\App\Support\LegacyMarketplace::enabled() && (auth()->user()->entitlements()->exists() || \App\Models\Order::where('user_id',auth()->id())->exists()))
+<section class="panel stack"><h2>Past purchases</h2><p>Access your existing licenses and order records. No new purchases are available.</p>
+<div class="flex wrap"><a class="btn" href="{{ route('account.library') }}">Existing licenses</a><a class="btn" href="{{ route('account.orders') }}">Order history</a></div></section>
+@endif
 </div>
 <dialog id="account-profile-dialog" class="account-settings-dialog" aria-labelledby="account-profile-dialog-title">
 <div class="modal-head"><h2 id="account-profile-dialog-title">Edit profile</h2>

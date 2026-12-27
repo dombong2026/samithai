@@ -1,6 +1,6 @@
 # Samith AI — V2 modernization handbook (v0.0.1)
 
-Canonical, version-controlled product brief for future chats and engineers. The approved direction is a complete UI/UX replacement and selective modernization of infrastructure, not an Open WebUI rebrand. The existing production site and data stay protected until verified cutover. Owner decision: one GitHub repository, three independently running applications; desktop does not depend on the web app.
+Canonical, version-controlled product brief for future chats and engineers. The approved direction is a complete UI/UX replacement and selective modernization of infrastructure, not an Open WebUI rebrand. The existing production site and data stay protected until verified cutover. Owner decision: one GitHub repository, three independently running applications; desktop does not depend on the web app. The legacy storefront is retired from the active product; see [retirement contract](LEGACY_RETIREMENT.md).
 
 | Document | Purpose |
 | --- | --- |
