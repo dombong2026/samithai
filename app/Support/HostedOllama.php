@@ -43,16 +43,38 @@ final class HostedOllama
         }
 
         return array_values(array_intersect($approved, array_filter(array_map(
-            static fn ($entry) => is_array($entry) && is_string($entry['name'] ?? null) ? $entry['name'] : null,
+            static fn ($entry) => is_array($entry) && is_string($entry['name'] ?? null)
+                && is_numeric($entry['size'] ?? null) && $entry['size'] > 0 && ! self::remote($entry)
+                ? $entry['name'] : null,
             $models
         ))));
     }
 
-    public function chat(string $model, array $messages): string
+    private static function remote(array $record): bool
+    {
+        return ! empty($record['remote_model']) || ! empty($record['remote_host']);
+    }
+
+    private function checkModel(string $model): void
     {
         if (! in_array($model, $this->models(), true)) {
             throw new \InvalidArgumentException('Model unavailable');
         }
+        try {
+            $response = $this->client(5)->post('/api/show', ['model' => $model]);
+            $details = $response->json();
+        } catch (ConnectionException) {
+            throw new RuntimeException('Ollama unavailable');
+        }
+        if (! $response->successful() || ! is_array($details) || self::remote($details)
+            || ! is_array($details['capabilities'] ?? null) || ! in_array('completion', $details['capabilities'], true)) {
+            throw new \InvalidArgumentException('Model unavailable');
+        }
+    }
+
+    public function chat(string $model, array $messages): string
+    {
+        $this->checkModel($model);
 
         try {
             $response = $this->client(85)->post('/api/chat', [
@@ -65,11 +87,109 @@ final class HostedOllama
             throw new RuntimeException('Ollama unavailable');
         }
         $content = $response->json('message.content');
-        if (! $response->successful() || ! is_string($content) || trim($content) === ''
+        if (! $response->successful() || ! is_array($response->json()) || self::remote($response->json()) || ! is_string($content) || trim($content) === ''
             || mb_strlen($content) > 4000) {
             throw new RuntimeException('Ollama unavailable');
         }
 
         return $content;
+    }
+
+    /**
+     * Decode only bounded Ollama NDJSON, forward plain-text deltas, and require an
+     * explicit terminal record before returning a complete answer.
+     */
+    public function streamChat(string $model, array $messages, callable $onText, callable $cancelled): string
+    {
+        $check = static function () use ($cancelled): void {
+            if ($cancelled()) {
+                throw new AiStreamCancelled;
+            }
+        };
+        $check();
+        $this->checkModel($model);
+        $check();
+        $deadline = hrtime(true) + 85_000_000_000;
+        $body = null;
+        try {
+            $response = $this->client(85)->withHeaders(['Accept' => 'application/x-ndjson'])
+                ->withOptions(['stream' => true, 'read_timeout' => 25.0])
+                ->post('/api/chat', [
+                    'model' => $model, 'messages' => $messages, 'stream' => true,
+                    'options' => ['num_ctx' => 4096, 'num_predict' => 512],
+                ]);
+            $body = $response->toPsrResponse()->getBody();
+            if (! $response->successful()) {
+                throw new RuntimeException('Ollama unavailable');
+            }
+            $buffer = '';
+            $reply = '';
+            $done = false;
+            $bytes = 0;
+            $frames = 0;
+            $record = static function (string $line) use (&$reply, &$done, &$frames, $onText, $check): void {
+                if (trim($line) === '') {
+                    return;
+                }
+                $check();
+                if (++$frames > 4096 || strlen($line) > 131072 || $done) {
+                    throw new RuntimeException('Invalid stream');
+                }
+                $data = json_decode($line, true, 64, JSON_THROW_ON_ERROR);
+                if (! is_array($data) || self::remote($data) || isset($data['error'])
+                    || ! is_bool($data['done'] ?? null)) {
+                    throw new RuntimeException('Invalid stream');
+                }
+                $message = $data['message'] ?? [];
+                if (! is_array($message) || (isset($message['role']) && $message['role'] !== 'assistant')) {
+                    throw new RuntimeException('Invalid stream');
+                }
+                $delta = $message['content'] ?? '';
+                if (! is_string($delta)) {
+                    throw new RuntimeException('Invalid stream');
+                }
+                $reply .= $delta;
+                if (mb_strlen($reply) > 4000) {
+                    throw new RuntimeException('Reply limit');
+                }
+                if ($delta !== '') {
+                    $onText($delta);
+                }
+                $done = $data['done'];
+            };
+            while (! $body->eof()) {
+                $check();
+                if (hrtime(true) >= $deadline) {
+                    throw new RuntimeException('Stream timeout');
+                }
+                $chunk = $body->read(4096);
+                $check();
+                if ($chunk === false || ($chunk === '' && ! $body->eof()) || hrtime(true) >= $deadline) {
+                    throw new RuntimeException('Stream timeout');
+                }
+                $bytes += strlen($chunk);
+                if ($bytes > 16 * 1024 * 1024) {
+                    throw new RuntimeException('Stream limit');
+                }
+                $buffer .= $chunk;
+                while (($end = strpos($buffer, "\n")) !== false) {
+                    $record(substr($buffer, 0, $end));
+                    $buffer = substr($buffer, $end + 1);
+                }
+                if (strlen($buffer) > 131072) {
+                    throw new RuntimeException('Stream limit');
+                }
+            }
+            $record($buffer);
+            $check();
+            if (! $done || trim($reply) === '') {
+                throw new RuntimeException('Incomplete stream');
+            }
+            return $reply;
+        } catch (ConnectionException) {
+            throw new RuntimeException('Ollama unavailable');
+        } finally {
+            $body?->close();
+        }
     }
 }

@@ -3,7 +3,13 @@ name: Samith AI V2 workspace browser acceptance
 on:
   pull_request:
     paths:
-      - 'app/Http/Controllers/AiWorkspaceController.php'
+      - 'app/Http/Controllers/Ai*Controller.php'
+      - 'app/Support/AiConversationStore.php'
+      - 'app/Support/AiStreamCancelled.php'
+      - 'app/Models/AiConversation.php'
+      - 'database/migrations/*_create_ai_conversations.php'
+      - 'tests/Feature/Ai*Test.php'
+      - 'composer.lock'
       - 'app/Support/HostedOllama.php'
       - 'config/ai_workspace.php'
       - 'lang/*/ai.php'
@@ -42,7 +48,7 @@ jobs:
           mkdir -p storage/app
           printf "CI integration only\n" > storage/app/installed.lock
       - name: Focused Laravel workspace contract tests (release audit remains mandatory separately)
-        run: php artisan test --filter=AiWorkspaceTest
+        run: php artisan test --filter='AiWorkspaceTest|AiConversationTest'
       - name: Check independent workspace JavaScript
         run: node --check public/assets/ai-v2.js
       - name: Install browser dependencies
@@ -50,8 +56,17 @@ jobs:
           npm ci --ignore-scripts
           npm install --no-save @playwright/test@^1.56
           npx playwright install chromium --with-deps
-      - name: Test preview desktop and mobile UX using mocked inference responses
-        run: npx playwright test -c playwright.ai-v2.config.mjs
+      - name: Test preview desktop and mobile UX through real loopback HTTP fixture
+        run: |
+          node tests/ai-browser/fixture-ollama.cjs > "$RUNNER_TEMP/samith-fixture.log" 2>&1 &
+          fixture=$!
+          trap 'kill "$fixture" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null
+          npx playwright test -c playwright.ai-v2.config.mjs
       - name: Upload browser traces on failure
         if: failure()
         uses: actions/upload-artifact@v4

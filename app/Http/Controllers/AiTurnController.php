@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\AiConversationStore;
+use App\Support\AiStreamCancelled;
+use App\Support\HostedOllama;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
+use InvalidArgumentException;
+use Throwable;
+
+final class AiTurnController extends Controller
+{
+    private function user(Request $request): int
+    {
+        abort_unless(config('ai_workspace.enabled') === true, 404);
+        abort_unless($request->isJson(), 415);
+        return (int) $request->user()->getAuthIdentifier();
+    }
+
+    private function cancelKey(int $user, string $conversation, string $operation): string
+    {
+        return 'samith-ai-v2:cancel:'.$user.':'.$conversation.':'.$operation;
+    }
+
+    public function cancel(Request $request, string $conversation, AiConversationStore $store)
+    {
+        $user = $this->user($request);
+        $store->find($user, $conversation);
+        $data = $request->validate(['operation' => ['required', 'uuid']]);
+        Cache::put($this->cancelKey($user, $conversation, $data['operation']), true, 180);
+
+        return response()->json(['requested' => true], 202);
+    }
+
+    public function stream(Request $request, string $conversation, AiConversationStore $store, HostedOllama $ollama)
+    {
+        $user = $this->user($request);
+        $chat = $store->find($user, $conversation);
+        $data = $request->validate([
+            'model' => ['required', 'string', 'max:150', Rule::in($ollama->approvedModels())],
+            'prompt' => ['required', 'string', 'max:4000'],
+            'revision' => ['required', 'integer', 'min:0', 'max:1000000'],
+            'operation' => ['required', 'uuid'],
+        ]);
+        $prompt = trim($data['prompt']);
+        abort_if($prompt === '', 422);
+        $revision = (int) $data['revision'];
+        if ($chat->revision !== $revision) {
+            return response()->json(['code' => 'conflict'], 409);
+        }
+        if (count($chat->messages) + 2 > AiConversationStore::MAX_MESSAGES) {
+            return response()->json(['code' => 'limit'], 422);
+        }
+        $key = $this->cancelKey($user, $conversation, $data['operation']);
+        $context = $store->context($chat, $prompt);
+
+        return response()->stream(function () use ($store, $ollama, $chat, $revision, $context, $data, $prompt, $key): void {
+            $previousAbort = ignore_user_abort(true);
+            $lock = null;
+            $acquired = false;
+            $cancelled = static fn () => connection_aborted() !== 0 || Cache::get($key, false) === true;
+            $emit = static function (array $event): void {
+                echo json_encode($event, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";
+                // Preserve CLI's output capture in Laravel tests; flush real HTTP
+                // frames to the browser where the hosting stack allows streaming.
+                if (PHP_SAPI !== 'cli') {
+                    if (ob_get_level() > 0) {
+                        @ob_flush();
+                    }
+                    flush();
+                }
+            };
+            try {
+                $lock = Cache::lock('samith-ai-v2:inference', 180);
+                $acquired = $lock->get();
+                if (! $acquired) {
+                    $emit(['type' => 'error', 'code' => 'busy']);
+                    return;
+                }
+                $emit(['type' => 'start']);
+                $reply = $ollama->streamChat($data['model'], $context,
+                    static fn (string $delta) => $emit(['type' => 'delta', 'content' => $delta]), $cancelled);
+                if ($cancelled()) {
+                    throw new AiStreamCancelled;
+                }
+                // Only complete successful responses are persisted; a stale or
+                // deleted conversation cannot be overwritten by late inference.
+                $saved = $store->append($chat, $revision, $data['model'], $prompt, $reply);
+                if (! $saved) {
+                    $emit(['type' => 'error', 'code' => 'conflict']);
+                    return;
+                }
+                $emit(['type' => 'done', 'conversation' => $store->detail($saved)]);
+            } catch (AiStreamCancelled) {
+                $emit(['type' => 'error', 'code' => 'cancelled']);
+            } catch (InvalidArgumentException) {
+                $emit(['type' => 'error', 'code' => 'model']);
+            } catch (Throwable) {
+                // No upstream errors, model text or prompts in error responses/logs.
+                $emit(['type' => 'error', 'code' => 'unavailable']);
+            } finally {
+                try {
+                    Cache::forget($key);
+                } finally {
+                    if ($acquired) {
+                        $lock->release();
+                    }
+                    ignore_user_abort((bool) $previousAbort);
+                }
+            }
+        }, 200, [
+            'Content-Type' => 'application/x-ndjson; charset=UTF-8',
+            'Cache-Control' => 'private, no-store',
+            'X-Accel-Buffering' => 'no',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+}

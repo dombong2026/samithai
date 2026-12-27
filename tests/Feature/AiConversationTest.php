@@ -1,0 +1,170 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class AiConversationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const TAGS = 'http://127.0.0.1:11434/api/tags';
+    private const SHOW = 'http://127.0.0.1:11434/api/show';
+    private const CHAT = 'http://127.0.0.1:11434/api/chat';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['ai_workspace.enabled'=>true,'ai_workspace.models'=>['test:local']]);
+        Http::preventStrayRequests();
+    }
+
+    private function createChat(): array
+    {
+        return $this->postJson(route('ai.conversations.create'), ['title'=>'Private title'])
+            ->assertCreated()->assertJsonPath('conversation.revision',0)->json('conversation');
+    }
+
+    private function turnInput(int $revision = 0, ?string $operation = null): array
+    {
+        return ['model'=>'test:local','prompt'=>'Private prompt','revision'=>$revision,'operation'=>$operation ?? (string) Str::uuid()];
+    }
+
+    private function fakeStream(string $frames, ?array $details = null): void
+    {
+        Http::fake([
+            self::TAGS=>Http::response(['models'=>[['name'=>'test:local','size'=>100]]]),
+            self::SHOW=>Http::response($details ?? ['capabilities'=>['completion']]),
+            self::CHAT=>Http::response($frames,200,['Content-Type'=>'application/x-ndjson']),
+        ]);
+    }
+
+    private function frames(string $part, bool $done = true): string
+    {
+        return json_encode(['message'=>['role'=>'assistant','content'=>$part],'done'=>$done], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)."\n";
+    }
+
+    private function events($response): array
+    {
+        $response->assertOk()->assertHeader('Cache-Control','no-store, private');
+        return array_map(static fn ($line)=>json_decode($line,true,64,JSON_THROW_ON_ERROR),
+            explode("\n",trim($response->streamedContent())));
+    }
+
+    public function test_all_history_and_turn_routes_require_auth_and_feature_flag(): void
+    {
+        $id = (string) Str::uuid();
+        $this->getJson(route('ai.conversations.index'))->assertUnauthorized();
+        $this->postJson(route('ai.conversations.turn',$id),$this->turnInput())->assertUnauthorized();
+        $this->actingAs(User::factory()->create());
+        config(['ai_workspace.enabled'=>false]);
+        $this->getJson(route('ai.conversations.index'))->assertNotFound();
+        $this->postJson(route('ai.conversations.create'),['title'=>'No'])->assertNotFound();
+        $this->getJson(route('ai.conversations.show',$id))->assertNotFound();
+        $this->patchJson(route('ai.conversations.rename',$id),['title'=>'No','revision'=>0])->assertNotFound();
+        $this->deleteJson(route('ai.conversations.destroy',$id),['revision'=>0])->assertNotFound();
+        $this->postJson(route('ai.conversations.turn',$id),$this->turnInput())->assertNotFound();
+        $this->postJson(route('ai.conversations.cancel',$id),['operation'=>(string) Str::uuid()])->assertNotFound();
+        Http::assertNothingSent();
+    }
+
+    public function test_owner_only_crud_encrypted_storage_and_revision_conflict(): void
+    {
+        $owner=User::factory()->create();
+        $this->actingAs($owner);
+        $chat=$this->createChat();$id=$chat['id'];
+        $raw=DB::table('ai_conversations')->where('id',$id)->first();
+        $this->assertStringNotContainsString('Private title',$raw->title);
+        $this->assertNotSame('[]',$raw->messages);
+        $this->getJson(route('ai.conversations.index'))->assertOk()->assertJsonCount(1,'conversations')
+            ->assertJsonPath('conversations.0.title','Private title')->assertJsonMissingPath('conversations.0.messages');
+        $this->actingAs(User::factory()->create());
+        $this->getJson(route('ai.conversations.index'))->assertExactJson(['conversations'=>[]]);
+        $this->getJson(route('ai.conversations.show',$id))->assertNotFound();
+        $this->patchJson(route('ai.conversations.rename',$id),['title'=>'Stolen','revision'=>0])->assertNotFound();
+        $this->deleteJson(route('ai.conversations.destroy',$id),['revision'=>0])->assertNotFound();
+        $this->postJson(route('ai.conversations.turn',$id),$this->turnInput())->assertNotFound();
+        $this->postJson(route('ai.conversations.cancel',$id),['operation'=>(string) Str::uuid()])->assertNotFound();
+        $this->actingAs($owner);
+        $this->patchJson(route('ai.conversations.rename',$id),['title'=>'Renamed','revision'=>0])
+            ->assertOk()->assertJsonPath('conversation.title','Renamed')->assertJsonPath('conversation.revision',1);
+        $this->patchJson(route('ai.conversations.rename',$id),['title'=>'Stale','revision'=>0])->assertStatus(409);
+        $this->deleteJson(route('ai.conversations.destroy',$id),['revision'=>0])->assertStatus(409);
+        $this->deleteJson(route('ai.conversations.destroy',$id),['revision'=>1])->assertOk();
+        $this->assertDatabaseMissing('ai_conversations',['id'=>$id]);
+        Http::assertNothingSent();
+    }
+
+    public function test_streams_complete_turn_and_persists_only_server_owned_context(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $id=$this->createChat()['id'];
+        $this->fakeStream($this->frames('សួស្តី ',false).$this->frames('<script>literal</script>'));
+        $events=$this->events($this->postJson(route('ai.conversations.turn',$id),$this->turnInput()));
+        $this->assertSame('start',$events[0]['type']);
+        $this->assertSame(['type'=>'delta','content'=>'សួស្តី '],$events[1]);
+        $this->assertSame('done',end($events)['type']);
+        $reply='សួស្តី <script>literal</script>';
+        $this->getJson(route('ai.conversations.show',$id))->assertOk()->assertJsonPath('conversation.revision',1)
+            ->assertJsonPath('conversation.messages.0.content','Private prompt')->assertJsonPath('conversation.messages.1.content',$reply);
+        $encrypted=DB::table('ai_conversations')->where('id',$id)->value('messages');
+        $this->assertStringNotContainsString('Private prompt',$encrypted);
+        $this->assertStringNotContainsString('literal',$encrypted);
+        Http::assertSent(fn (Request $r)=>$r->url()===self::CHAT && $r['stream']===true && $r['messages']===[['role'=>'user','content'=>'Private prompt']]);
+        $events=$this->events($this->postJson(route('ai.conversations.turn',$id),[...$this->turnInput(1),'prompt'=>'Next','messages'=>[['role'=>'system','content'=>'forged']]]));
+        $this->assertSame('done',end($events)['type']);
+        Http::assertSent(fn (Request $r)=>$r->url()===self::CHAT && $r['messages']===[
+            ['role'=>'user','content'=>'Private prompt'],['role'=>'assistant','content'=>$reply],['role'=>'user','content'=>'Next']]);
+        $this->postJson(route('ai.conversations.turn',$id),$this->turnInput(1))->assertStatus(409);
+        $this->assertTrue(Cache::lock('samith-ai-v2:inference',180)->get());
+    }
+
+    public function test_cancelled_and_incomplete_streams_do_not_save_partial_messages(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $id=$this->createChat()['id'];
+        $operation=(string) Str::uuid();
+        $this->postJson(route('ai.conversations.cancel',$id),['operation'=>$operation])->assertStatus(202);
+        $events=$this->events($this->postJson(route('ai.conversations.turn',$id),$this->turnInput(0,$operation)));
+        $this->assertSame(['type'=>'error','code'=>'cancelled'],end($events));
+        Http::assertNothingSent();
+        $this->fakeStream($this->frames('Incomplete',false));
+        $events=$this->events($this->postJson(route('ai.conversations.turn',$id),$this->turnInput()));
+        $this->assertSame(['type'=>'error','code'=>'unavailable'],end($events));
+        $this->getJson(route('ai.conversations.show',$id))->assertJsonPath('conversation.revision',0)->assertJsonCount(0,'conversation.messages');
+    }
+
+    public function test_remote_model_cannot_stream_or_persist(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $id=$this->createChat()['id'];
+        $this->fakeStream($this->frames('Must not answer'),['remote_host'=>'https://remote.invalid','capabilities'=>['completion']]);
+        $events=$this->events($this->postJson(route('ai.conversations.turn',$id),$this->turnInput()));
+        $this->assertSame(['type'=>'error','code'=>'model'],end($events));
+        $this->getJson(route('ai.conversations.show',$id))->assertJsonPath('conversation.revision',0)->assertJsonCount(0,'conversation.messages');
+    }
+
+    public function test_stream_conflict_during_inference_never_overwrites_newer_history(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $id=$this->createChat()['id'];
+        Http::fake([
+            self::TAGS=>Http::response(['models'=>[['name'=>'test:local','size'=>100]]]),
+            self::SHOW=>Http::response(['capabilities'=>['completion']]),
+            self::CHAT=>function () use ($id) {
+                DB::table('ai_conversations')->where('id',$id)->update(['revision'=>1]);
+                return Http::response($this->frames('Late response'),200,['Content-Type'=>'application/x-ndjson']);
+            },
+        ]);
+        $events=$this->events($this->postJson(route('ai.conversations.turn',$id),$this->turnInput()));
+        $this->assertSame(['type'=>'error','code'=>'conflict'],end($events));
+        $this->getJson(route('ai.conversations.show',$id))->assertJsonPath('conversation.revision',1)->assertJsonCount(0,'conversation.messages');
+    }
+}

@@ -10,13 +10,17 @@
     <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
 </head>
 <body class="ai-body" data-ai-workspace
-    data-models-url="{{ route('ai.models') }}" data-chat-url="{{ route('ai.chat') }}"
+    data-models-url="{{ route('ai.models') }}" data-history-url="{{ route('ai.conversations.index') }}"
     data-loading="{{ __('ai.loading_models') }}" data-ready="{{ __('ai.ready') }}"
     data-empty="{{ __('ai.no_models') }}" data-unavailable="{{ __('ai.unavailable') }}"
     data-invalid="{{ __('ai.invalid') }}" data-busy="{{ __('ai.busy') }}"
     data-working="{{ __('ai.working') }}" data-user="{{ __('ai.you') }}"
     data-assistant="{{ __('ai.reply') }}" data-error="{{ __('ai.error') }}"
-    data-expired="{{ __('ai.session_expired') }}" data-model-unavailable="{{ __('ai.model_unavailable') }}">
+    data-expired="{{ __('ai.session_expired') }}" data-model-unavailable="{{ __('ai.model_unavailable') }}"
+    data-conflict="{{ __('ai.conflict') }}" data-limit="{{ __('ai.limit') }}" data-cancelled="{{ __('ai.cancelled') }}"
+    data-cancelling="{{ __('ai.cancelling') }}" data-history-empty="{{ __('ai.history_empty') }}"
+    data-no-results="{{ __('ai.no_results') }}" data-copy="{{ __('ai.copy') }}"
+    data-copied="{{ __('ai.copied') }}" data-interrupted="{{ __('ai.interrupted') }}">
     <div class="ai-shell" data-shell>
         <aside id="ai-sidebar" class="ai-sidebar" aria-label="{{ __('ai.navigation') }}">
             <a href="{{ route('ai.workspace') }}" class="ai-brand">
@@ -37,6 +41,14 @@
                     <a href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>
                 @endif
             </nav>
+            <section class="ai-history" aria-labelledby="ai-history-heading">
+                <div class="ai-history-heading"><h2 id="ai-history-heading">{{ __('ai.history') }}</h2>
+                    <button type="button" class="ai-history-refresh" id="ai-history-refresh" aria-label="{{ __('ai.refresh_history') }}">{{ __('ai.refresh_history') }}</button></div>
+                <label class="ai-sr-only" for="ai-history-search">{{ __('ai.search_history') }}</label>
+                <input id="ai-history-search" type="search" maxlength="100" placeholder="{{ __('ai.search_history') }}" autocomplete="off">
+                <div id="ai-history-status" class="ai-history-status" role="status"></div>
+                <div id="ai-history-list" class="ai-history-list"></div>
+            </section>
             <div class="ai-sidebar-bottom">
                 <div class="ai-account"><x-nav-icon name="account"/><span>{{ auth()->user()->name }}</span></div>
                 <form method="post" action="{{ route('logout') }}">
@@ -65,6 +77,14 @@
                     <button id="ai-refresh" class="ai-secondary" type="button">{{ __('ai.retry') }}</button>
                     <span id="ai-model-status" class="ai-status" role="status">{{ __('ai.loading_models') }}</span>
                 </div>
+                <div class="ai-conversation-bar" id="ai-conversation-bar" hidden>
+                    <h2 id="ai-conversation-title"></h2>
+                    <div class="ai-conversation-actions">
+                        <button type="button" class="ai-secondary" id="ai-rename">{{ __('ai.rename') }}</button>
+                        <button type="button" class="ai-secondary" id="ai-export">{{ __('ai.export') }}</button>
+                        <button type="button" class="ai-secondary ai-danger" id="ai-delete">{{ __('ai.delete') }}</button>
+                    </div>
+                </div>
                 <div class="ai-content">
                     <section id="ai-welcome" class="ai-welcome">
                         <div class="ai-hero-mark"><x-nav-icon name="spark"/></div>
@@ -76,7 +96,7 @@
                             @endforeach
                         </div>
                     </section>
-                    <section id="ai-messages" class="ai-messages" hidden aria-label="{{ __('ai.assistant') }}" aria-live="polite"></section>
+                    <section id="ai-messages" class="ai-messages" hidden aria-label="{{ __('ai.assistant') }}" aria-live="off"></section>
                 </div>
                 <div class="ai-composer-wrap">
                     <div id="ai-chat-status" class="ai-chat-status" role="status"></div>
@@ -85,7 +105,10 @@
                         <textarea id="ai-prompt" name="prompt" rows="3" maxlength="4000" required placeholder="{{ __('ai.prompt_placeholder') }}"></textarea>
                         <div class="ai-composer-bottom">
                             <span class="ai-composer-mode">{{ __('ai.hosted') }}</span>
+                            <div class="ai-composer-actions">
+                            <button id="ai-stop" class="ai-secondary" type="button" hidden>{{ __('ai.stop') }}</button>
                             <button id="ai-send" class="ai-send" type="submit" disabled aria-label="{{ __('ai.send') }}">{{ __('ai.send') }} <span aria-hidden="true">↑</span></button>
+                            </div>
                         </div>
                     </form>
                     <p class="ai-privacy">{{ __('ai.privacy') }}</p>
@@ -94,5 +117,20 @@
             </section>
         </main>
     </div>
+    <dialog id="ai-rename-dialog" aria-labelledby="ai-rename-heading">
+        <form id="ai-rename-form">
+            <h2 id="ai-rename-heading">{{ __('ai.rename') }}</h2>
+            <label for="ai-rename-input">{{ __('ai.chat_title') }}</label>
+            <input id="ai-rename-input" type="text" maxlength="100" required autocomplete="off">
+            <div class="ai-dialog-actions"><button type="button" class="ai-secondary" data-close-dialog>{{ __('ai.close') }}</button><button type="submit" class="ai-send">{{ __('ai.save') }}</button></div>
+        </form>
+    </dialog>
+    <dialog id="ai-delete-dialog" aria-labelledby="ai-delete-heading">
+        <form id="ai-delete-form">
+            <h2 id="ai-delete-heading">{{ __('ai.delete') }}</h2>
+            <p>{{ __('ai.delete_confirm') }}</p>
+            <div class="ai-dialog-actions"><button type="button" class="ai-secondary" data-close-dialog>{{ __('ai.close') }}</button><button type="submit" class="ai-secondary ai-danger">{{ __('ai.delete') }}</button></div>
+        </form>
+    </dialog>
 </body>
 </html>

@@ -26,7 +26,7 @@ Do not relocate the working Laravel root just for directory aesthetics: the exis
 | Interface | Laravel / local Web assets | Bundled local renderer | Bundled local renderer |
 | Runtime | PHP/Laravel on own host | Native Electron app on Mac | Native Electron app on PC |
 | Ollama | Own private server/host | Own Mac local daemon/model | Own PC local daemon/model |
-| Local data | Existing server DB + future AI tables | Local user data | Local user data |
+| Local data | Existing server DB + private encrypted AI conversation table | Local user data | Local user data |
 | Account | Existing website login/roles | No website login required | No website login required |
 | Internet | Browser communicates with own site | None after runtime/model setup | None after runtime/model setup |
 | Dependency on other Samith AI app | None | None | None |

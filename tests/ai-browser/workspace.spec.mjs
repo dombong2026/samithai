@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
 
-test('new workspace supports responsive themes, locale and plain-text chat', async ({page}) => {
+test('private workspace history, streamed turn, stop, theme, Khmer and responsive UI', async ({page}) => {
   await page.goto('/register');
   await page.locator('#name').fill('AI Browser Test');
   await page.locator('#email').fill('ai-browser-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@example.test');
@@ -8,18 +9,12 @@ test('new workspace supports responsive themes, locale and plain-text chat', asy
   await page.locator('#password_confirmation').fill('SecurePass12345');
   await page.getByRole('button',{name:'Create account'}).click();
   await expect(page).toHaveURL(/\/account$/);
-  // Intercept HTTP at browser boundary for deterministic UX checks. Laravel feature
-  // tests exercise provider validation; this is not a physical-model inference test.
-  await page.route('**/account/ai/models', route => route.fulfill({json:{models:['test:local']}}));
-  let request;
-  await page.route('**/account/ai/chat', route => {
-    request = route.request().postDataJSON();
-    return route.fulfill({json:{message:{role:'assistant',content:'<img src=x onerror=alert(1)> safe literal'}}});
-  });
+  // Synthetic Ollama on loopback exercises actual Laravel streaming, auth, database
+  // and Chromium transport. No real model inference or production data.
   await page.goto('/account/ai');
   await expect(page.getByRole('heading',{name:'What would you like to work on?'})).toBeVisible();
   await expect(page.locator('#ai-model')).toHaveValue('test:local');
-  const before = await page.locator('html').getAttribute('data-theme');
+  const before=await page.locator('html').getAttribute('data-theme');
   await page.locator('#ai-theme').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme',before==='dark'?'light':'dark');
   await page.getByRole('button',{name:'Write & create'}).click();
@@ -28,7 +23,30 @@ test('new workspace supports responsive themes, locale and plain-text chat', asy
   await page.locator('#ai-send').click();
   await expect(page.locator('[data-role="assistant"] p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
   await expect(page.locator('[data-role="assistant"] img')).toHaveCount(0);
-  expect(request.messages).toEqual([{role:'user',content:'Test workspace'}]);
+  await expect(page.locator('#ai-stop')).toBeHidden();
+  await expect(page.locator('#ai-conversation-title')).toHaveText('Test workspace');
+  await page.reload();
+  await expect(page.locator('[data-role="assistant"] p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
+  await expect(page.locator('#ai-model')).toHaveValue('test:local');
+  await page.locator('#ai-rename').click();
+  await page.locator('#ai-rename-input').fill('My private chat');
+  await page.locator('#ai-rename-dialog button[type="submit"]').click();
+  await expect(page.locator('#ai-conversation-title')).toHaveText('My private chat');
+  const downloadPromise=page.waitForEvent('download');
+  await page.locator('#ai-export').click();
+  const download=await downloadPromise;
+  expect(download.suggestedFilename()).toBe('samith-ai-conversation.txt');
+  expect(await readFile(await download.path(),'utf8')).toContain('safe literal');
+  await page.locator('#ai-prompt').fill('Cancel fixture turn');
+  await page.locator('#ai-send').click();
+  await expect(page.locator('[data-role="assistant"][data-pending="true"] p')).toContainText('Unfinished fixture');
+  await page.locator('#ai-stop').click();
+  await expect(page.locator('#ai-stop')).toBeHidden({timeout:18000});
+  await expect(page.locator('#ai-chat-status')).toContainText('Generation stopped');
+  await expect(page.locator('#ai-prompt')).toHaveValue('Cancel fixture turn');
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
   for (const width of [320,390,768,1024,1440]) {
     await page.setViewportSize({width,height:900});
     await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
@@ -36,14 +54,21 @@ test('new workspace supports responsive themes, locale and plain-text chat', asy
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator('#ai-menu')).toHaveAttribute('aria-expanded','false');
   await page.locator('#ai-menu').click();
-  await expect(page.locator('#ai-new-chat')).toBeVisible();
   await page.locator('#ai-new-chat').click();
+  await expect(page.locator('#ai-welcome')).toBeVisible();
+  await page.locator('#ai-menu').click();
+  await page.locator('#ai-history-search').fill('missing');
+  await expect(page.locator('#ai-history-list button')).toHaveCount(0);
+  await page.locator('#ai-history-search').fill('private');
+  await page.locator('#ai-history-list').getByRole('button',{name:'My private chat'}).click();
+  await expect(page.locator('#ai-conversation-title')).toHaveText('My private chat');
+  await page.locator('#ai-delete').click();
+  await page.locator('#ai-delete-dialog button[type="submit"]').click();
   await expect(page.locator('#ai-welcome')).toBeVisible();
   await page.locator('a[lang="km"]').click();
   await expect(page.locator('html')).toHaveAttribute('lang','km');
   await expect(page.getByRole('heading',{name:'តើអ្នកចង់ធ្វើអ្វីថ្ងៃនេះ?'})).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
-  await page.unroute('**/account/ai/models');
   await page.route('**/account/ai/models',route=>route.fulfill({status:503,json:{message:'Unavailable'}}));
   await page.locator('#ai-refresh').click();
   await expect(page.locator('#ai-model-status')).toHaveAttribute('data-error','true');

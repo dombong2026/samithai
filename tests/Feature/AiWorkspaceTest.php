@@ -14,6 +14,7 @@ class AiWorkspaceTest extends TestCase
 
     private const TAGS = 'http://127.0.0.1:11434/api/tags';
     private const CHAT = 'http://127.0.0.1:11434/api/chat';
+    private const SHOW = 'http://127.0.0.1:11434/api/show';
 
     protected function setUp(): void
     {
@@ -29,7 +30,7 @@ class AiWorkspaceTest extends TestCase
 
     private function installed(): array
     {
-        return ['models' => [['name' => 'test:local'], ['name' => 'unapproved:latest']]];
+        return ['models' => [['name' => 'test:local','size'=>100], ['name' => 'unapproved:latest','size'=>100]]];
     }
 
     private function input(array $messages = [['role' => 'user', 'content' => 'Hello']]): array
@@ -64,8 +65,8 @@ class AiWorkspaceTest extends TestCase
     public function test_models_only_include_approved_installed_local_models(): void
     {
         $this->login();
-        config(['ai_workspace.models' => ['test:local', 'not-installed', 'test:cloud']]);
-        Http::fake([self::TAGS => Http::response(['models' => [...$this->installed()['models'], ['name' => 'test:cloud']]])]);
+        config(['ai_workspace.models' => ['test:local', 'not-installed', 'test:cloud', 'remote:latest', 'missing:latest']]);
+        Http::fake([self::TAGS => Http::response(['models' => [...$this->installed()['models'], ['name' => 'test:cloud','size'=>100], ['name'=>'remote:latest','size'=>100,'remote_host'=>'https://remote.invalid'], ['name'=>'missing:latest']]])]);
         $this->getJson(route('ai.models'))->assertOk()->assertExactJson(['models' => ['test:local']])
             ->assertHeader('Cache-Control', 'no-store, private');
         Http::assertSentCount(1);
@@ -85,6 +86,7 @@ class AiWorkspaceTest extends TestCase
         $messages = [['role'=>'user','content'=>'First'],['role'=>'assistant','content'=>'Earlier reply'],['role'=>'user','content'=>'Next']];
         Http::fake([
             self::TAGS => Http::response($this->installed()),
+            self::SHOW => Http::response(['capabilities'=>['completion']]),
             self::CHAT => Http::response(['message' => ['role'=>'assistant','content'=>'<script>literal text</script>']]),
         ]);
         $this->postJson(route('ai.chat'), $this->input($messages))->assertOk()
@@ -92,7 +94,7 @@ class AiWorkspaceTest extends TestCase
             ->assertHeader('Cache-Control','no-store, private');
         Http::assertSent(fn ($request) => $request->url() === self::CHAT && $request['model'] === 'test:local'
             && $request['messages'] === $messages && $request['stream'] === false && $request['options']['num_predict'] === 512);
-        Http::assertSentCount(2);
+        Http::assertSentCount(3);
     }
 
     public function test_rejects_unapproved_model_and_invalid_roles_and_excessive_input(): void

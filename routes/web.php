@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AiWorkspaceController;
+use App\Http\Controllers\AiConversationController;
+use App\Http\Controllers\AiTurnController;
 use App\Http\Controllers\WorkspaceShortcutsController;
 use App\Http\Controllers\PromptQualityController;
 use App\Http\Controllers\WorkspaceTasksController;
@@ -90,8 +92,15 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/account', [AccountController::class, 'index'])->name('account');
     Route::prefix('account/ai')->name('ai.')->group(function (): void {
         Route::get('/', [AiWorkspaceController::class, 'index'])->name('workspace');
-        Route::get('/models', [AiWorkspaceController::class, 'models'])->middleware('throttle:20,1')->name('models');
-        Route::post('/chat', [AiWorkspaceController::class, 'chat'])->middleware('throttle:5,1')->name('chat');
+        Route::get('/models', [AiWorkspaceController::class, 'models'])->middleware('throttle:20,1,ai-models')->name('models');
+        Route::post('/chat', [AiWorkspaceController::class, 'chat'])->middleware('throttle:5,1,ai-inference')->name('chat');
+        Route::get('/conversations', [AiConversationController::class, 'index'])->middleware('throttle:60,1,ai-history-read')->name('conversations.index');
+        Route::post('/conversations', [AiConversationController::class, 'create'])->middleware('throttle:20,1,ai-history-write')->name('conversations.create');
+        Route::get('/conversations/{conversation}', [AiConversationController::class, 'show'])->whereUuid('conversation')->middleware('throttle:60,1,ai-history-read')->name('conversations.show');
+        Route::patch('/conversations/{conversation}', [AiConversationController::class, 'rename'])->whereUuid('conversation')->middleware('throttle:20,1,ai-history-write')->name('conversations.rename');
+        Route::delete('/conversations/{conversation}', [AiConversationController::class, 'destroy'])->whereUuid('conversation')->middleware('throttle:20,1,ai-history-write')->name('conversations.destroy');
+        Route::post('/conversations/{conversation}/turn', [AiTurnController::class, 'stream'])->whereUuid('conversation')->middleware('throttle:5,1,ai-inference')->name('conversations.turn');
+        Route::post('/conversations/{conversation}/cancel', [AiTurnController::class, 'cancel'])->whereUuid('conversation')->middleware('throttle:20,1,ai-cancel')->name('conversations.cancel');
     });
     Route::get('/workspace/tasks', [WorkspaceTasksController::class, 'index'])->name('workspace.tasks');
     Route::post('/workspace/tasks', [WorkspaceTasksController::class, 'store'])->middleware('throttle:20,1')->name('workspace.tasks.store');
