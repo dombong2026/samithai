@@ -171,6 +171,7 @@ test('bounded document import, citation grounding and honest file boundaries', a
   await expect(page.locator('#ai-conversation-title')).toHaveText('AI Documents');
   await page.reload();
   await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check');
+  await page.locator('[data-ai-tool="document"]').click();
   await page.locator('#ai-task-primary').selectOption('compare');
   const inputs=[{name:'private-report.csv',mimeType:'text/csv',buffer:Buffer.from('status,open')},{name:'private-report.json',mimeType:'application/json',buffer:Buffer.from('{"status":"closed"}')}];
   await file.setInputFiles([...inputs,{name:'third.txt',mimeType:'text/plain',buffer:Buffer.from('text')},{name:'fourth.txt',mimeType:'text/plain',buffer:Buffer.from('text')}]);
