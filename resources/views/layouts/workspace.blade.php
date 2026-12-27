@@ -11,8 +11,9 @@
 </head>
 <body>
 @php
+  $legacyMarketplace = \App\Support\LegacyMarketplace::enabled();
   $adminWorkspace = auth()->user()->isAdmin();
-  $creatorWorkspace = auth()->user()->isCreator();
+  $creatorWorkspace = $legacyMarketplace && auth()->user()->isCreator();
   $marketplaceGroup = request()->routeIs('dashboard.prompts', 'dashboard.prompt-quality', 'dashboard.categories', 'dashboard.users');
   $contentGroup = request()->routeIs('dashboard.media', 'dashboard.translations*') || request()->is('dashboard/posts','dashboard/pages','dashboard/policies','dashboard/knowledge');
   $commerceGroup = request()->routeIs('dashboard.finance', 'dashboard.legal', 'dashboard.support');
@@ -33,12 +34,13 @@
 <details class="workspace-nav-shell" open data-workspace-mobile-nav>
 <summary class="workspace-nav-trigger"><x-nav-icon name="menu"/> <span>Navigation menu</span><x-nav-icon name="chevron"/></summary>
 <nav class="workspace-nav" aria-label="{{ $adminWorkspace ? 'Administration navigation' : 'Account navigation' }}">
-@if(config('samith.webui_enabled'))
+@if(config('samith.webui_enabled') || !$legacyMarketplace)
 <a class="side-link webui-ai-nav" href="{{ config('ai_workspace.enabled') ? route('ai.workspace') : route('home').'#ai-tools' }}"><x-nav-icon name="spark"/><span>{{ __('webui.ai_tools') }}</span></a>
 @endif
 @if($adminWorkspace)
 <div class="workspace-nav-label">WORKSPACE</div>
 <a href="{{ route('dashboard') }}" class="side-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif><x-nav-icon name="dashboard"/><span>Overview</span></a>
+@if($legacyMarketplace)
 <details class="workspace-nav-group" data-nav-group="marketplace" @if($marketplaceGroup) open @endif>
 <summary><x-nav-icon name="store"/><span>Marketplace</span><x-nav-icon name="chevron"/></summary>
 <div class="workspace-nav-items">
@@ -47,6 +49,9 @@
 <a href="{{ route('dashboard.categories') }}" class="side-link {{ request()->routeIs('dashboard.categories') ? 'active' : '' }}" @if(request()->routeIs('dashboard.categories')) aria-current="page" @endif><x-nav-icon name="categories"/><span>Categories</span></a>
 <a href="{{ route('dashboard.users') }}" class="side-link {{ request()->routeIs('dashboard.users') ? 'active' : '' }}" @if(request()->routeIs('dashboard.users')) aria-current="page" @endif><x-nav-icon name="users"/><span>Users & Roles</span></a>
 </div></details>
+@else
+<a href="{{ route('dashboard.users') }}" class="side-link {{ request()->routeIs('dashboard.users') ? 'active' : '' }}"><x-nav-icon name="users"/><span>Users & Roles</span></a>
+@endif
 <details class="workspace-nav-group" data-nav-group="content" @if($contentGroup) open @endif>
 <summary><x-nav-icon name="posts"/><span>Content & Media</span><x-nav-icon name="chevron"/></summary>
 <div class="workspace-nav-items">
@@ -57,9 +62,9 @@
 <a href="{{ route('dashboard.media') }}" class="side-link {{ request()->routeIs('dashboard.media') ? 'active' : '' }}" @if(request()->routeIs('dashboard.media')) aria-current="page" @endif><x-nav-icon name="media"/><span>Media Library</span></a>
 </div></details>
 <details class="workspace-nav-group" data-nav-group="commerce" @if($commerceGroup) open @endif>
-<summary><x-nav-icon name="finance"/><span>Commerce & Support</span><x-nav-icon name="chevron"/></summary>
+<summary><x-nav-icon name="finance"/><span>{{ $legacyMarketplace ? 'Commerce & Support' : 'Legal & Support' }}</span><x-nav-icon name="chevron"/></summary>
 <div class="workspace-nav-items">
-<a href="{{ route('dashboard.finance') }}" class="side-link {{ request()->routeIs('dashboard.finance') ? 'active' : '' }}" @if(request()->routeIs('dashboard.finance')) aria-current="page" @endif><x-nav-icon name="finance"/><span>Finance Manager</span></a>
+<a href="{{ route('dashboard.finance') }}" class="side-link {{ request()->routeIs('dashboard.finance') ? 'active' : '' }}" @if(request()->routeIs('dashboard.finance')) aria-current="page" @endif><x-nav-icon name="finance"/><span>{{ $legacyMarketplace ? 'Finance Manager' : 'Historical records' }}</span></a>
 <a href="{{ route('dashboard.legal') }}" class="side-link {{ request()->routeIs('dashboard.legal') ? 'active' : '' }}" @if(request()->routeIs('dashboard.legal')) aria-current="page" @endif><x-nav-icon name="legal"/><span>License & Legal Review</span></a>
 <a href="{{ route('dashboard.support') }}" class="side-link {{ request()->routeIs('dashboard.support') ? 'active' : '' }}" @if(request()->routeIs('dashboard.support')) aria-current="page" @endif><x-nav-icon name="support"/><span>Support Center</span></a>
 </div></details>
@@ -67,7 +72,7 @@
 <summary><x-nav-icon name="appearance"/><span>Appearance & Localization</span><x-nav-icon name="chevron"/></summary>
 <div class="workspace-nav-items">
 <a href="{{ route('dashboard.appearance') }}" class="side-link {{ request()->routeIs('dashboard.appearance') ? 'active' : '' }}" @if(request()->routeIs('dashboard.appearance')) aria-current="page" @endif><x-nav-icon name="appearance"/><span>Appearance</span></a>
-<a href="{{ route('dashboard.footer') }}" class="side-link {{ request()->routeIs('dashboard.footer') ? 'active' : '' }}" @if(request()->routeIs('dashboard.footer')) aria-current="page" @endif><x-nav-icon name="footer"/><span>Global Footer</span></a>
+@if($legacyMarketplace)<a href="{{ route('dashboard.footer') }}" class="side-link {{ request()->routeIs('dashboard.footer') ? 'active' : '' }}" @if(request()->routeIs('dashboard.footer')) aria-current="page" @endif><x-nav-icon name="footer"/><span>Global Footer</span></a>@endif
 <a href="{{ route('dashboard.languages') }}" class="side-link {{ request()->routeIs('dashboard.languages') ? 'active' : '' }}" @if(request()->routeIs('dashboard.languages')) aria-current="page" @endif><x-nav-icon name="language"/><span>Language Manager</span></a>
 </div></details>
 <details class="workspace-nav-group" data-nav-group="system" @if($systemGroup) open @endif>
@@ -96,6 +101,7 @@
 </div></details>
 @endif
 
+@if($legacyMarketplace)
 <details class="workspace-nav-group" data-nav-group="collection" @if($collectionGroup) open @endif>
 <summary><x-nav-icon name="library"/><span>Library & Saved</span><x-nav-icon name="chevron"/></summary>
 <div class="workspace-nav-items">
@@ -110,6 +116,7 @@
 <a href="{{ route('cart.index') }}" class="side-link {{ request()->routeIs('cart.*') ? 'active' : '' }}" @if(request()->routeIs('cart.*')) aria-current="page" @endif><x-nav-icon name="cart"/><span>My cart</span></a>
 </div></details>
 
+@endif
 <details class="workspace-nav-group" data-nav-group="account-care" @if($accountCareGroup) open @endif>
 <summary><x-nav-icon name="support"/><span>Help & Settings</span><x-nav-icon name="chevron"/></summary>
 <div class="workspace-nav-items">
@@ -119,7 +126,7 @@
 </div></details>
 
 <div class="workspace-nav-divider"></div>
-<a href="{{ route('prompts.index') }}" class="side-link workspace-marketplace-link"><x-nav-icon name="store"/><span>Explore marketplace</span><x-nav-icon name="arrow-up-right"/></a>
+@if($legacyMarketplace)<a href="{{ route('prompts.index') }}" class="side-link workspace-marketplace-link"><x-nav-icon name="store"/><span>Explore marketplace</span><x-nav-icon name="arrow-up-right"/></a>@endif
 @endif
 </nav></details>
 </aside>
@@ -157,14 +164,14 @@
 <div class="workspace-profile-label"><strong>{{ auth()->user()->name }}</strong><span>{{ $adminWorkspace ? 'Administrator' : ($creatorWorkspace ? 'Creator' : 'Member') }}</span></div>
 @if($adminWorkspace)<a href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> Admin dashboard</a>@endif
 <a href="{{ route('account') }}"><x-nav-icon name="account"/> My account</a>
-<a href="{{ route('account.library') }}"><x-nav-icon name="library"/> My library</a>
-<a href="{{ route('account.saved') }}"><x-nav-icon name="saved"/> Saved prompts</a>
+@if($legacyMarketplace)<a href="{{ route('account.library') }}"><x-nav-icon name="library"/> My library</a>
+<a href="{{ route('account.saved') }}"><x-nav-icon name="saved"/> Saved prompts</a>@endif
 <a href="{{ route('workspace.tasks') }}"><x-nav-icon name="list-todo"/> My tasks</a>
 @if($creatorWorkspace)
 <a href="{{ route('account.prompts') }}"><x-nav-icon name="posts"/> My prompts</a>
 <a href="{{ route('account.creator.insights') }}"><x-nav-icon name="insights"/> Creator insights</a>
 @endif
-<a href="{{ route('account.orders') }}"><x-nav-icon name="finance"/> My orders</a>
+@if($legacyMarketplace)<a href="{{ route('account.orders') }}"><x-nav-icon name="finance"/> My orders</a>@endif
 <a href="{{ route('account.support') }}"><x-nav-icon name="support"/> Support tickets</a>
 <a href="{{ route('account.settings') }}"><x-nav-icon name="system"/> Account settings</a>
 <div class="workspace-profile-separator" role="separator"></div>

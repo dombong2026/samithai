@@ -1,7 +1,7 @@
 # Original design system and UI/UX specification
 
 ## Design target
-Create an independent premium Samith AI workspace recognizable by restrained forest-green accents, warm neutral light mode, deep charcoal-green dark mode, simple spacious composition, compact familiar controls and readable typography. No copying an existing proprietary AI product, no rebranding Open WebUI. Current marketplace visuals are not a baseline. Use existing Samith AI name/logo identity where appropriate; review refreshed visual assets with owner. This design system is the authoritative target even in future chats.
+Create an independent premium Samith AI workspace recognizable by restrained forest-green accents, warm neutral light mode, deep charcoal-green dark mode, simple spacious composition, compact familiar controls and readable typography. No copying an existing proprietary AI product, no rebranding Open WebUI. Retired storefront visuals are not a baseline. Use existing Samith AI name/logo identity where appropriate; review refreshed visual assets with owner. This design system is the authoritative target even in future chats.
 
 ## Tokens
 | Token | Light | Dark |
@@ -19,13 +19,13 @@ Create an independent premium Samith AI workspace recognizable by restrained for
 Use semantic success/error/warning, not color alone. Use 4/8/12/16/24/32 spacing, 10–16 radius, restrained shadows. Text 14–16 body, 16–20 section, 28–36 main, adjust Khmer line-height/weight and wrapping. Prefer locally bundled, licensed Inter and Noto Sans Khmer after audit; use system fallbacks initially. No mandatory CDN. Use original or licensed consistent line icons, meaningful accessible names. Subtle 120–200 ms transitions; respects reduced motion.
 
 ## Workspace
-- Collapsible sidebar: brand, New chat, actual conversation list and search when implemented, AI Assistant, functional modules (Writer, Developer, Documents, Creative, Voice, Translator, Agents, Knowledge Base, Model Manager), settings; for web only, account and marketplace/admin links conditional on role. Desktop includes local model manager and local-only settings, never web navigation or authentication as a required action. Avoid empty decoration or unimplemented buttons.
+- Collapsible sidebar: brand, New chat, actual conversation list and search when implemented, AI Assistant, functional modules (Writer, Developer, Documents, Creative, Voice, Translator, Agents, Knowledge Base, Model Manager), settings; for web only, account and administration links conditional on role. Desktop includes local model manager and local-only settings, never web navigation or authentication as a required action. Avoid empty decoration or unimplemented buttons.
 - Top bar: sidebar toggle, precise AI mode (local on desktop, hosted on web), actual selected model and availability, theme/language and account; on smaller widths keep compact icon affordances and accessible labels, not a dropped-down header.
 - Main empty state: calm greeting, four starter actions (write/create, build/code, analyze files only when implemented, translate Khmer), clear mode/privacy disclosure. Chat occupies a centered readable column; messages distinguish author, retain whitespace, copy/retry/stop when supported, accessible status and errors.
 - Composer: multiline, explicit send, model readiness, attachment/voice/tools only when real; return handling and mobile keyboard safe area. No fabricated conversations, metrics, status or model names.
 - Model manager: installed versus available, verification/licensing, size/free disk, recommendation rationale, progress and cancel, errors. Web models read-only by user; only operator can install server models.
 - Desktop: native window conventions, shared tokens, local engine status, bundled original renderer, no remote page, account or website dependency and no arbitrary shell commands.
-- Public entry, marketplace, account/creator/admin tools, authentication, installer, support, legal and settings get new coherent versions in parity phases. Preserve all actions/permissions/content; use route-by-route migration rather than deleting old surfaces.
+- Public entry, account/admin tools, authentication, installer, support, legal and settings get coherent versions. Preserve active actions/permissions/content; the former storefront is retired, with historical licensed records available privately.
 
 ## Layout and accessibility acceptance
 - Desktop ≥ 1024: persistent sidebar, 720–800px chat measure. Tablet 768–1023: compact/collapsible navigation. Mobile 320–767: drawer or collapsible sidebar, fixed-safe composer and usable keyboard; no horizontal scrolling. Test 320, 390, 768, 1024 and 1440 widths, long copy and Khmer.

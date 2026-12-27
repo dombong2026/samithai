@@ -17,6 +17,18 @@ final class WorkspaceLaunchpad
         abort_unless(in_array($context, ['admin', 'account'], true), 404);
         if ($context === 'admin') {
             abort_unless($user->isAdmin(), 403);
+            if (!LegacyMarketplace::enabled()) {
+                return [
+                    'tasks' => ['label'=>'My tasks','description'=>'Manage personal priorities','icon'=>'list-todo','url'=>route('workspace.tasks')],
+                    'support' => ['label'=>'Support inbox','description'=>'Reply to tickets','icon'=>'support','url'=>route('dashboard.support')],
+                    'content' => ['label'=>'Content Manager','description'=>'Posts, pages and drafts','icon'=>'posts','url'=>route('dashboard.content','posts')],
+                    'users' => ['label'=>'Users & roles','description'=>'Manage account access','icon'=>'users','url'=>route('dashboard.users')],
+                    'media' => ['label'=>'Media Library','description'=>'Manage uploads','icon'=>'media','url'=>route('dashboard.media')],
+                    'appearance' => ['label'=>'Appearance','description'=>'Frontend page controls','icon'=>'appearance','url'=>route('dashboard.appearance')],
+                    'security' => ['label'=>'Security Center','description'=>'Review safeguards','icon'=>'security','url'=>route('dashboard.security')],
+                    'languages' => ['label'=>'Language Manager','description'=>'Localization settings','icon'=>'language','url'=>route('dashboard.languages')],
+                ];
+            }
             return [
                 'moderation' => ['label' => 'Moderation queue', 'description' => 'Review submitted prompts', 'icon' => 'review', 'url' => route('dashboard.prompts', ['status' => 'pending'])],
                 'prompt_qa' => ['label' => 'Prompt Quality Center', 'description' => 'Test starter prompt drafts', 'icon' => 'check', 'url' => route('dashboard.prompt-quality')],
@@ -31,6 +43,16 @@ final class WorkspaceLaunchpad
                 'security' => ['label' => 'Security Center', 'description' => 'Review safeguards', 'icon' => 'security', 'url' => route('dashboard.security')],
                 'languages' => ['label' => 'Language Manager', 'description' => 'Localization settings', 'icon' => 'language', 'url' => route('dashboard.languages')],
             ];
+        }
+
+        if (!LegacyMarketplace::enabled()) {
+            $items = [
+                'ai' => ['label'=>__('webui.ai_tools'),'description'=>__('webui.intro'),'icon'=>'spark','url'=>config('ai_workspace.enabled') ? route('ai.workspace') : route('home').'#ai-tools'],
+                'tasks' => ['label'=>'My tasks','description'=>'Manage personal priorities','icon'=>'list-todo','url'=>route('workspace.tasks')],
+                'tickets' => ['label'=>'Support tickets','description'=>'Your conversations','icon'=>'support','url'=>route('account.support')],
+                'settings' => ['label'=>'Account settings','description'=>'Profile and security','icon'=>'account','url'=>route('account.settings')],
+            ];
+            return $items;
         }
 
         $items = [
@@ -62,6 +84,9 @@ final class WorkspaceLaunchpad
         $defaults = $context === 'admin'
             ? ['moderation', 'support', 'content', 'users']
             : ($user->isCreator() ? ['prompts', 'insights', 'library', 'tickets'] : ['library', 'saved', 'tickets', 'settings']);
+        if (!LegacyMarketplace::enabled()) {
+            $defaults = $context === 'admin' ? ['tasks','support','content','users'] : ['ai','tasks','tickets','settings'];
+        }
         $saved = WorkspacePreference::query()
             ->where('user_id', $user->getKey())->where('context', $context)->first();
         $requested = $saved ? (array) $saved->shortcuts : $defaults;

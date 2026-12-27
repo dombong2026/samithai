@@ -17,6 +17,8 @@ test('webui rollout: standalone AI workspace, no storefront, responsive, disable
   await expect(page.locator('#ai-send')).toBeDisabled();
   await expect(page.getByRole('navigation', { name: 'Marketplace navigation' })).toHaveCount(0);
   await expect(page.locator('a[href$="/prompts"],a[href$="/cart"],.prompt-grid,.category-grid')).toHaveCount(0);
+  expect((await page.request.get('/en/prompts')).status()).toBe(404);
+  expect((await page.request.get('/km/prompts')).status()).toBe(404);
   await expect(page.locator('.ai-languages a[lang="km"]')).toHaveCSS('font-family', /Noto Sans Khmer Variable/);
   await expect.poll(() => page.evaluate(async () => (await document.fonts.load('400 16px "Noto Sans Khmer Variable"', 'ខ្មែរ')).some(face => face.status === 'loaded'))).toBe(true);
   await page.locator('[data-entry-card="writer"]').click();

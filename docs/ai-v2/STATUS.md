@@ -1,3 +1,15 @@
+> **Current direction — 2026-12-28:** The owner has retired the former marketplace from main. [LEGACY_RETIREMENT.md](LEGACY_RETIREMENT.md) supersedes historical marketplace-preservation/parity instructions below. Existing historical records remain intact. Version v0.0.1; no production deployment or service activation in this change.
+
+## Current increment: AI-first retirement
+- Starting main: e7bc0a59507cfcfe28f470b75d8fb6ad3aa26352. PR #7 structured tools and PR #9 presentation already merged; PR #10 website-only policy retained.
+- Implemented in retirement PR: default AI-first public, account and administration entry; remove storefront/cart/creator publishing and their direct routes; filter navigation, shortcuts, page inventory and legacy copy. Existing licenses/order history remain read-only, accessible via account settings or authorized historical records.
+- Existing signed-in assistant, Writer, Developer and Translator remain feature-gated. No new inference, payment, email, schema, dependency, desktop packaging or production changes. Existing compat tests retained; new active-mode tests protect retirement behavior. Check exact PR CI before merge; no claim of passing until observed.
+- Next: finish exact PR gates; verify hosted rollout on separate restored-data staging before any new production authorization; implement bounded document analysis and local desktop engine installation, native signing and physical offline acceptance. Maintain independent web/macOS/Windows and v0.0.1.
+
+---
+
+## Historical implementation ledger (prior decisions may be superseded)
+
 # Continuation ledger
 
 Updated: 2026-12-27. Source inspected: main 299bb793d56c995304f6e733e2ed988ba9bfff6b. Owner approved complete independent UI redesign and functional Ollama-first web/macOS/Windows vision. Subsequent explicit owner decision: all three in **this same repository**, **independent at runtime**, no desktop reliance on web application or each other.

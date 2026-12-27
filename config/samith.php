@@ -1,6 +1,8 @@
 <?php
 
 return [
+    // Compatibility fixtures only. Never reactivate the retired store in production.
+    'legacy_marketplace_test_mode' => (bool) env('SAMITH_LEGACY_MARKETPLACE_TEST_MODE', false),
     // Website presentation can be staged independently of inference.
     'webui_enabled' => (bool) env('SAMITH_WEBUI_ENABLED', false),
     // Explicitly false until real outbound mail delivery and DNS identity are tested.

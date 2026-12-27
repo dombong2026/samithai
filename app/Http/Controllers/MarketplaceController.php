@@ -11,6 +11,10 @@ class MarketplaceController extends Controller
 {
     public function home(): View
     {
+        if (!\App\Support\LegacyMarketplace::enabled()) {
+            return view('ai.home');
+        }
+
         return view('marketplace.home', [
             'categories' => Category::where('is_active', true)->orderBy('name')->get(),
             'prompts' => Prompt::published()->with(['category', 'user', 'featuredMedia'])

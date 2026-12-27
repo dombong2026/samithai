@@ -24,7 +24,7 @@
     data-copied="{{ __('ai.copied') }}" data-interrupted="{{ __('ai.interrupted') }}">
     <div class="ai-shell" data-shell>
         <aside id="ai-sidebar" class="ai-sidebar" aria-label="{{ __('ai.navigation') }}">
-            <a href="{{ route(config('samith.webui_enabled') ? 'home' : 'ai.workspace') }}" class="ai-brand">
+            <a href="{{ route((config('samith.webui_enabled') || !\App\Support\LegacyMarketplace::enabled()) ? 'home' : 'ai.workspace') }}" class="ai-brand">
                 <span class="ai-mark"><x-nav-icon name="spark"/></span>
                 <span>Samith AI</span>
             </a>
@@ -32,11 +32,11 @@
                 <x-nav-icon name="plus"/> {{ __('ai.new_chat') }}
             </button>
             <nav class="ai-nav" aria-label="{{ __('ai.navigation') }}">
-                <a href="{{ route(config('samith.webui_enabled') ? 'home' : 'ai.workspace') }}" aria-current="page"><x-nav-icon name="spark"/> {{ __('ai.assistant') }}</a>
-                @if(!config('samith.webui_enabled') && \App\Support\FrontendPageAvailability::enabled('catalog'))
+                <a href="{{ route((config('samith.webui_enabled') || !\App\Support\LegacyMarketplace::enabled()) ? 'home' : 'ai.workspace') }}" aria-current="page"><x-nav-icon name="spark"/> {{ __('ai.assistant') }}</a>
+                @if(\App\Support\LegacyMarketplace::enabled() && !config('samith.webui_enabled') && \App\Support\FrontendPageAvailability::enabled('catalog'))
                     <a href="{{ route('prompts.index') }}"><x-nav-icon name="store"/> {{ __('ai.marketplace') }}</a>
                 @endif
-                @if(config('samith.webui_enabled'))
+                @if(config('samith.webui_enabled') || !\App\Support\LegacyMarketplace::enabled())
                     @foreach(['writer'=>'edit','developer'=>'pages','translator'=>'language'] as $tool => $icon)
                         <button type="button" class="ai-tool-link" data-ai-tool="{{ $tool }}"><x-nav-icon :name="$icon"/> {{ __('ai.tasks.'.$tool.'.label') }}</button>
                     @endforeach
@@ -78,7 +78,7 @@
                     <button type="button" class="ai-icon-button" id="ai-theme" aria-label="{{ __('ai.toggle_theme') }}" aria-pressed="false"><span class="ai-moon"><x-nav-icon name="moon"/></span><span class="ai-sun"><x-nav-icon name="sun"/></span></button>
                 </div>
             </header>
-            <section class="ai-chat" aria-label="{{ __('ai.assistant') }}">
+            <section id="ai-tools" class="ai-chat" aria-label="{{ __('ai.assistant') }}">
                 <div class="ai-model-bar">
                     <label for="ai-model">{{ __('ai.model') }}</label>
                     <select id="ai-model" disabled><option value="">{{ __('ai.choose_model') }}</option></select>

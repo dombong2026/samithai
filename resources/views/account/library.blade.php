@@ -3,7 +3,7 @@
 @section('breadcrumb','Account / Library')
 @section('heading','My prompt library')
 @section('subtitle','Prompts you are licensed to access.')
-@section('toolbar')<a class="btn primary" href="{{ route('prompts.index') }}">Browse marketplace</a>@endsection
+@section('toolbar')@if(\App\Support\LegacyMarketplace::enabled())<a class="btn primary" href="{{ route('prompts.index') }}">Browse marketplace</a>@else<a class="btn" href="{{ route('account.settings') }}">Account settings</a>@endif @endsection
 @section('content')
 <form class="filter-bar" method="get" action="{{ route('account.library') }}">
 <label class="sr-only" for="library-q">Search</label><input id="library-q" name="q" value="{{ request('q') }}" placeholder="Search your library">

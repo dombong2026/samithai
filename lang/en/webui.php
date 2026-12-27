@@ -6,7 +6,7 @@ return [
     'intro' => 'Samith AI brings conversation, writing, development and translation together in one workspace.',
     'ai_tools' => 'AI tools',
     'engine_pending' => 'AI generation is not enabled yet',
-    'pending_detail' => 'The private Ollama engine will be configured separately. Messages cannot be sent until it is ready.',
+    'pending_detail' => 'The private Ollama engine will be configured separately. Messages cannot be sent until it is ready. Account and support remain available.',
     'engine_offline' => 'AI engine offline',
     'signin_required' => 'Sign in to use AI',
     'history_paused' => 'Conversation history is unavailable while AI is disabled.',

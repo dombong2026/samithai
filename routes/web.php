@@ -14,6 +14,7 @@ use App\Http\Controllers\AuthSecurityController;
 use App\Http\Controllers\Dashboard\LegalController;
 use App\Http\Middleware\RequireVerifiedEmailWhenEnabled;
 use App\Http\Middleware\EnsureFrontendPageEnabled;
+use App\Http\Middleware\EnsureLegacyMarketplaceEnabled;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\MarketplaceController;
 use App\Http\Controllers\Dashboard\CategoryController;
@@ -111,26 +112,26 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/workspace/shortcuts/{context}', [WorkspaceShortcutsController::class, 'reset'])
         ->whereIn('context', ['admin', 'account'])->middleware('throttle:12,1')->name('workspace.shortcuts.reset');
     Route::get('/account/library', [AccountController::class, 'library'])->name('account.library');
-    Route::get('/account/saved', [SavedPromptController::class, 'index'])->name('account.saved');
-    Route::get('/account/creator/insights', [CreatorInsightsController::class, 'index'])->name('account.creator.insights');
-    Route::post('/prompts/{prompt}/save', [SavedPromptController::class, 'store'])->middleware('throttle:30,1')->name('prompts.save');
-    Route::delete('/prompts/{prompt}/save', [SavedPromptController::class, 'destroy'])->middleware('throttle:30,1')->name('prompts.unsave');
+    Route::get('/account/saved', [SavedPromptController::class, 'index'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('account.saved');
+    Route::get('/account/creator/insights', [CreatorInsightsController::class, 'index'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('account.creator.insights');
+    Route::post('/prompts/{prompt}/save', [SavedPromptController::class, 'store'])->middleware('throttle:30,1')->middleware(EnsureLegacyMarketplaceEnabled::class)->name('prompts.save');
+    Route::delete('/prompts/{prompt}/save', [SavedPromptController::class, 'destroy'])->middleware('throttle:30,1')->middleware(EnsureLegacyMarketplaceEnabled::class)->name('prompts.unsave');
     Route::get('/account/library/{prompt:slug}', [AccountController::class, 'purchasedPrompt'])->name('account.library.show');
     Route::get('/account/settings', [AccountController::class, 'settings'])->name('account.settings');
     Route::put('/account/settings', [AccountController::class, 'saveSettings'])->name('account.settings.update');
     Route::put('/account/password', [AccountController::class, 'changePassword'])->name('account.password.update');
-    Route::post('/account/creator', [AccountController::class, 'becomeCreator'])->middleware(RequireVerifiedEmailWhenEnabled::class)->name('account.creator');
-    Route::get('/account/prompts', [PromptController::class, 'index'])->name('account.prompts');
-    Route::post('/account/prompts', [PromptController::class, 'store'])->middleware(RequireVerifiedEmailWhenEnabled::class)->name('account.prompts.store');
-    Route::put('/account/prompts/{prompt}', [PromptController::class, 'update'])->name('account.prompts.update');
-    Route::delete('/account/prompts/{prompt}', [PromptController::class, 'destroy'])->name('account.prompts.destroy');
-    Route::post('/account/prompts/{prompt}/submit', [PromptController::class, 'submit'])->middleware(RequireVerifiedEmailWhenEnabled::class)->name('account.prompts.submit');
-    Route::get('/account/prompts/{prompt}/reviews', [PromptController::class, 'reviewHistory'])->name('account.prompts.reviews');
-    Route::get('/account/prompt-quality', [PromptQualityController::class, 'index'])->name('account.prompt-quality');
-    Route::get('/dashboard/prompt-quality', [PromptQualityController::class, 'index'])->name('dashboard.prompt-quality');
-    Route::get('/account/prompts/{prompt}/quality', [PromptQualityController::class, 'show'])->name('account.prompts.quality');
+    Route::post('/account/creator', [AccountController::class, 'becomeCreator'])->middleware(RequireVerifiedEmailWhenEnabled::class)->middleware(EnsureLegacyMarketplaceEnabled::class)->name('account.creator');
+    Route::get('/account/prompts', [PromptController::class, 'index'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('account.prompts');
+    Route::post('/account/prompts', [PromptController::class, 'store'])->middleware(RequireVerifiedEmailWhenEnabled::class)->middleware(EnsureLegacyMarketplaceEnabled::class)->name('account.prompts.store');
+    Route::put('/account/prompts/{prompt}', [PromptController::class, 'update'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('account.prompts.update');
+    Route::delete('/account/prompts/{prompt}', [PromptController::class, 'destroy'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('account.prompts.destroy');
+    Route::post('/account/prompts/{prompt}/submit', [PromptController::class, 'submit'])->middleware(RequireVerifiedEmailWhenEnabled::class)->middleware(EnsureLegacyMarketplaceEnabled::class)->name('account.prompts.submit');
+    Route::get('/account/prompts/{prompt}/reviews', [PromptController::class, 'reviewHistory'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('account.prompts.reviews');
+    Route::get('/account/prompt-quality', [PromptQualityController::class, 'index'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('account.prompt-quality');
+    Route::get('/dashboard/prompt-quality', [PromptQualityController::class, 'index'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.prompt-quality');
+    Route::get('/account/prompts/{prompt}/quality', [PromptQualityController::class, 'show'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('account.prompts.quality');
     Route::post('/account/prompts/{prompt}/quality', [PromptQualityController::class, 'store'])
-        ->middleware('throttle:12,1')->name('account.prompts.quality.store');
+        ->middleware('throttle:12,1')->middleware(EnsureLegacyMarketplaceEnabled::class)->name('account.prompts.quality.store');
 
     Route::get('/account/orders', [FinanceController::class, 'index'])->name('account.orders');
     Route::get('/dashboard/users', [UsersController::class, 'index'])->name('dashboard.users');
@@ -161,10 +162,10 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/support/tickets/{ticket}/replies', [SupportController::class, 'reply'])->middleware('throttle:30,1')->name('support.reply');
     Route::post('/support/tickets/{ticket}/status', [SupportController::class, 'status'])->name('support.status');
 
-    Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
-    Route::post('/cart/{prompt}', [CartController::class, 'add'])->name('cart.add');
-    Route::delete('/cart/items/{cartItem}', [CartController::class, 'remove'])->name('cart.remove');
-    Route::post('/checkout', [CartController::class, 'checkout'])->middleware('throttle:10,1')->middleware(RequireVerifiedEmailWhenEnabled::class)->name('checkout');
+    Route::get('/cart', [CartController::class, 'index'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('cart.index');
+    Route::post('/cart/{prompt}', [CartController::class, 'add'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('cart.add');
+    Route::delete('/cart/items/{cartItem}', [CartController::class, 'remove'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('cart.remove');
+    Route::post('/checkout', [CartController::class, 'checkout'])->middleware('throttle:10,1')->middleware(RequireVerifiedEmailWhenEnabled::class)->middleware(EnsureLegacyMarketplaceEnabled::class)->name('checkout');
 
     Route::get('/account/media', [MediaController::class, 'index'])->name('account.media');
     Route::get('/dashboard/media', [MediaController::class, 'index'])->name('dashboard.media');
@@ -173,13 +174,13 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/media/{mediaAsset}', [MediaController::class, 'update'])->name('media.update');
     Route::delete('/media/{mediaAsset}', [MediaController::class, 'destroy'])->name('media.destroy');
 
-    Route::get('/dashboard/footer', [FooterController::class, 'index'])->name('dashboard.footer');
-    Route::post('/dashboard/footer', [FooterController::class, 'store'])->name('dashboard.footer.store');
-    Route::put('/dashboard/footer/{column}', [FooterController::class, 'update'])->name('dashboard.footer.update');
-    Route::delete('/dashboard/footer/{column}', [FooterController::class, 'destroy'])->name('dashboard.footer.destroy');
-    Route::post('/dashboard/footer/{column}/links', [FooterController::class, 'storeLink'])->name('dashboard.footer.links.store');
-    Route::put('/dashboard/footer/links/{link}', [FooterController::class, 'updateLink'])->name('dashboard.footer.links.update');
-    Route::delete('/dashboard/footer/links/{link}', [FooterController::class, 'destroyLink'])->name('dashboard.footer.links.destroy');
+    Route::get('/dashboard/footer', [FooterController::class, 'index'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.footer');
+    Route::post('/dashboard/footer', [FooterController::class, 'store'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.footer.store');
+    Route::put('/dashboard/footer/{column}', [FooterController::class, 'update'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.footer.update');
+    Route::delete('/dashboard/footer/{column}', [FooterController::class, 'destroy'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.footer.destroy');
+    Route::post('/dashboard/footer/{column}/links', [FooterController::class, 'storeLink'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.footer.links.store');
+    Route::put('/dashboard/footer/links/{link}', [FooterController::class, 'updateLink'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.footer.links.update');
+    Route::delete('/dashboard/footer/links/{link}', [FooterController::class, 'destroyLink'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.footer.links.destroy');
 
     Route::get('/dashboard/content/{entry}/translations', [ContentTranslationController::class,'index'])->name('dashboard.translations');
     Route::put('/dashboard/content/{entry}/translations/{locale}', [ContentTranslationController::class,'update'])->name('dashboard.translations.update');
@@ -192,10 +193,10 @@ Route::middleware('auth')->group(function (): void {
     Route::delete('/dashboard/content/{entry}', [ContentController::class, 'destroy'])->name('dashboard.content.destroy');
     Route::get('/dashboard/content/{entry}/preview', [ContentController::class, 'preview'])->name('dashboard.content.preview');
     Route::get('/dashboard', [OverviewController::class, 'index'])->name('dashboard');
-    Route::get('/dashboard/categories', [CategoryController::class, 'index'])->name('dashboard.categories');
-    Route::post('/dashboard/categories', [CategoryController::class, 'store'])->name('dashboard.categories.store');
-    Route::put('/dashboard/categories/{category}', [CategoryController::class, 'update'])->name('dashboard.categories.update');
-    Route::delete('/dashboard/categories/{category}', [CategoryController::class, 'destroy'])->name('dashboard.categories.destroy');
-    Route::get('/dashboard/prompts', [PromptController::class, 'index'])->name('dashboard.prompts');
-    Route::post('/dashboard/prompts/{prompt}/moderate', [PromptController::class, 'moderate'])->name('dashboard.prompts.moderate');
+    Route::get('/dashboard/categories', [CategoryController::class, 'index'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.categories');
+    Route::post('/dashboard/categories', [CategoryController::class, 'store'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.categories.store');
+    Route::put('/dashboard/categories/{category}', [CategoryController::class, 'update'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.categories.update');
+    Route::delete('/dashboard/categories/{category}', [CategoryController::class, 'destroy'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.categories.destroy');
+    Route::get('/dashboard/prompts', [PromptController::class, 'index'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.prompts');
+    Route::post('/dashboard/prompts/{prompt}/moderate', [PromptController::class, 'moderate'])->middleware(EnsureLegacyMarketplaceEnabled::class)->name('dashboard.prompts.moderate');
 });

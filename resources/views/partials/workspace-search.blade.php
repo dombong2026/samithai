@@ -42,6 +42,15 @@ if (!$adminWorkspace && $creatorWorkspace) {
 if (\App\Support\FrontendPageAvailability::enabled('catalog')) {
     $workspaceDestinations[] = ['name'=>'Explore marketplace', 'url'=>route('prompts.index'), 'icon'=>'store', 'keywords'=>'browse prompts'];
 }
+if (!$legacyMarketplace) {
+    $workspaceDestinations = array_values(array_filter($workspaceDestinations, fn ($destination) => !in_array($destination['name'], [
+        'Prompt moderation', 'Prompt Quality Center', 'Categories', 'Global Footer',
+        'My library', 'Saved prompts', 'My orders', 'My cart', 'My prompts', 'Creator insights',
+    ], true)));
+    if (config('ai_workspace.enabled')) {
+        $workspaceDestinations[] = ['name'=>__('webui.ai_tools'), 'url'=>route('ai.workspace'), 'icon'=>'spark', 'keywords'=>'assistant writer developer translator'];
+    }
+}
 @endphp
 <div class="workspace-header-search" data-workspace-search>
   <label class="sr-only" for="workspace-search-input">Search workspace pages and tools</label>

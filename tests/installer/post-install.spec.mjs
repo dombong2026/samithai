@@ -10,14 +10,14 @@ test('after process reload, the persisted MySQL admin can sign in and installer 
   await page.locator('#password').fill('VerySecureInitial12345');
   await page.getByRole('button',{ name:'Sign in' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('heading',{ name:'Marketplace dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading',{ name:'Samith AI administration' })).toBeVisible();
   const groups = page.locator('nav[aria-label="Administration navigation"] [data-nav-group]');
-  await expect(groups).toHaveCount(5);
+  await expect(groups).toHaveCount(4);
   const sidebarLinks = await page.locator('nav[aria-label="Administration navigation"] a[href]').evaluateAll(
     links => links.map(a => a.getAttribute('href'))
   );
   expect(sidebarLinks.length).toBe(new Set(sidebarLinks).size);
-  const interest = page.locator('main.workspace-body #marketplace-interest');
+  const interest = page.locator('main.workspace-body .admin-metrics');
   await expect(interest).toBeVisible();
   const insideMain = await interest.evaluate(element => Boolean(element.closest('main.workspace-body')));
   expect(insideMain).toBe(true);
@@ -48,26 +48,34 @@ test('frontend page configuration dialogs, custom-page publication and notificat
   await page.goto('/dashboard/appearance');
   const pages = page.locator('#frontend-pages');
   await expect(pages.getByRole('heading', { name: 'Frontend Pages' })).toBeVisible();
-  await expect(pages.getByText('Global header & footer')).toBeVisible();
-  await expect(pages.getByText('Browse prompts')).toBeVisible();
+  await expect(pages.getByText('Global header & footer')).toHaveCount(0);
+  await expect(pages.getByText('Browse prompts')).toHaveCount(0);
   await expect(pages.getByText('Published legal license')).toBeVisible();
-  await page.locator('[data-frontend-dialog="frontend-config-home"]').click();
-  const editor = page.locator('#frontend-config-home');
+  await page.locator('[data-frontend-dialog="frontend-config-login"]').click();
+  const editor = page.locator('#frontend-config-login');
   await expect(editor).toBeVisible();
-  await editor.getByLabel('Hero eyebrow').fill('CI Custom Hero Eyebrow');
+  await editor.getByLabel('Description').fill('CI Custom Sign-in Description');
   await editor.getByRole('button', { name: 'Save changes' }).click();
   await expect(page).toHaveURL(/\/dashboard\/appearance$/);
-  await page.goto('/');
-  await expect(page.getByText('CI Custom Hero Eyebrow')).toBeVisible();
+  await page.context().clearCookies();
+  await page.goto('/login');
+  await expect(page.getByText('CI Custom Sign-in Description')).toBeVisible();
+  await page.locator('#email').fill('initial-admin@example.test');
+  await page.locator('#password').fill('VerySecureInitial12345');
+  await page.getByRole('button',{ name:'Sign in' }).click();
 
   await page.goto('/dashboard/appearance');
-  await page.locator('[data-frontend-dialog="frontend-config-home"]').click();
-  await expect(page.locator('#frontend-config-home button[type="submit"]').first()).toBeEnabled();
+  await page.locator('[data-frontend-dialog="frontend-config-login"]').click();
+  await expect(page.locator('#frontend-config-login button[type="submit"]').first()).toBeEnabled();
   await editor.getByRole('button', { name: 'Reset defaults' }).click();
   await page.locator('#confirmation-modal').getByRole('button', { name: 'Confirm' }).click();
   await expect(page).toHaveURL(/\/dashboard\/appearance$/);
-  await page.goto('/');
-  await expect(page.getByText('Samith AI · Prompt marketplace')).toBeVisible();
+  await page.context().clearCookies();
+  await page.goto('/login');
+  await expect(page.getByText('Sign in to your Samith AI workspace.')).toBeVisible();
+  await page.locator('#email').fill('initial-admin@example.test');
+  await page.locator('#password').fill('VerySecureInitial12345');
+  await page.getByRole('button',{ name:'Sign in' }).click();
 
   await page.goto('/dashboard/appearance');
   await pages.getByRole('button', { name: 'Add custom page' }).click();
