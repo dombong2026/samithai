@@ -31,6 +31,8 @@ class FrontendPageInventoryTest extends TestCase
         $excludedOperations = [
             'language.switch', 'installer.show', 'media.serve', 'storage.local',
             'verification.verify',
+            // Authenticated JSON operations, not independent HTML page templates.
+            'ai.models', 'ai.conversations.index', 'ai.conversations.show',
         ];
         foreach (Route::getRoutes() as $route) {
             if (!in_array('GET', $route->methods(), true)) continue;
@@ -55,7 +57,7 @@ class FrontendPageInventoryTest extends TestCase
             'orders.show', 'account.settings', 'account.prompts',
             'account.prompts.reviews', 'account.prompts.quality', 'account.prompt-quality',
             'dashboard.prompt-quality', 'account.creator.insights',
-            'account.support', 'support.show', 'account.media', 'workspace.tasks',
+            'account.support', 'support.show', 'account.media', 'workspace.tasks', 'ai.workspace',
         ];
         $this->assertEqualsCanonicalizing($expected, $covered);
         foreach (FrontendPageRegistry::protected() as $entry) {
@@ -86,6 +88,7 @@ class FrontendPageInventoryTest extends TestCase
             ->assertSee('Creator media library')
             ->assertSee('Support conversation')
             ->assertSee('Personal tasks')
+            ->assertSee('AI workspace')
             ->assertSee('Account & protected', false)
             ->assertSee('Add custom page');
 

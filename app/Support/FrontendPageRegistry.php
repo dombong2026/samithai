@@ -78,6 +78,9 @@ final class FrontendPageRegistry
             self::system('account_settings', 'Profile & account settings', '/account/settings',
                 'Account profile updates and password/security functions.', 'Member account',
                 'account.settings', 'Open my settings'),
+            self::system('ai_workspace', 'AI workspace', '/account/ai',
+                'Opt-in private assistant preview; the server operator controls availability. Existing account access and private history remain protected.', 'Member account',
+                'account', 'Open my account', 'ai.workspace'),
             self::system('workspace_tasks', 'Personal tasks', '/workspace/tasks',
                 'Private CRUD task manager and personal priorities.', 'Member account',
                 'workspace.tasks', 'Open my tasks'),
@@ -167,7 +170,7 @@ final class FrontendPageRegistry
             'account.prompts', 'account.prompts.reviews', 'account.prompts.quality',
             'account.prompt-quality', 'dashboard.prompt-quality',
             'account.orders', 'orders.show', 'account.support', 'support.show',
-            'account.media', 'cart.index', 'workspace.tasks',
+            'account.media', 'cart.index', 'workspace.tasks', 'ai.workspace',
         ];
     }
 }
