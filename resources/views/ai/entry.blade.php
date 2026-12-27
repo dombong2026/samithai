@@ -58,7 +58,7 @@
                     @guest<a class="ai-send ai-entry-top-login" href="{{ route('login') }}">{{ __('ui.login') }}</a>@endguest
                 </div>
             </header>
-            <section class="ai-chat ai-entry-chat" aria-label="{{ __('ai.workspace') }}">
+            <section id="ai-tools" class="ai-chat ai-entry-chat" aria-label="{{ __('ai.workspace') }}">
                 <div class="ai-model-bar"><label for="ai-model">{{ __('ai.model') }}</label><select id="ai-model" disabled><option>{{ __('ai.choose_model') }}</option></select></div>
                 <div class="ai-content">
                     <section class="ai-welcome" aria-labelledby="entry-heading">
