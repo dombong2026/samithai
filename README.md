@@ -1,8 +1,8 @@
 # Samith AI
 
-> **Samith AI redesign (v0.0.1):** Start with [AGENTS.md](AGENTS.md) and the [V2 development handbook](docs/ai-v2/README.md) for the new premium UI, Ollama-first architecture, implementation roadmap, status and release gates. The V2 web preview is opt-in; this existing marketplace remains supported during migration. See [single-repository independent platform architecture](docs/ai-v2/MONOREPO.md) and [desktop setup](apps/desktop/README.md). Web, macOS and Windows build independently and never depend on one another at runtime.
+> **Samith AI redesign (v0.0.1):** Start with [AGENTS.md](AGENTS.md) and the [V2 development handbook](docs/ai-v2/README.md) for the new premium UI, Ollama-first architecture, implementation roadmap, status and release gates. When the independent WebUI flag is enabled, the primary frontend is the AI workspace; marketplace access is retained only on legacy routes and account/admin management for record and entitlement preservation. See [single-repository independent platform architecture](docs/ai-v2/MONOREPO.md) and [desktop setup](apps/desktop/README.md). Web, macOS and Windows build independently and never depend on one another at runtime.
 
-Samith AI is a Laravel 13 digital marketplace for discovering, publishing, licensing, and managing reusable AI prompts.
+Samith AI is an original Ollama-first AI workspace with independent web, macOS and Windows applications. The Laravel web runtime preserves legacy marketplace records and functionality separately; public AI inference remains disabled until separately approved.
 
 - **Website:** https://samithai.com
 - **Owner / Author:** Ton Samith — https://tonsamith.com
