@@ -1,0 +1,41 @@
+name: Isolated Composer security remediation candidate
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/composer-remediation-candidate.yml'
+      - 'composer.lock'
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, dom, fileinfo, pdo_sqlite, sqlite3, pdo_mysql, xml, openssl
+          coverage: none
+      - name: Resolve only affected Composer packages and required dependencies
+        run: |
+          composer update guzzlehttp/guzzle laravel/framework league/commonmark nesbot/carbon symfony/error-handler symfony/http-foundation symfony/http-kernel symfony/mailer symfony/mime symfony/routing vlucas/phpdotenv --with-all-dependencies --no-scripts --no-plugins --no-install --prefer-dist --no-interaction --no-progress
+          git diff --exit-code -- composer.json package.json package-lock.json
+          php -r '$m=json_decode(file_get_contents("composer.json"),true,512,JSON_THROW_ON_ERROR); if($m["version"]!=="0.0.1") exit(1);'
+      - name: Audit candidate lock (mandatory, no exceptions)
+        run: composer audit --locked --no-dev
+      - name: Validate candidate lock and export for review
+        run: |
+          composer validate --no-check-publish
+          sha256sum composer.lock
+      - uses: actions/upload-artifact@v4
+        with:
+          name: composer-lock-v0.0.1-reviewed-candidate
+          path: composer.lock
+          if-no-files-found: error
+          retention-days: 7
