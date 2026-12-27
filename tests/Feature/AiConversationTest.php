@@ -42,7 +42,7 @@ final class AiConversationTest extends TestCase
         Http::fake([
             self::TAGS=>Http::response(['models'=>[['name'=>'test:local','size'=>100]]]),
             self::SHOW=>Http::response($details ?? ['capabilities'=>['completion']]),
-            self::CHAT=>Http::response($frames,200,['Content-Type'=>'application/x-ndjson']),
+            self::CHAT=>static fn () => Http::response($frames,200,['Content-Type'=>'application/x-ndjson']),
         ]);
     }
 
@@ -110,7 +110,7 @@ final class AiConversationTest extends TestCase
         $events=$this->events($this->postJson(route('ai.conversations.turn',$id),$this->turnInput()));
         $this->assertSame('start',$events[0]['type']);
         $this->assertSame(['type'=>'delta','content'=>'សួស្តី '],$events[1]);
-        $this->assertSame('done',end($events)['type']);
+        $this->assertSame('done',end($events)['type'],json_encode(end($events)));
         $reply='សួស្តី <script>literal</script>';
         $this->getJson(route('ai.conversations.show',$id))->assertOk()->assertJsonPath('conversation.revision',1)
             ->assertJsonPath('conversation.messages.0.content','Private prompt')->assertJsonPath('conversation.messages.1.content',$reply);
@@ -119,7 +119,7 @@ final class AiConversationTest extends TestCase
         $this->assertStringNotContainsString('literal',$encrypted);
         Http::assertSent(fn (Request $r)=>$r->url()===self::CHAT && $r['stream']===true && $r['messages']===[['role'=>'user','content'=>'Private prompt']]);
         $events=$this->events($this->postJson(route('ai.conversations.turn',$id),[...$this->turnInput(1),'prompt'=>'Next','messages'=>[['role'=>'system','content'=>'forged']]]));
-        $this->assertSame('done',end($events)['type']);
+        $this->assertSame('done',end($events)['type'],json_encode(end($events)));
         Http::assertSent(fn (Request $r)=>$r->url()===self::CHAT && $r['messages']===[
             ['role'=>'user','content'=>'Private prompt'],['role'=>'assistant','content'=>$reply],['role'=>'user','content'=>'Next']]);
         $this->postJson(route('ai.conversations.turn',$id),$this->turnInput(1))->assertStatus(409);
