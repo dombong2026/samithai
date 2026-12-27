@@ -41,6 +41,8 @@ jobs:
           php artisan migrate --force
           mkdir -p storage/app
           printf "CI integration only\n" > storage/app/installed.lock
+      - name: Focused Laravel workspace contract tests (release audit remains mandatory separately)
+        run: php artisan test --filter=AiWorkspaceTest
       - name: Check independent workspace JavaScript
         run: node --check public/assets/ai-v2.js
       - name: Install browser dependencies

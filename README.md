@@ -1,5 +1,7 @@
 # Samith AI
 
+> **Samith AI 2.0 development:** Start with [AGENTS.md](AGENTS.md) and the [V2 development handbook](docs/ai-v2/README.md) for the new premium UI, Ollama-first architecture, implementation roadmap, status and release gates. The V2 preview is opt-in; this existing marketplace remains supported during migration.
+
 Samith AI is a Laravel 13 digital marketplace for discovering, publishing, licensing, and managing reusable AI prompts.
 
 - **Website:** https://samithai.com
