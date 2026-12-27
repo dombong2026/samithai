@@ -12,6 +12,17 @@
 <body>
 @php($shellCopy = \App\Support\FrontendPageCopy::values('shell'))
 @php($availability = \App\Support\FrontendPageAvailability::class)
+@if(config('samith.webui_enabled') && !request()->routeIs('prompts.*','categories.*','locale.prompts.*','locale.categories.*','cart.*'))
+<header class="main-header"><div class="container">
+@include('partials.brand', ['href' => route('home')])
+<div class="main-nav">
+<a class="btn" href="{{ route('home') }}"><x-nav-icon name="spark"/> {{ __('ai.workspace') }}</a>
+<button type="button" class="icon-btn webui-theme" data-theme-toggle aria-label="{{ __('ai.toggle_theme') }}"><x-nav-icon name="moon"/></button>
+@auth<a class="btn ghost" href="{{ route('account.settings') }}">{{ __('ui.settings') }}</a>@else<a class="btn ghost" href="{{ route('login') }}">{{ __('ui.login') }}</a>@endauth
+</div></div></header>
+<main>@yield('content')</main>
+<footer class="footer"><div class="container" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding-block:20px"><a href="{{ route('home') }}">Samith AI</a><a href="{{ route('policies.index') }}">{{ __('ui.policies') }}</a>@if($availability::enabled('support'))<a href="{{ route('support.center') }}">{{ __('ui.support') }}</a>@endif<a href="{{ route('language.switch','en') }}" lang="en">English</a><a href="{{ route('language.switch','km') }}" lang="km">ខ្មែរ</a><a href="https://tonsamith.com" rel="noopener">Ton Samith</a></div></footer>
+@else
 <div class="top-strip"><div class="container"><span>{{ __('ui.top') }}</span><span>{{ $shellCopy['top_strip'] }}</span></div></div>
 <header class="main-header"><div class="container">
 @include('partials.brand', ['href' => route('home')])
@@ -74,5 +85,6 @@
 @endforeach
 </div></details><a href="https://tonsamith.com" rel="noopener">Ton Samith</a></div></div></div>
 </footer>
+@endif
 @include('partials.feedback')
 </body></html>
