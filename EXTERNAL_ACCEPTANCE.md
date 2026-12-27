@@ -2,6 +2,8 @@
 
 This is a **fail-closed evidence ledger**, not a completed acceptance certificate and not deployment authorization. GitHub CI, source tests and browser emulation do not substitute for independent operator, provider, counsel and actual-device acceptance.
 
+**Owner-approved website-only exception (2026-12-27):** see [RELEASE_GATES.md](RELEASE_GATES.md#owner-approved-restricted-website-only-rollout-2026-12-27) for the narrowly scoped samithai.com presentation rollout and its separate mandatory evidence. This ledger remains intact and fail-closed for the full product/customer package, payment/AI activation and all other hosts. Do not mark deferred full-release gates as accepted merely because the website-only rollout passes.
+
 ## Evidence workflow
 
 1. Use the exact approved commit from GitHub main and record its 40-character SHA.
