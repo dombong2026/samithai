@@ -40,7 +40,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         AuditTrail::record($request,'auth.login',$request->user());
 
-        return redirect()->intended(auth()->user()->isAdmin() ? route('dashboard') : route('account'))
+        return redirect()->intended(config('samith.webui_enabled') ? route('home') : (auth()->user()->isAdmin() ? route('dashboard') : route('account')))
             ->with('success', 'Signed in successfully.');
     }
 
@@ -64,7 +64,7 @@ class AuthController extends Controller
             $user->sendEmailVerificationNotification();
         }
 
-        return redirect()->route('account')->with('success', 'Your account was created.');
+        return redirect()->route(config('samith.webui_enabled') ? 'home' : 'account')->with('success', 'Your account was created.');
     }
 
     public function logout(Request $request): RedirectResponse

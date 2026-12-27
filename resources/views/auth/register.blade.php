@@ -3,7 +3,7 @@
 @php($authCopy = \App\Support\FrontendPageCopy::values('register'))
 <main class="auth-screen"><section class="auth-card">
 @include('partials.brand', ['href' => route('home')])
-<h1>{{ $authCopy['title'] }}</h1><p>{{ $authCopy['subtitle'] }}</p>
+<h1>{{ $authCopy['title'] }}</h1><p>{{ config('samith.webui_enabled') ? __('webui.register_intro') : $authCopy['subtitle'] }}</p>
 <form method="post" action="{{ route('register.submit') }}">@csrf
 <div class="floating"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/></svg>
 <input id="name" type="text" name="name" placeholder=" " required autocomplete="name" value="{{ old('name') }}"><label for="name">{{ __('account.full_name') }}</label></div>

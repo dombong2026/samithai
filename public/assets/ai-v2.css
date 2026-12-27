@@ -177,3 +177,30 @@ html[lang="km"] .ai-brand,html[lang="km"] .ai-header-title{letter-spacing:normal
     .ai-chat{min-height:calc(100dvh - 60px);overflow:visible}
     .ai-content{min-height:140px;overflow:visible}
 }
+
+/* AI-first entry: same original workspace design, independent of inference. */
+.ai-tool-link{display:flex;align-items:center;gap:11px;padding:10px 12px;min-height:44px;border:0;border-radius:9px;background:transparent;text-align:start;font:inherit;color:inherit;min-width:0}
+.ai-tool-link:hover,.ai-tool-link[aria-pressed="true"],.ai-starter[aria-pressed="true"]{background:var(--active);color:var(--primary)}
+.ai-tool-link[aria-pressed="true"]{font-weight:650}
+html[lang="km"],[lang="km"]{font-family:"Noto Sans Khmer Variable","Noto Sans Khmer",system-ui,sans-serif}
+.ai-entry-mode{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;white-space:nowrap}
+.ai-entry-mode svg{width:16px;height:16px}
+.ai-entry-chat .ai-welcome{max-width:590px}
+.ai-entry-chat .ai-welcome>p{margin-bottom:22px}
+.ai-entry-chat .ai-starter{font-size:14px;min-height:54px}
+.ai-entry-notice{margin-top:24px;text-align:center}
+.ai-entry-notice strong{font-size:13px;color:var(--muted)}
+.ai-entry-notice p{font-size:13px;max-width:430px;margin:5px auto 0}
+.ai-entry-login-buttons{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ai-entry-login-buttons a,.ai-entry-top-login{display:inline-flex;align-items:center;justify-content:center;font-weight:650;white-space:nowrap}
+.ai-entry-chat textarea:disabled{opacity:1;cursor:not-allowed}
+.ai-entry-chat .ai-composer textarea{min-height:72px;resize:none}
+.ai-entry-locales summary{display:flex;align-items:center;gap:9px;padding:8px 12px;min-height:40px;color:var(--muted);cursor:pointer}
+.ai-entry-locales summary::-webkit-details-marker{display:none}
+.ai-entry-locales>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.ai-entry-locales a{padding:5px 8px;font-size:13px;overflow-wrap:anywhere;border-radius:7px}
+.ai-entry-locales a[aria-current],.ai-entry-locales a:hover,.ai-sidebar-bottom a.ai-account:hover{background:var(--active);color:var(--primary);border-radius:7px}
+.ai-entry-version{padding:8px 12px 0;color:var(--muted);font-size:11px}
+.ai-history p{margin:0}
+@media(max-width:767px){.ai-entry-mode{display:none}.ai-entry-chat .ai-welcome{padding-block:8px}.ai-entry-login-buttons{margin-top:8px}.ai-entry-notice{margin-top:18px}.ai-entry-chat .ai-starter{min-height:48px}.ai-entry-chat .ai-composer textarea{min-height:58px}}
+@media(max-width:380px){.ai-entry-top-login{display:none}.ai-entry-chat .ai-starters{grid-template-columns:repeat(2,minmax(0,1fr))}.ai-entry-chat .ai-starter{font-size:12px}}

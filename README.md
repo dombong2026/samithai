@@ -15,7 +15,7 @@ Read [AGENTS.md](AGENTS.md) and the [development handbook](docs/ai-v2/README.md)
 
 | Application | Source and runtime | Status |
 | --- | --- | --- |
-| Web | Laravel at repository root; [web platform](apps/web/README.md) | AI-first web surface, account/support/admin functionality. Hosted inference remains disabled until separately approved. |
+| Web | Laravel at repository root; [web platform](apps/web/README.md) | Standalone AI chat workspace at the public root and locale aliases, account/support/admin functionality. Hosted inference remains disabled until separately approved. |
 | macOS | [macOS target](apps/macos/README.md), [desktop source](apps/desktop/README.md) | Bundled local UI, local storage and local Ollama preview. Physical device and distribution acceptance pending. |
 | Windows | [Windows target](apps/windows/README.md), [desktop source](apps/desktop/README.md) | Bundled local UI, local storage and local Ollama preview. Physical device and distribution acceptance pending. |
 

@@ -29,13 +29,13 @@ class LegacyMarketplaceRetirementTest extends TestCase
         SiteSetting::create(['key'=>'frontend_copy.login','value'=>json_encode(['subtitle'=>'LEGACY PURCHASE COPY'])]);
         $this->assertFalse(LegacyMarketplace::enabled());
         foreach (array_keys(config('samith.locales')) as $locale) {
-            $this->get('/'.$locale)->assertOk()->assertSee('webui-portal', false)
+            $this->get('/'.$locale)->assertOk()->assertSee('data-ai-entry', false)
                 ->assertDontSee('LEGACY MARKETPLACE DESCRIPTION')
                 ->assertDontSee('href="'.route('prompts.index').'"',false)
                 ->assertDontSee('href="'.route('cart.index').'"',false);
             $this->get('/'.$locale.'/prompts')->assertNotFound();
         }
-        $this->get('/')->assertOk()->assertSee('webui.css');
+        $this->get('/')->assertOk()->assertSee('ai-v2.css')->assertSee('data-ai-entry', false)->assertDontSee('webui-portal', false);
         $this->get('/prompts')->assertNotFound();
         $this->get('/login')->assertOk()->assertDontSee('LEGACY PURCHASE COPY');
         $this->get('/register')->assertOk();

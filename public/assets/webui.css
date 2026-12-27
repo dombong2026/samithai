@@ -56,3 +56,7 @@ html[data-theme] .webui-theme{min-width:44px;min-height:44px}
 @media(max-width:760px){.webui-portal-inner{grid-template-columns:minmax(0,1fr);gap:28px}.webui-intro h1{max-width:14em}.webui-tool-panel{padding:18px}.webui-intro>p{margin-bottom:18px}html[data-theme] .main-header .container{column-gap:5px}html[data-theme] .main-nav{gap:4px}html[data-theme] .main-nav .btn.ghost{padding-inline:7px}html[data-theme] .webui-theme{min-width:36px;width:36px;min-height:39px}}
 @media(max-width:360px){.webui-actions>a{width:100%}.webui-tool-panel{padding:14px}html[data-theme] .main-header .brand-logo{max-width:110px}html[data-theme] .main-nav .icon-btn{width:35px;padding:6px;min-width:35px}html[data-theme] .main-nav .btn.ghost{font-size:12px}}
 @media(prefers-reduced-motion:reduce){html[data-theme]{scroll-behavior:auto}html[data-theme] .prompt-card{transition:none}.webui-primary,.webui-secondary{transition:none}}
+
+/* Keep labels distinct from browser-autofilled credentials in the AI-first auth screens. */
+html[data-theme] .auth-card .floating label{transform:translateY(-13px);font-size:11px;color:var(--muted)}
+html[data-theme] .auth-card .floating input:focus~label{color:var(--primary)}

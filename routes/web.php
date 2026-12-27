@@ -38,7 +38,7 @@ use App\Http\Controllers\Dashboard\FrontendPageController;
 
 Route::get('/language/{locale}', [LanguageController::class, 'switch'])->name('language.switch');
 Route::prefix('{locale}')->where(['locale'=>'en|zh|ko|ja|de|km|vi|th|id|ms|ar|fr|es'])->group(function (): void {
-    Route::get('/', fn (string $locale) => app(MarketplaceController::class)->home())->name('locale.home');
+    Route::get('/', [AiWorkspaceController::class, 'home'])->name('locale.home');
     Route::get('/prompts', fn (Request $request, string $locale) => app(MarketplaceController::class)->index($request))->middleware(EnsureFrontendPageEnabled::class.':catalog')->name('locale.prompts.index');
     Route::get('/prompts/{prompt:slug}', fn (string $locale, \App\Models\Prompt $prompt) => app(MarketplaceController::class)->show($prompt))->middleware(EnsureFrontendPageEnabled::class.':prompt')->name('locale.prompts.show');
     Route::get('/categories/{category:slug}', fn (string $locale, \App\Models\Category $category) => app(MarketplaceController::class)->category($category))->middleware(EnsureFrontendPageEnabled::class.':category')->name('locale.categories.show');
@@ -67,7 +67,7 @@ Route::get('/pages/{slug}', fn (PublicContentController $controller, string $slu
 Route::get('/policies', [PublicContentController::class, 'policies'])->name('policies.index');
 Route::get('/policies/{slug}', fn (PublicContentController $controller, string $slug) => $controller->show('policy', $slug))->name('policies.show');
 
-Route::get('/', [MarketplaceController::class, 'home'])->name('home');
+Route::get('/', [AiWorkspaceController::class, 'home'])->name('home');
 Route::get('/prompts', [MarketplaceController::class, 'index'])->middleware(EnsureFrontendPageEnabled::class.':catalog')->name('prompts.index');
 Route::get('/categories/{category:slug}', [MarketplaceController::class, 'category'])->middleware(EnsureFrontendPageEnabled::class.':category')->name('categories.show');
 Route::get('/prompts/{prompt:slug}', [MarketplaceController::class, 'show'])->middleware(EnsureFrontendPageEnabled::class.':prompt')->name('prompts.show');

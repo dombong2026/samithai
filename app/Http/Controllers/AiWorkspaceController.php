@@ -13,6 +13,20 @@ use RuntimeException;
 
 final class AiWorkspaceController extends Controller
 {
+    /** Public WebUI entry; rendering the shell never enables inference. */
+    public function home()
+    {
+        if (\App\Support\LegacyMarketplace::enabled() && ! config('samith.webui_enabled')) {
+            return app(MarketplaceController::class)->home();
+        }
+
+        if (auth()->check() && config('ai_workspace.enabled') === true) {
+            return $this->index();
+        }
+
+        return response()->view('ai.entry')->header('Cache-Control', 'private, no-store');
+    }
+
     private function enabled(): void
     {
         abort_unless(config('ai_workspace.enabled') === true, 404);
