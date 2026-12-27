@@ -16,7 +16,7 @@ final class AiWorkspaceController extends Controller
     /** Public WebUI entry; rendering the shell never enables inference. */
     public function home()
     {
-        if (! config('samith.webui_enabled')) {
+        if (\App\Support\LegacyMarketplace::enabled() && ! config('samith.webui_enabled')) {
             return app(MarketplaceController::class)->home();
         }
 
