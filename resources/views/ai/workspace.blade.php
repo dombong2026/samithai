@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="{{ app()->getLocale() }}" data-theme="light">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" data-theme="light">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    @include('partials.branding-head')
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <title>{{ __('ai.workspace') }} — Samith AI</title>
     <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
     <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
@@ -24,7 +24,7 @@
     data-copied="{{ __('ai.copied') }}" data-interrupted="{{ __('ai.interrupted') }}">
     <div class="ai-shell" data-shell>
         <aside id="ai-sidebar" class="ai-sidebar" aria-label="{{ __('ai.navigation') }}">
-            <a href="{{ route('ai.workspace') }}" class="ai-brand">
+            <a href="{{ route(config('samith.webui_enabled') ? 'home' : 'ai.workspace') }}" class="ai-brand">
                 <span class="ai-mark"><x-nav-icon name="spark"/></span>
                 <span>Samith AI</span>
             </a>
@@ -32,11 +32,18 @@
                 <x-nav-icon name="plus"/> {{ __('ai.new_chat') }}
             </button>
             <nav class="ai-nav" aria-label="{{ __('ai.navigation') }}">
-                <a href="{{ route('ai.workspace') }}" aria-current="page"><x-nav-icon name="spark"/> {{ __('ai.assistant') }}</a>
-                @if(\App\Support\FrontendPageAvailability::enabled('catalog'))
+                <a href="{{ route(config('samith.webui_enabled') ? 'home' : 'ai.workspace') }}" aria-current="page"><x-nav-icon name="spark"/> {{ __('ai.assistant') }}</a>
+                @if(!config('samith.webui_enabled') && \App\Support\FrontendPageAvailability::enabled('catalog'))
                     <a href="{{ route('prompts.index') }}"><x-nav-icon name="store"/> {{ __('ai.marketplace') }}</a>
                 @endif
-                <a href="{{ route('account.library') }}"><x-nav-icon name="library"/> {{ __('ai.library') }}</a>
+                @if(config('samith.webui_enabled'))
+                    @foreach(['writer'=>'edit','developer'=>'pages','translator'=>'language'] as $tool => $icon)
+                        <button type="button" class="ai-tool-link" data-ai-tool="{{ $tool }}"><x-nav-icon :name="$icon"/> {{ __('ai.tasks.'.$tool.'.label') }}</button>
+                    @endforeach
+                    <a href="{{ route('account') }}"><x-nav-icon name="account"/> {{ __('webui.account_records') }}</a>
+                @else
+                    <a href="{{ route('account.library') }}"><x-nav-icon name="library"/> {{ __('ai.library') }}</a>
+                @endif
                 <a href="{{ route('account.settings') }}"><x-nav-icon name="account"/> {{ __('ai.account') }}</a>
                 @if(auth()->user()->isAdmin())
                     <a href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>
