@@ -32,9 +32,9 @@
                 <x-nav-icon name="plus"/> {{ __('ai.new_chat') }}
             </button>
             <nav class="ai-nav" aria-label="{{ __('ai.navigation') }}">
-                <a href="{{ route('home') }}" aria-current="page"><x-nav-icon name="spark"/> {{ __('ai.assistant') }}</a>
+                <button type="button" class="ai-tool-link" data-ai-tool="assistant" aria-pressed="true"><x-nav-icon name="spark"/> {{ __('ai.assistant') }}</button>
                 @foreach(['writer'=>'edit','developer'=>'pages','translator'=>'language','document'=>'pages'] as $tool => $icon)
-                    <button type="button" class="ai-tool-link" data-ai-tool="{{ $tool }}"><x-nav-icon :name="$icon"/> {{ __('ai.tasks.'.$tool.'.label') }}</button>
+                    <button type="button" class="ai-tool-link" data-ai-tool="{{ $tool }}" aria-pressed="false"><x-nav-icon :name="$icon"/> {{ __('ai.tasks.'.$tool.'.label') }}</button>
                 @endforeach
                 <a href="{{ route('account.settings') }}"><x-nav-icon name="account"/> {{ __('ai.account') }}</a>
                 @if(auth()->user()->isAdmin())

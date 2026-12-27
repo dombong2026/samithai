@@ -29,6 +29,12 @@ test('webui rollout: standalone AI workspace, no storefront, responsive, disable
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
     await expect(page.locator('.ai-composer')).toBeVisible();
+    // Guest actions must not be clipped behind the composer.
+    await expect.poll(() => page.evaluate(() => {
+      const actions=document.querySelector('.ai-entry-login-buttons').getBoundingClientRect();
+      const composer=document.querySelector('.ai-composer').getBoundingClientRect();
+      return actions.bottom <= composer.top && getComputedStyle(document.querySelector('.ai-content')).overflowY === 'visible';
+    })).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`light-${width}.png`), fullPage: true });
   }
   await page.setViewportSize({ width: 390, height: 844 });

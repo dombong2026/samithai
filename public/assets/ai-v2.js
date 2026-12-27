@@ -30,6 +30,7 @@
     const sameLanguages=()=>taskMode.value==='translator'&&taskPrimary.value===taskSecondary.value;
     function renderTask(reset=false){
         const mode=taskMode.value, options=taskLabels[mode];
+        document.querySelectorAll('[data-ai-tool]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.aiTool===mode)));
         taskFields.hidden=mode==='assistant';
         // Leaving the document workflow must not send its sensitive draft as another tool.
         if(reset&&!documentPanel.hidden&&mode!=='document')prompt.value='';
@@ -95,6 +96,7 @@
         prompt.readOnly = busy;
         stop.hidden = !generating || !operation;
         stop.disabled = cancelling;
+        for (const button of document.querySelectorAll('[data-ai-tool]')) button.disabled = busy || historyLoading;
         for (const button of history.querySelectorAll('button')) button.disabled = busy || historyLoading || checking;
         for (const button of [rename, remove, exportChat]) button.disabled = busy || historyLoading || checking || !active;
     };

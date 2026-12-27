@@ -138,6 +138,8 @@ test('bounded document import, citation grounding and honest file boundaries', a
   await expect(page.locator('#ai-model')).toHaveValue('test:local');
   await page.locator('#ai-task-mode').selectOption('document');
   await expect(page.getByRole('heading',{name:'AI Documents'})).toBeVisible();
+  await expect(page.locator('[data-ai-tool="document"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('[data-ai-tool="assistant"]')).toHaveAttribute('aria-pressed','false');
   const file=page.locator('#ai-document-file'),prompt=page.locator('#ai-prompt'),send=page.locator('#ai-send');
   await expect(file).toBeVisible();
   await file.setInputFiles({name:'unsupported.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7')});
