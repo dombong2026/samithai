@@ -1,0 +1,19 @@
+# Samith AI 2.0 — development handbook
+
+Canonical, version-controlled product brief for future chats and engineers. The approved direction is a complete UI/UX replacement and selective modernization of infrastructure, not an Open WebUI rebrand. The existing production site and data stay protected until verified cutover.
+
+| Document | Purpose |
+| --- | --- |
+| [Product](PRODUCT.md) | Goals, functionality, parity and non-goals |
+| [Design](DESIGN.md) | Visual tokens, navigation, responsive and accessibility rules |
+| [Architecture](ARCHITECTURE.md) | Current audit, target infrastructure, APIs, security and license boundaries |
+| [Roadmap](ROADMAP.md) | Phases, builds, acceptance and migration |
+| [Status](STATUS.md) | Living ledger and continuation instructions |
+| [Developer setup](DEVELOPMENT.md) | Reproducible V2 alpha setup and testing |
+
+Entry point for new sessions: root [AGENTS.md](../../AGENTS.md). Ask future assistants to inspect GitHub main and any open V2 PR, then read these documents, rather than relying on chat memory.
+
+Owner: Ton Samith · https://tonsamith.com  
+Product: Samith AI · https://samithai.com  
+Source: https://github.com/dombong2026/samithai  
+Handbook initialized: 2026-12-27. Aim at 2.0; existing application version remains 0.0.1 until release approval.

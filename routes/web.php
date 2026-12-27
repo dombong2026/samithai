@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AiWorkspaceController;
 use App\Http\Controllers\WorkspaceShortcutsController;
 use App\Http\Controllers\PromptQualityController;
 use App\Http\Controllers\WorkspaceTasksController;
@@ -87,6 +88,11 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('throttle:3,1')->name('verification.send');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/account', [AccountController::class, 'index'])->name('account');
+    Route::prefix('account/ai')->name('ai.')->group(function (): void {
+        Route::get('/', [AiWorkspaceController::class, 'index'])->name('workspace');
+        Route::get('/models', [AiWorkspaceController::class, 'models'])->middleware('throttle:20,1')->name('models');
+        Route::post('/chat', [AiWorkspaceController::class, 'chat'])->middleware('throttle:5,1')->name('chat');
+    });
     Route::get('/workspace/tasks', [WorkspaceTasksController::class, 'index'])->name('workspace.tasks');
     Route::post('/workspace/tasks', [WorkspaceTasksController::class, 'store'])->middleware('throttle:20,1')->name('workspace.tasks.store');
     Route::put('/workspace/tasks/{task}', [WorkspaceTasksController::class, 'update'])->middleware('throttle:30,1')->name('workspace.tasks.update');
