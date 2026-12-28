@@ -85,3 +85,7 @@
 .knowledge-stage-item .knowledge-preview{max-height:96px;margin-bottom:7px}
 .knowledge-stage-item::marker{color:var(--muted);font-weight:650;font-size:12px}
 .knowledge-stage-panel h3:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:3px}
+
+.knowledge-correction[hidden],#knowledge-correction-preview[hidden],#knowledge-correction-position:empty,#knowledge-correction-status:empty{display:none!important}
+.knowledge-correction mark{background:var(--active);color:var(--ink);outline:1px solid var(--primary);border-radius:2px}
+.knowledge-correction input{min-height:44px}

@@ -488,3 +488,27 @@ order or exact Khmer transcription. See OCR_FEASIBILITY.md and RELEASE_GATES.md.
 
 No automatic batch OCR, reading-order detection, handwriting accuracy
 claim, extra runtime dependencies or version increment.
+
+## Phase 5C3H7: find and correct reviewed text
+
+After loading recognized text or another reviewed source, open **Find and
+correct text** below the editable text. Enter the exact text and replacement.
+Matching is literal and case-sensitive, including Khmer combining marks,
+spacing and punctuation; no regex, Unicode normalization, dictionary or
+automatic correction is applied. An empty replacement removes matched text.
+Each input allows up to 160 Unicode code points on one line.
+
+Navigate the matching line previews with Previous/Next (Enter in Find
+advances to the next match; Enter in replacement does not submit).
+**Replace selected** changes only the highlighted occurrence;
+**Replace all** changes all non-overlapping exact occurrences, without
+recursively matching the replacement. Changes that would make a blank,
+invalid, or over-limit draft are refused before applying them. Use
+**Undo last correction** to restore the prior draft once. Manual body
+editing, loading a different source/draft, saving, resetting or closing
+the library invalidates the correction undo snapshot. This is not a
+general edit history. Search and replacement values are local temporary
+UI state; no inference, storage or network request occurs from correction.
+Review corrections against the document and explicitly save the text
+only when ready. The correction tool works independently on every
+platform; the underlying OCR accuracy is unchanged.
