@@ -366,10 +366,10 @@ async function createWindow(){
                 prompt.value='Fixture document line one.\\nFixture document line two.';prompt.dispatchEvent(new Event('input'));
                 const reportReady=await waitFor(()=>!send.disabled);
                 send.click();
-                const reportDone=await waitFor(()=>stop.hidden&&!prompt.value&&document.querySelector('.research-evidence summary')?.textContent.includes('(2)'));
+                const reportDone=await waitFor(()=>stop.hidden&&!prompt.value&&document.querySelector('.research-evidence summary')?.textContent.includes('(1)'));
                 const reportState=await window.samithLocal.state();
                 const reportDetails=document.querySelector('.research-evidence');
-                const reportChecked=reportReady&&reportDone&&reportState.ok&&reportState.data.conversations.length===11&&reportState.data.conversations[0].messages[0].content.startsWith('Write a research report')&&reportDetails?.querySelectorAll('li').length===2&&!document.querySelector('#export-format option[value="report-json"]').disabled;
+                const reportChecked=reportReady&&reportDone&&reportState.ok&&reportState.data.conversations.length===11&&reportState.data.conversations[0].messages[0].content.startsWith('Write a research report')&&reportDetails?.querySelectorAll(':scope > ul li').length===1&&reportDetails?.querySelector('.research-coverage')?.textContent.includes('1/2')&&reportDetails?.querySelector('.research-uncited li')?.value===2&&!document.querySelector('#export-format option[value="report-json"]').disabled;
                 streamChecked=reportChecked&&knowledgeChecked&&workflowChecked&&ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
             }
             return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer,khmerFont};

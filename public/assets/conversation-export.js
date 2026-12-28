@@ -40,6 +40,14 @@
         }
         return {language:language==='English'?'en':'km',source,reply:assistant.content,references:{status:invalid.size?'invalid':valid.size?'valid':'missing',valid:[...valid].sort((a,b)=>a-b),invalid:[...invalid]}};
     }
+    // Coverage is a count of excerpt lines referenced at least once, not a
+    // completeness or factual-accuracy score. Blank lines are not evidence.
+    function sourceCoverage(report){
+        const cited=new Set(report.references.valid);
+        const nonblank=report.source.filter(line=>line.text.trim()).map(line=>line.line);
+        const uncited=nonblank.filter(line=>!cited.has(line));
+        return {nonblank:nonblank.length,cited:nonblank.length-uncited.length,uncited};
+    }
     function latestReport(messages){
         if(!Array.isArray(messages)||messages.length>80||messages.length%2)return null;
         for(let i=messages.length-1;i>0;i-=2){const report=reportAt(messages,i);if(report)return report;}
@@ -65,16 +73,30 @@
             const item=document.createElement('li');item.textContent='⚠ '+token;list.append(item);
         }
         if(list.childElementCount)details.append(list);
+        const coverage=sourceCoverage(report),status=document.createElement('p');
+        status.className='research-coverage';
+        status.textContent=labels.reportCoverage+' '+coverage.cited+'/'+coverage.nonblank+' · '+labels.reportUncited+' '+coverage.uncited.length;
+        details.append(status);
+        if(coverage.uncited.length){
+            const uncited=document.createElement('details'),toggle=document.createElement('summary'),remaining=document.createElement('ol');
+            uncited.className='research-uncited';toggle.textContent=labels.reportInspectUncited;
+            for(const line of coverage.uncited){
+                const item=document.createElement('li');
+                item.value=line;item.textContent=report.source[line-1].text;remaining.append(item);
+            }
+            uncited.append(toggle,remaining);details.append(uncited);
+        }
         return details;
     }
     function serializeReport(chat,format){
         const report=latestReport(chat.messages);
         if(!report)throw Error('No saved report-format turn');
         const note='Line-reference syntax and range only; verify that each cited line supports the claim. Report format does not establish provenance.';
-        const data={format:'samith-ai-research-report',schema:1,title:chat.title,...report,note};
+        const data={format:'samith-ai-research-report',schema:1,title:chat.title,...report,coverage:sourceCoverage(report),note};
         const content=format==='report-json'?JSON.stringify(data,null,2)+'\n':[
             '# Samith AI research report',literal(chat.title),note,'## Saved report',literal(report.reply),
             '## Reference check',literal(JSON.stringify(report.references,null,2)),
+            '## Source-line coverage (not an accuracy score)',literal(JSON.stringify(sourceCoverage(report),null,2)),
             '## Numbered source excerpt',literal(report.source.map(line=>'L'+line.line+': '+line.text).join('\n'))].join('\n\n')+'\n';
         return {content,filename:'samith-ai-research-report.'+formats[format].extension,mime:formats[format].mime,label:formats[format].label,extension:formats[format].extension};
     }
@@ -99,6 +121,6 @@
             chat.messages.some(m=>m.content.toLowerCase().includes(needle)))
             .map(({id,title})=>({id,title}));
     }
-    const api=Object.freeze({serialize,searchLocal,reportAt,latestReport,updateReportFormats,evidenceDetails});
+    const api=Object.freeze({serialize,searchLocal,reportAt,latestReport,sourceCoverage,updateReportFormats,evidenceDetails});
     if(typeof module==='object'&&module.exports)module.exports=api;else root.SamithConversationExport=api;
 })(globalThis);

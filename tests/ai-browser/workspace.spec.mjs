@@ -450,17 +450,27 @@ test('bounded text and Office import, citation grounding and honest file boundar
   await page.screenshot({path:test.info().outputPath('documents-desktop-preview.png')});
   await page.locator('#ai-task-primary').selectOption('report');
   await send.click();
-  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Report fixture findings [L1] [L2]');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Report fixture findings [L1]');
   await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check: cited line numbers exist');
   await expect(page.locator('[data-role="user"] p')).toContainText('L2: Fixture document line two.');
   await expect(page.locator('#ai-conversation-title')).toHaveText('AI Documents');
   await page.reload();
   await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check');
   const details=page.locator('.research-evidence');
-  await expect(details.locator('summary')).toHaveText('Inspect cited source lines (2)');
-  await details.locator('summary').click();
-  await expect(details.locator('li')).toHaveText(['L1: Fixture document line one.','L2: Fixture document line two.']);
-  await page.screenshot({path:test.info().outputPath('research-report-evidence.png')});
+  await expect(details.locator(':scope > summary')).toHaveText('Inspect cited source lines (1)');
+  await details.locator(':scope > summary').click();
+  await expect(details.locator(':scope > ul li')).toHaveText(['L1: Fixture document line one.']);
+  await expect(details.locator('.research-coverage')).toHaveText('Cited source lines: 1/2 · Uncited source lines: 1');
+  await details.locator('.research-uncited summary').click();
+  await expect(details.locator('.research-uncited li')).toHaveText('Fixture document line two.');
+  await expect(details.locator('.research-uncited li')).toHaveAttribute('value','2');
+  await details.locator('.research-uncited li').scrollIntoViewIfNeeded();
+  await page.screenshot({path:test.info().outputPath('research-report-evidence-preview.png')});
+  await page.setViewportSize({width:390,height:844});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await details.locator('.research-uncited li').scrollIntoViewIfNeeded();
+  await page.screenshot({path:test.info().outputPath('research-report-mobile-preview.png')});
+  await page.setViewportSize({width:1440,height:900});
   for(const format of ['report-md','report-json']){
     await page.locator('#ai-export-format').selectOption(format);
     const promise=page.waitForEvent('download');await page.locator('#ai-export').click();
@@ -468,7 +478,8 @@ test('bounded text and Office import, citation grounding and honest file boundar
     expect(exported.suggestedFilename()).toBe('samith-ai-research-report.'+format.slice(7));
     if(format==='report-json'){
       const parsed=JSON.parse(content);
-      expect(parsed.references).toEqual({status:'valid',valid:[1,2],invalid:[]});
+      expect(parsed.references).toEqual({status:'valid',valid:[1],invalid:[]});
+      expect(parsed.coverage).toEqual({nonblank:2,cited:1,uncited:[2]});
       expect(parsed.source).toEqual([{line:1,text:'Fixture document line one.'},{line:2,text:'Fixture document line two.'}]);
     }else expect(content).toContain('L2: Fixture document line two.');
   }

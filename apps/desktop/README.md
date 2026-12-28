@@ -44,3 +44,5 @@ Phase 5C3C: browse exact saved passages offline, select passages or whole excerp
 Phase 5C3D: locally review a UTF-8 TXT/MD/CSV/JSON file up to 64 KiB as smaller editable source excerpts. No full file upload or automatic save/indexing. Developer-only [retrieval benchmark](../../docs/ai/RETRIEVAL_EVALUATION.md) uses the installed approved local engine; no website dependency, model pull or version change.
 
 Phase 5C3E: prepare a local research report from reviewed excerpts, inspect cited lines in saved replies, and explicitly export the latest report as Markdown or JSON using the native save dialog. Same local engine and history, no website access, migration, new dependency or version change. See [document workflow](../../docs/ai/DOCUMENTS.md).
+
+Phase 5C3F: inspect cited/uncited source lines from completed local reports, and export coverage with the reviewed source. [Developer report evaluation](../../docs/ai/REPORT_EVALUATION.md) is an explicit source-checkout benchmark on the installed local engine, with no website dependency or new model/dependency.

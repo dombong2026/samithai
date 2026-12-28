@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{
             const office=comparison&&prompt.includes('L2: Quarter report\nL3: Profit improved.')&&prompt.includes('L7: A1: Revenue | B1: 42 | C1: [formula omitted]')&&prompt.includes('L12: Milestone\nL13: Next steps')&&!prompt.includes('private-')&&!prompt.includes('999');
             const pdf=comparison&&prompt.includes('L2: --- PDF page 1 ---\nL3: Fixture first page.\nL4: --- PDF page 2 ---\nL5: Fixture second page.')&&prompt.includes('L8: Comparison text')&&!prompt.includes('private-');
             if(body.messages.length!==1||!(summary||report||office||pdf||(sources&&(question||comparison)))){res.writeHead(400);res.end();return;}
-            res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame(report?'Report fixture findings [L1] [L2]':pdf?'PDF fixture result [L3] [L5] [L8]':office?'Office fixture result [L2] [L7] [L12]':summary?'Document fixture result [L1]':'Document fixture result [L2] [L5]',true));return;
+            res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame(report?'Report fixture findings [L1]':pdf?'PDF fixture result [L3] [L5] [L8]':office?'Office fixture result [L2] [L7] [L12]':summary?'Document fixture result [L1]':'Document fixture result [L2] [L5]',true));return;
         }
         const task=prompt.match(/\n\nUser input:\nfixture (writer|developer|translator)$/);
         if(task){
