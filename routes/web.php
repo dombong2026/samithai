@@ -40,6 +40,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/models', [AiWorkspaceController::class, 'models'])->middleware('throttle:20,1,ai-models')->name('models');
         Route::post('/chat', [AiWorkspaceController::class, 'chat'])->middleware('throttle:5,1,ai-inference')->name('chat');
         Route::get('/conversations', [AiConversationController::class, 'index'])->middleware('throttle:60,1,ai-history-read')->name('conversations.index');
+        Route::post('/conversations/search', [AiConversationController::class, 'search'])->middleware('throttle:8,1,ai-history-search')->name('conversations.search');
         Route::post('/conversations', [AiConversationController::class, 'create'])->middleware('throttle:20,1,ai-history-write')->name('conversations.create');
         Route::get('/conversations/{conversation}', [AiConversationController::class, 'show'])->whereUuid('conversation')->middleware('throttle:60,1,ai-history-read')->name('conversations.show');
         Route::patch('/conversations/{conversation}', [AiConversationController::class, 'rename'])->whereUuid('conversation')->middleware('throttle:20,1,ai-history-write')->name('conversations.rename');

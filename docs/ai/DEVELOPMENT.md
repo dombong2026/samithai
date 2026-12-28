@@ -22,7 +22,7 @@ No runtime loading the website into desktop, web credentials on desktop, shared 
 ## Infrastructure and boundaries
 
 Web browser -> HTTPS Laravel -> authenticated CSRF protected same-origin endpoints -> approved fixed loopback Ollama deployment. For separated inference hosts use a separately reviewed authenticated private proxy, not public port 11434. Keep the hosted inference and mail flags disabled until real infrastructure acceptance. Bound model selection, input, timeouts, concurrency, cancellation, IP/user throttling and history size; no prompt/secret logs. Web data remains in its own database, private media is never made public. Desktop renderer has no network, local Ollama API only via tightly scoped IPC; no arbitrary shell execution or external provider fallback. Desktop uses local history and user-controlled local models. Preserve locks and audit all dependencies.
-See DOCUMENTS.md for bounded UTF-8 document analysis; explicit trust boundary and consent. Code task results are text, not executable.
+See DOCUMENTS.md for bounded UTF-8 document analysis and WORKSPACE_HISTORY.md for private history search, draft reuse and portable exports; explicit trust boundary and consent. Code task results are text, not executable.
 Existing production data and private files remain untouched by source cleanup. A fresh database only includes AI, accounts, audit/support and Laravel infrastructure. Keep historical tables intact if present and never run destructive migration/reset against production. Git history retains exact prior source. Verify a restored data clone and safe rollback before any live change.
 
 ## Phases and acceptance
@@ -36,7 +36,8 @@ Existing production data and private files remain untouched by source cleanup. A
 | 5B1 | Multi-source text comparison, document Q&A, raw CSV/JSON, atomic selection of up to three files | Structured prompt, browser and native fixture tests; source labels and privacy boundaries |
 | 5B2A | Local, text-only OOXML (Word DOCX, Excel XLSX, PowerPoint PPTX) extraction; live excerpt count and clear | Bounds, ZIP consistency, CRC and XML constraints, browser/native fixture tests; no new dependencies |
 | 5B2B1 | Local selectable-text PDF extraction, explicit page markers, dedicated bounded worker; improved source review layout | Exact locked PDF.js package and license, audit, local/browser/native fixture and timeout tests |
-| 5B2B2 | Larger PDF excerpts, separately approved OCR for image-only/scanned PDFs | Review OCR licenses, offline language packs (including Khmer), resource isolation and corpus accuracy |
+| 5B2B2 | Larger PDF excerpts, separately approved OCR for image-only/scanned PDFs | Evaluated Tesseract.js 7.0.0 plus EN/KM data; deferred bundling until traineddata provenance, notices, isolated WASM permission, offline memory/time and accuracy are reviewed |
+| 5B3A | Private keyword search across saved titles, prompts and replies; reuse message as unsent draft; text/Markdown/JSON export | Web owner-scoped POST and validation; local desktop search; no inference, schema change, new dependency, synchronization or original file access. See WORKSPACE_HISTORY.md. |
 | 5C | Local knowledge base, retrieval and richer export | Tenant/local isolation, explicit consent, index deletion, documented privacy and model evaluation |
 | 6 | Optional creative/voice/agent capabilities | Only after scoped approval, permission/audit/security review |
 | 7 | Actual hosted inference/gpu capacity, backup/restore, SMTP, legal/privacy, signed native builds and controlled deployment | All release gates; no implicit live activation or production changes |

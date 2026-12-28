@@ -39,6 +39,48 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   const download=await downloadPromise;
   expect(download.suggestedFilename()).toBe('samith-ai-conversation.txt');
   expect(await readFile(await download.path(),'utf8')).toContain('safe literal');
+  // All formats preserve literal text and the JSON export excludes account UUIDs.
+  for(const format of ['md','json']){
+    await page.locator('#ai-export-format').selectOption(format);
+    const nextDownload=page.waitForEvent('download');await page.locator('#ai-export').click();
+    const exported=await nextDownload;expect(exported.suggestedFilename()).toBe('samith-ai-conversation.'+format);
+    const content=await readFile(await exported.path(),'utf8');
+    if(format==='json'){
+      expect(JSON.parse(content)).toEqual({format:'samith-ai-conversation',schema:1,title:'My private chat',messages:[
+        {role:'user',content:'Test workspace'},{role:'assistant',content:'<img src=x onerror=alert(1)> safe literal'}]});
+    }else expect(content).toContain('```text\n<img src=x onerror=alert(1)> safe literal\n```');
+  }
+  await page.locator('#ai-export-format').selectOption('txt');
+  const reuse=page.locator('[data-role="assistant"] [data-reuse]');
+  await page.locator('#ai-prompt').fill('Keep this draft');
+  await expect(reuse).toBeDisabled();
+  await page.locator('#ai-prompt').fill('');
+  await reuse.click();
+  await expect(page.locator('#ai-prompt')).toHaveValue('<img src=x onerror=alert(1)> safe literal');
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
+  await page.locator('#ai-prompt').fill('');
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  // On compact windows the sidebar must scroll instead of having its footer
+  // overlap the search or history controls.
+  await expect.poll(()=>page.evaluate(()=>{
+    const history=document.querySelector('.ai-history').getBoundingClientRect();
+    const footer=document.querySelector('.ai-sidebar-bottom').getBoundingClientRect();
+    return history.bottom<=footer.top+1;
+  })).toBe(true);
+  await page.locator('#ai-search-open').click({timeout:10000});
+  await expect(page.locator('#ai-search-dialog')).toBeVisible();
+  await page.locator('#ai-search-query').fill('safe literal');
+  const searchResponse=page.waitForResponse(r=>r.url().endsWith('/conversations/search')&&r.request().method()==='POST');
+  await page.locator('#ai-search-submit').click();
+  const searchData=await (await searchResponse).json();
+  expect(searchData.conversations).toHaveLength(1);expect(searchData.conversations[0].title).toBe('My private chat');
+  expect(searchData.conversations[0]).not.toHaveProperty('messages');
+  await expect(page.locator('#ai-search-results button')).toHaveText('My private chat');
+  await page.screenshot({path:test.info().outputPath('private-search-preview.png')});
+  await page.locator('#ai-search-results button').click();
+  await expect(page.locator('#ai-search-dialog')).toBeHidden();
+  await expect(page.locator('[data-role="assistant"] p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
+
   await page.locator('#ai-prompt').fill('Cancel fixture turn');
   await page.locator('#ai-send').click();
   await expect(page.locator('[data-role="assistant"][data-pending="true"] p')).toContainText('Unfinished fixture');
@@ -62,7 +104,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.locator('#ai-history-search').fill('missing');
   await expect(page.locator('#ai-history-list button')).toHaveCount(0);
   await page.locator('#ai-history-search').fill('private');
-  await page.locator('#ai-history-list').getByRole('button',{name:'My private chat'}).click();
+  await page.locator('#ai-history-list').getByRole('button',{name:'My private chat'}).click({timeout:10000});
   await expect(page.locator('#ai-conversation-title')).toHaveText('My private chat');
   await page.locator('#ai-delete').click();
   await page.locator('#ai-delete-dialog button[type="submit"]').click();

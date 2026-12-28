@@ -8,9 +8,10 @@ const {createOllama,LocalError,CATALOG}=require('./local-ollama.cjs');
 const {History,MAX_MESSAGES}=require('./history.cjs');
 const {compileTask}=require('./task-prompt.cjs');
 const {checkedReply}=require('./document-prompt.cjs');
+const {serialize}=require('./renderer/conversation-export.js');
 
 const PAGE='samith://workspace/index.html';
-const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/pdf-text.js','/pdfjs/pdf.module.js','/pdfjs/pdf.worker.js','/pdfjs/LICENSE.txt','/pdfjs/manifest.json','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
+const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/conversation-export.js','/pdf-text.js','/pdfjs/pdf.module.js','/pdfjs/pdf.worker.js','/pdfjs/LICENSE.txt','/pdfjs/manifest.json','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
 const CSP="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
 const smoke=app.commandLine.hasSwitch('samith-smoke-test');
 const fixtureSmoke=smoke&&app.commandLine.hasSwitch('samith-smoke-fixture');
@@ -63,12 +64,12 @@ function installHandlers(){
     },{needsStorage:true});
     // Destination is chosen explicitly using the native dialog; no renderer
     // file paths, arbitrary filesystem IPC, or network transfer.
-    expose('samith:export-chat',async id=>{
+    expose('samith:export-chat',async(id,format='txt')=>{
         const item=history.find(id);
-        const result=await dialog.showSaveDialog(win,{title:'Export conversation',defaultPath:'samith-ai-conversation.txt',filters:[{name:'Text',extensions:['txt']}]});
+        let exported;try{exported=serialize(item,format);}catch{throw new LocalError('invalid');}
+        const result=await dialog.showSaveDialog(win,{title:'Export conversation',defaultPath:exported.filename,filters:[{name:exported.label,extensions:[exported.extension]}]});
         if(result.canceled||!result.filePath)return false;
-        const text=[item.title||'Samith AI',...item.messages.map(m=>(m.role==='user'?'You':'Samith AI')+'\n'+m.content)].join('\n\n');
-        try{await fsSync.promises.writeFile(result.filePath,text,{encoding:'utf8',mode:0o600});}catch{throw new LocalError('storage');}
+        try{await fsSync.promises.writeFile(result.filePath,exported.content,{encoding:'utf8',mode:0o600});}catch{throw new LocalError('storage');}
         return true;
     },op);
     expose('samith:models',()=>ollama.list());
@@ -156,6 +157,22 @@ async function createWindow(){
                 const partial=await waitFor(()=>document.getElementById('messages').textContent.includes('Fixture ')&&!stop.hidden);
                 const completed=await waitFor(()=>stop.hidden&&document.getElementById('messages').textContent.includes('Fixture reply'));
                 const stored=await window.samithLocal.state();
+                // Search saved local message content; select a result; reuse
+                // a committed message without inference or overwriting a draft.
+                const searchOpen=document.getElementById('search-open'),searchQuery=document.getElementById('search-query');
+                searchOpen.click();searchQuery.value='Fixture reply';searchQuery.dispatchEvent(new Event('input'));
+                document.getElementById('search-submit').click();
+                const matching=await waitFor(()=>document.querySelectorAll('#search-results button').length===1);
+                document.querySelector('#search-results button')?.click();
+                const selected=await waitFor(()=>!document.getElementById('search-dialog').open&&document.querySelector('[data-role="assistant"] [data-reuse]')&&!document.getElementById('search-open').disabled);
+                const reuse=document.querySelector('[data-role="assistant"] [data-reuse]');
+                prompt.value='Existing draft';prompt.dispatchEvent(new Event('input'));
+                const guarded=!!reuse?.disabled;
+                prompt.value='';prompt.dispatchEvent(new Event('input'));reuse?.click();
+                const reused=prompt.value==='Fixture reply'&&document.querySelectorAll('[data-role="assistant"]').length===1;
+                const deniedExport=await window.samithLocal.exportChat(stored.data.selectedId,'exe');
+                const workflowChecked=matching&&selected&&guarded&&reused&&!deniedExport.ok&&deniedExport.error==='invalid';
+
                 prompt.value='fixture cancel';prompt.dispatchEvent(new Event('input'));send.click();
                 const canStop=await waitFor(()=>document.getElementById('messages').textContent.includes('Unfinished')&&!stop.hidden);
                 stop.click();
@@ -219,7 +236,7 @@ async function createWindow(){
                 const pdfDone=await waitFor(()=>stop.hidden&&!prompt.value&&document.getElementById('messages').textContent.includes('PDF fixture result [L3] [L5] [L8]'));
                 const pdfState=await window.samithLocal.state();
                 tasksChecked=tasksChecked&&badPdf&&pdfLoaded&&pdfDone&&pdfState.ok&&pdfState.data.conversations.length===9&&pdfState.data.conversations[0].messages[0].content.includes('L5: Fixture second page.');
-                streamChecked=ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
+                streamChecked=workflowChecked&&ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
             }
             return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer,khmerFont};
         })()`);

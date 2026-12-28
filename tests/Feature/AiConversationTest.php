@@ -62,10 +62,12 @@ final class AiConversationTest extends TestCase
     {
         $id = (string) Str::uuid();
         $this->getJson(route('ai.conversations.index'))->assertUnauthorized();
+        $this->postJson(route('ai.conversations.search'), ['query'=>'Private'])->assertUnauthorized();
         $this->postJson(route('ai.conversations.turn',$id),$this->turnInput())->assertUnauthorized();
         $this->actingAs(User::factory()->create());
         config(['ai_workspace.enabled'=>false]);
         $this->getJson(route('ai.conversations.index'))->assertNotFound();
+        $this->postJson(route('ai.conversations.search'), ['query'=>'Private'])->assertNotFound();
         $this->postJson(route('ai.conversations.create'),['title'=>'No'])->assertNotFound();
         $this->getJson(route('ai.conversations.show',$id))->assertNotFound();
         $this->patchJson(route('ai.conversations.rename',$id),['title'=>'No','revision'=>0])->assertNotFound();
@@ -99,6 +101,48 @@ final class AiConversationTest extends TestCase
         $this->deleteJson(route('ai.conversations.destroy',$id),['revision'=>0])->assertStatus(409);
         $this->deleteJson(route('ai.conversations.destroy',$id),['revision'=>1])->assertOk();
         $this->assertDatabaseMissing('ai_conversations',['id'=>$id]);
+        Http::assertNothingSent();
+    }
+
+    public function test_private_literal_full_history_search_includes_titles_prompts_and_replies(): void
+    {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $store = app(\App\Support\AiConversationStore::class);
+        $title = $store->create($owner->id, 'My UNIQUE title');
+        $body = $store->create($owner->id, 'Body chat');
+        $store->append($body, 0, 'test:local', 'Source contains 100%_MATCH', 'តេស្ត ខ្មែរ ការឆ្លើយ');
+        $outsider = User::factory()->create();
+        $private = $store->create($outsider->id, 'Private outsider');
+        $store->append($private, 0, 'test:local', '100%_MATCH', 'ខ្មែរ');
+        $search = fn (string $query) => $this->postJson(route('ai.conversations.search'), ['query'=>$query]);
+        $search('unique')->assertOk()->assertJsonCount(1, 'conversations')
+            ->assertJsonPath('conversations.0.id', $title->id)
+            ->assertJsonMissingPath('conversations.0.messages')
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $search('100%_match')->assertOk()->assertJsonCount(1, 'conversations')
+            ->assertJsonPath('conversations.0.id', $body->id)->assertJsonMissingPath('conversations.0.messages');
+        $search('ខ្មែរ')->assertOk()->assertJsonCount(1, 'conversations')
+            ->assertJsonPath('conversations.0.id', $body->id);
+        $search('100XXMATCH')->assertOk()->assertExactJson(['conversations'=>[]]);
+        $search('outsider')->assertOk()->assertExactJson(['conversations'=>[]]);
+        $this->actingAs($outsider);
+        $search('unique')->assertOk()->assertExactJson(['conversations'=>[]]);
+        $search('100%_match')->assertOk()->assertJsonCount(1, 'conversations')
+            ->assertJsonPath('conversations.0.id', $private->id);
+        $this->assertStringNotContainsString('100%_MATCH', DB::table('ai_conversations')->where('id', $body->id)->value('messages'));
+        Http::assertNothingSent();
+    }
+
+    public function test_full_history_search_rejects_invalid_input_and_is_rate_limited(): void
+    {
+        $this->actingAs(User::factory()->create());
+        foreach ([[], ['query'=>[]], ['query'=>''], ['query'=>str_repeat('ខ',101)], ['query'=>"a\nb"], ['query'=>'ok','user_id'=>1]] as $input) {
+            $this->postJson(route('ai.conversations.search'), $input)->assertUnprocessable();
+        }
+        $this->postJson(route('ai.conversations.search'), ['query'=>'one'])->assertOk();
+        $this->postJson(route('ai.conversations.search'), ['query'=>'two'])->assertOk();
+        $this->postJson(route('ai.conversations.search'), ['query'=>'three'])->assertTooManyRequests();
         Http::assertNothingSent();
     }
 
