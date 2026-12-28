@@ -61,4 +61,6 @@ QA: exact source parity and package integrity; unit collector and bounds tests; 
 
 ## Next Phase 5B2B2 / 5C
 
+Phase 5B3A implements literal conversation search, draft reuse and portable conversation exports (see WORKSPACE_HISTORY.md). It does not index original files or claim retrieval-augmented generation. OCR dependencies were evaluated separately; no OCR code or language model dependency is included in this change.
+
 Evaluate offline OCR engines and Khmer language resources, license/security review, bounded page-image decoding, measured CPU/memory/time, explicit consent and cleanup. Then design chunking and retrieval/indexing for larger sources, private per-user or per-device storage, deletion/retention and factual citation evaluation. Do not claim image-only PDF or arbitrary larger document support until implemented and verified. No automatic cloud upload or cross-app dependency; keep v0.0.1.

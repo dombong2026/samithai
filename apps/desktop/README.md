@@ -26,3 +26,7 @@ Electron version is pinned and dependency lock is committed. Review dependency n
 Document analysis supports explicit bounded UTF-8 TXT/Markdown/CSV/JSON import and local DOCX/XLSX/PPTX/PDF text extraction, multi-source comparison and document Q&A using the local Ollama model; see ../../docs/ai/DOCUMENTS.md. It does not upload documents to the web service.
 
 PDF support uses a pinned local PDF.js build. The desktop npm commands prepare the bundled library and worker automatically from the independently locked desktop dependencies. No external PDF service or runtime web dependency is needed. OCR and image-only PDFs remain unsupported.
+
+### Private conversation tools (Phase 5B3A)
+
+Use **Search conversations** in the sidebar to find saved title or message text, without Ollama or network access. Select a result to open it. **Use as draft** fills an empty composer with a saved message; it never sends or replaces an unsent draft. Select Text, Markdown or JSON before choosing Export; the native save dialog selects the destination. Exported files are plaintext and may contain private information. No website, account, sync or new data schema is needed. See [workspace history](../../docs/ai/WORKSPACE_HISTORY.md).

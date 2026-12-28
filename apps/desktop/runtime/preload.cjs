@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('samithLocal',Object.freeze({
     models:()=>ipcRenderer.invoke('samith:models'),
     send:(id,model,prompt,task)=>ipcRenderer.invoke('samith:send',id,model,prompt,task),
     copyMessage:(id,index)=>ipcRenderer.invoke('samith:copy-message',id,index),
-    exportChat:id=>ipcRenderer.invoke('samith:export-chat',id),
+    exportChat:(id,format)=>ipcRenderer.invoke('samith:export-chat',id,format),
     catalog:()=>ipcRenderer.invoke('samith:catalog'),
     pull:model=>ipcRenderer.invoke('samith:pull',model),
     cancel:kind=>ipcRenderer.invoke('samith:cancel',kind),

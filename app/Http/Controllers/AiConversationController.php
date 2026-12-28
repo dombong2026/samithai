@@ -29,6 +29,21 @@ final class AiConversationController extends Controller
         return response()->json(['conversations' => $store->list($this->user($request))]);
     }
 
+    public function search(Request $request, AiConversationStore $store): JsonResponse
+    {
+        $user = $this->user($request);
+        abort_unless($request->isJson(), 415);
+        $data = $request->json()->all();
+        // Only accept a literal, short search phrase. No query-string terms,
+        // regex, database LIKE search, external inference or request echoing.
+        abort_unless(array_keys($data) === ['query'] && is_string($data['query']), 422);
+        $query = $data['query'];
+        abort_unless(mb_check_encoding($query, 'UTF-8') && mb_strlen($query, 'UTF-8') <= 100
+            && trim($query) !== '' && ! preg_match('/[\x00-\x1f\x7f]/', $query), 422);
+        return response()->json(['conversations' => $store->search($user, trim($query))])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function show(Request $request, string $conversation, AiConversationStore $store): JsonResponse
     {
         return response()->json(['conversation' => $store->detail($store->find($this->user($request), $conversation))]);

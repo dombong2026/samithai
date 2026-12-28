@@ -9,10 +9,15 @@
     <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
     <script defer src="{{ asset('assets/pdf-text.js') }}?v={{ filemtime(public_path('assets/pdf-text.js')) }}"></script>
     <script defer src="{{ asset('assets/office-text.js') }}?v={{ filemtime(public_path('assets/office-text.js')) }}"></script>
+    <script defer src="{{ asset('assets/conversation-export.js') }}?v={{ filemtime(public_path('assets/conversation-export.js')) }}"></script>
     <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
 </head>
 <body class="ai-body" data-ai-workspace
     data-models-url="{{ route('ai.models') }}" data-history-url="{{ route('ai.conversations.index') }}"
+    data-search-url="{{ route('ai.conversations.search') }}"
+    data-searching="{{ __('ai.searching') }}" data-search-results="{{ __('ai.search_results') }}"
+    data-search-invalid="{{ __('ai.search_invalid') }}" data-search-draft="{{ __('ai.search_draft') }}"
+    data-reuse="{{ __('ai.reuse') }}" data-reused="{{ __('ai.reused') }}"
     data-loading="{{ __('ai.loading_models') }}" data-ready="{{ __('ai.ready') }}"
     data-empty="{{ __('ai.no_models') }}" data-unavailable="{{ __('ai.unavailable') }}"
     data-invalid="{{ __('ai.invalid') }}" data-busy="{{ __('ai.busy') }}"
@@ -48,6 +53,7 @@
                     <button type="button" class="ai-history-refresh" id="ai-history-refresh" aria-label="{{ __('ai.refresh_history') }}">{{ __('ai.refresh_history') }}</button></div>
                 <label class="ai-sr-only" for="ai-history-search">{{ __('ai.search_history') }}</label>
                 <input id="ai-history-search" type="search" maxlength="100" placeholder="{{ __('ai.search_history') }}" autocomplete="off">
+                <button type="button" class="ai-secondary ai-search-open" id="ai-search-open">{{ __('ai.search_messages') }}</button>
                 <div id="ai-history-status" class="ai-history-status" role="status"></div>
                 <div id="ai-history-list" class="ai-history-list"></div>
             </section>
@@ -85,7 +91,13 @@
                     <h2 id="ai-conversation-title"></h2>
                     <div class="ai-conversation-actions">
                         <button type="button" class="ai-secondary" id="ai-rename">{{ __('ai.rename') }}</button>
-                        <button type="button" class="ai-secondary" id="ai-export">{{ __('ai.export') }}</button>
+                        <label class="ai-sr-only" for="ai-export-format">{{ __('ai.export_format') }}</label>
+                        <select id="ai-export-format" class="ai-export-format">
+                            <option value="txt">{{ __('ai.export_txt') }}</option>
+                            <option value="md">{{ __('ai.export_md') }}</option>
+                            <option value="json">{{ __('ai.export_json') }}</option>
+                        </select>
+                        <button type="button" class="ai-secondary" id="ai-export">{{ __('ai.export_file') }}</button>
                         <button type="button" class="ai-secondary ai-danger" id="ai-delete">{{ __('ai.delete') }}</button>
                     </div>
                 </div>
@@ -148,6 +160,18 @@
             </section>
         </main>
     </div>
+    <dialog id="ai-search-dialog" aria-labelledby="ai-search-heading" class="ai-search-dialog">
+        <h2 id="ai-search-heading">{{ __('ai.search_messages') }}</h2>
+        <p>{{ __('ai.search_help') }}</p>
+        <form id="ai-search-form" class="ai-search-form">
+            <label class="ai-sr-only" for="ai-search-query">{{ __('ai.search_query') }}</label>
+            <input id="ai-search-query" type="search" maxlength="100" required autocomplete="off" placeholder="{{ __('ai.search_query') }}">
+            <button type="submit" class="ai-send" id="ai-search-submit">{{ __('ai.search_submit') }}</button>
+        </form>
+        <p id="ai-search-status" class="ai-history-status" role="status"></p>
+        <div id="ai-search-results" class="ai-search-results"></div>
+        <div class="ai-dialog-actions"><button type="button" class="ai-secondary" id="ai-search-close">{{ __('ai.close') }}</button></div>
+    </dialog>
     <dialog id="ai-rename-dialog" aria-labelledby="ai-rename-heading">
         <form id="ai-rename-form">
             <h2 id="ai-rename-heading">{{ __('ai.rename') }}</h2>

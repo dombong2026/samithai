@@ -65,3 +65,16 @@ html[lang="km"] .welcome h1{letter-spacing:normal;line-height:1.6}
 .chat:has(#document-review:not([hidden])) .content:has(.welcome:not([hidden])){flex:0;min-height:0}
 .chat:has(#document-review:not([hidden])) .welcome{display:none}
 .composer:has(#document-review:not([hidden])) textarea{min-height:110px}
+
+/* Private history search and portable exports keep the same local UI language. */
+.search-open{min-height:42px;text-align:start;font-size:13px}
+.search-dialog{max-width:560px;max-height:calc(100dvh - 32px);overflow:auto}
+.search-dialog h2{margin:0;font-size:20px}
+.search-dialog>p{color:var(--muted);font-size:13px}
+.search-dialog .note[data-error="true"]{color:var(--danger)}
+.search-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.search-form input{flex:1;min-width:150px;margin:0}
+.search-results{display:grid;gap:4px;max-height:min(42vh,350px);overflow:auto}
+.search-results .chat-item{white-space:normal;overflow-wrap:anywhere}
+.export-format{max-width:100%;min-height:38px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:12px}
+.message-tools{flex-wrap:wrap;gap:4px}

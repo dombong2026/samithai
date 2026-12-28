@@ -11,7 +11,9 @@
     const welcome = byId('ai-welcome'), log = byId('ai-messages'), chatStatus = byId('ai-chat-status');
     const history = byId('ai-history-list'), historyStatus = byId('ai-history-status'), search = byId('ai-history-search');
     const historyRefresh = byId('ai-history-refresh'), bar = byId('ai-conversation-bar');
-    const rename = byId('ai-rename'), remove = byId('ai-delete'), exportChat = byId('ai-export');
+    const rename = byId('ai-rename'), remove = byId('ai-delete'), exportChat = byId('ai-export'), exportFormat=byId('ai-export-format');
+    const searchDialog=byId('ai-search-dialog'),searchOpen=byId('ai-search-open'),searchQuery=byId('ai-search-query'),searchSubmit=byId('ai-search-submit'),searchStatus=byId('ai-search-status'),searchResults=byId('ai-search-results');
+    let searchPending=false,searchVersion=0;
     const taskMode=byId('ai-task-mode'), taskPrimary=byId('ai-task-primary'), taskSecondary=byId('ai-task-secondary');
     const taskLabels=JSON.parse(copy.taskLabels);
     const taskFields=byId('ai-task-options'), taskHint=byId('ai-task-hint');
@@ -64,6 +66,7 @@
     let chats = [], active = null, generating = false, checking = false, historyLoading = false, mutating = false;
     let operation = null, cancelling = false;
     const locked = () => generating || mutating;
+    const hasDraft=()=>!!prompt.value.trim()||!!documentQuestion.value.trim()||readingDocument;
     const setTheme = value => { root.dataset.theme = value; theme.setAttribute('aria-pressed', String(value === 'dark')); };
     let preferred;
     try { preferred = localStorage.getItem('samith-theme') || localStorage.getItem('samith-ai-v2-theme'); } catch {}
@@ -109,7 +112,10 @@
         stop.disabled = cancelling;
         for (const button of document.querySelectorAll('[data-ai-tool]')) button.disabled = busy || historyLoading;
         for (const button of history.querySelectorAll('button')) button.disabled = busy || historyLoading || checking;
-        for (const button of [rename, remove, exportChat]) button.disabled = busy || historyLoading || checking || !active;
+        searchOpen.disabled=busy||historyLoading||checking;
+        searchSubmit.disabled=searchPending||busy||!searchQuery.value.trim();
+        for(const button of log.querySelectorAll('[data-reuse]'))button.disabled=busy||hasDraft();
+        for (const button of [rename, remove, exportChat, exportFormat]) button.disabled = busy || historyLoading || checking || !active;
     };
     const headers = {'Accept':'application/json','X-CSRF-TOKEN':csrf};
     const codeFor = code => ({conflict:copy.conflict,limit:copy.limit,cancelled:copy.cancelled,model:copy.modelUnavailable,
@@ -175,7 +181,14 @@
                     try { await navigator.clipboard.writeText(message.content);button.textContent=copy.copied; }
                     catch { notice(chatStatus,copy.error,true); }
                 });
-                tools.append(button);article.append(tools);
+                const reuse=document.createElement('button');
+                reuse.type='button';reuse.className='ai-copy';reuse.dataset.reuse='true';reuse.textContent=copy.reuse;
+                reuse.disabled=locked()||hasDraft();
+                reuse.addEventListener('click',()=>{
+                    if(locked()||hasDraft())return;
+                    resetTask();prompt.value=message.content;notice(chatStatus,copy.reused);sync();prompt.focus();
+                });
+                tools.append(button,reuse);article.append(tools);
             }
             log.append(article);
         }
@@ -260,6 +273,43 @@
     });
     search.addEventListener('input',renderHistory);
     historyRefresh.addEventListener('click',()=>loadHistory(!active));
+    // Full-text search is an explicit, owner-scoped POST, independent of Ollama.
+    // Invalidate prior results on edit or close, including in-flight responses.
+    function clearSearch(){
+        searchVersion++;searchResults.replaceChildren();notice(searchStatus,'');
+    }
+    searchOpen.addEventListener('click',()=>{
+        if(locked()||historyLoading||checking)return;
+        searchQuery.value=search.value;clearSearch();searchDialog.showModal();sync();searchQuery.focus();
+    });
+    byId('ai-search-close').addEventListener('click',()=>searchDialog.close());
+    searchDialog.addEventListener('close',()=>{clearSearch();searchQuery.value='';sync();});
+    searchQuery.addEventListener('input',()=>{clearSearch();sync();});
+    byId('ai-search-form').addEventListener('submit',async event=>{
+        event.preventDefault();
+        if(searchPending||locked()||!searchDialog.open)return;
+        const query=searchQuery.value.trim();
+        clearSearch();
+        if(!query||[...query].length>100||/[\x00-\x1F\x7F]/.test(query)){notice(searchStatus,copy.searchInvalid,true);return;}
+        const version=searchVersion;searchPending=true;notice(searchStatus,copy.searching);sync();
+        try{
+            const data=await json(copy.searchUrl,'POST',{query});
+            if(version!==searchVersion||!searchDialog.open)return;
+            if(!Array.isArray(data.conversations)||data.conversations.length>100||!data.conversations.every(validSummary))throw new Error(copy.error);
+            notice(searchStatus,data.conversations.length?copy.searchResults+': '+data.conversations.length:copy.noResults);
+            for(const result of data.conversations){
+                const button=document.createElement('button');button.type='button';button.className='ai-history-item';button.textContent=result.title;
+                button.addEventListener('click',()=>{
+                    if(locked()||historyLoading||checking)return;
+                    if(hasDraft()&&!window.confirm(copy.searchDraft))return;
+                    searchDialog.close();void selectChat(result.id);
+                });
+                searchResults.append(button);
+            }
+        }catch(error){if(version===searchVersion&&searchDialog.open)notice(searchStatus,error.message||copy.error,true);}
+        finally{searchPending=false;sync();}
+    });
+
     document.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => {
         if (locked()) return;
         resetTask();prompt.value = button.dataset.prompt; sync(); prompt.focus();
@@ -320,9 +370,11 @@
     });
     exportChat.addEventListener('click',()=>{
         if(!active||locked())return;
-        const content=[active.title,...active.messages.map(message=>(message.role==='user'?copy.user:copy.assistant)+'\n'+message.content)].join('\n\n');
-        const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));
-        const link=document.createElement('a');link.href=url;link.download='samith-ai-conversation.txt';document.body.append(link);link.click();link.remove();
+        let exported;
+        try{exported=globalThis.SamithConversationExport.serialize(active,exportFormat.value,{user:copy.user,assistant:copy.assistant});}
+        catch{notice(chatStatus,copy.error,true);return;}
+        const url=URL.createObjectURL(new Blob([exported.content],{type:exported.mime}));
+        const link=document.createElement('a');link.href=url;link.download=exported.filename;document.body.append(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),1000);
     });
     async function readStream(response,onEvent) {

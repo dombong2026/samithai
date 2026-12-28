@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="app.css">
   <script defer src="pdf-text.js"></script>
   <script defer src="office-text.js"></script>
+  <script defer src="conversation-export.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -20,6 +21,7 @@
       <button id="models-nav" class="nav-button" type="button"><span class="glyph">▤</span><span data-i18n="modelManager">Model manager</span></button>
     </nav>
     <div class="history-header" data-i18n="history">Recent conversations</div>
+    <button type="button" class="secondary search-open" id="search-open" data-i18n="searchMessages">Search conversations</button>
     <div id="history" class="history" aria-label="Recent conversations"></div>
     <div class="side-bottom">
       <div class="local-mode"><span class="local-dot"></span><div><strong data-i18n="localMode">Local workspace</strong><small data-i18n="notSignedIn">No account required</small><small>v0.0.1</small></div></div>
@@ -43,7 +45,7 @@
     <section id="chat-panel" class="chat">
       <div class="chat-toolbar" id="chat-tools" hidden>
         <h2 id="chat-title"></h2>
-        <div><button type="button" class="subtle" id="export" data-i18n="export">Export text</button><button type="button" class="subtle" id="rename" data-i18n="rename">Rename</button><button type="button" class="subtle" id="delete" data-i18n="delete">Delete</button></div>
+        <div><label for="export-format" class="sr-only" data-i18n="exportFormat">Export format</label><select id="export-format" class="export-format"><option value="txt" data-i18n="exportTxt">Text (.txt)</option><option value="md" data-i18n="exportMd">Markdown (.md)</option><option value="json" data-i18n="exportJson">JSON (.json)</option></select><button type="button" class="subtle" id="export" data-i18n="exportFile">Export</button><button type="button" class="subtle" id="rename" data-i18n="rename">Rename</button><button type="button" class="subtle" id="delete" data-i18n="delete">Delete</button></div>
       </div>
       <div class="content" id="content">
         <div class="welcome" id="welcome">
@@ -108,6 +110,18 @@
     </section>
   </main>
 </div>
+<dialog id="search-dialog" class="search-dialog" aria-labelledby="search-heading">
+  <h2 id="search-heading" data-i18n="searchMessages">Search conversations</h2>
+  <p data-i18n="searchHelp">Search local saved conversations, including message text. No AI request is made.</p>
+  <form id="search-form" class="search-form">
+    <label class="sr-only" for="search-query" data-i18n="searchQuery">Search titles and messages</label>
+    <input id="search-query" type="search" maxlength="100" required autocomplete="off" placeholder="Search titles and messages">
+    <button id="search-submit" class="primary" type="submit" data-i18n="searchSubmit">Search</button>
+  </form>
+  <p class="note" id="search-status" role="status"></p>
+  <div id="search-results" class="search-results"></div>
+  <div class="dialog-actions"><button type="button" class="secondary" id="search-close" data-i18n="close">Close</button></div>
+</dialog>
 <dialog id="setup-dialog">
   <div class="dialog-heading"><h2 data-i18n="setup">Local AI setup</h2><button class="icon-button" id="close-setup" type="button" aria-label="Close">×</button></div>
   <ol><li data-i18n="setup1">Install official Ollama on this computer (ollama.com/download).</li><li data-i18n="setup2">Disable Ollama cloud features using server.json or OLLAMA_NO_CLOUD=1; restart and verify local-only mode.</li><li data-i18n="setup3">After Ollama is running in local-only mode, open Model manager to download a reviewed model.</li></ol>

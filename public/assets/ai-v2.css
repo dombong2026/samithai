@@ -241,3 +241,15 @@ html[lang="km"],[lang="km"]{font-family:"Noto Sans Khmer Variable","Noto Sans Kh
 .ai-chat:has(#ai-document-review:not([hidden])) .ai-content:has(#ai-welcome:not([hidden])){flex:0;min-height:0}
 .ai-chat:has(#ai-document-review:not([hidden])) #ai-welcome{display:none}
 .ai-composer:has(#ai-document-review:not([hidden])) textarea{min-height:110px}
+
+/* Private conversation search and format selection. */
+.ai-search-open{width:100%;text-align:start;min-height:42px;font-size:13px}
+.ai-search-dialog{max-width:560px;width:calc(100% - 32px);max-height:calc(100dvh - 32px);overflow:auto}
+.ai-search-dialog>p{color:var(--muted);font-size:13px}
+.ai-search-dialog .ai-history-status[data-error="true"]{color:var(--error)}
+.ai-search-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ai-search-form input{flex:1;min-width:150px}
+.ai-search-results{display:grid;gap:4px;max-height:min(42vh,350px);overflow:auto}
+.ai-search-results .ai-history-item{white-space:normal;overflow-wrap:anywhere}
+.ai-export-format{max-width:100%;min-height:38px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 8px;font:inherit;font-size:12px}
+.ai-message-tools{flex-wrap:wrap;gap:4px}
