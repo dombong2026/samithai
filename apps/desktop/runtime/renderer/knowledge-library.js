@@ -29,6 +29,9 @@
  });
  Object.assign(words.en,{passages:'Review saved passages',passageHelp:'Overlapping windows of up to 800 characters. Boundaries may split lines. Outer whitespace is omitted from the selection.',passage:'Passage',draftLines:'Draft',savedLines:'Saved excerpt',previous:'Previous',next:'Next',selectPassage:'Select passage',blankPassage:'This passage contains only whitespace.',summaryDraft:'Prepare summary draft',exportEvidence:'Export evidence',exportFormat:'Evidence format',exportHelp:'Exports contain private saved excerpts and the active meaning-search question, if any. Files are not encrypted or deleted by the library. No AI answer is generated.',exported:'Evidence exported.',exportCancelled:'Export cancelled.'});
  Object.assign(words.km,{passages:'ពិនិត្យផ្នែកអត្ថបទដែលបានរក្សាទុក',passageHelp:'ផ្នែកត្រួតគ្នារហូតដល់ ៨០០ តួអក្សរ។ ព្រំដែនអាចកាត់បន្ទាត់។ ចន្លោះទទេនៅដើមនិងចុងត្រូវបានដកចេញ។',passage:'ផ្នែក',draftLines:'សេចក្ដីព្រាង',savedLines:'អត្ថបទដែលបានរក្សាទុក',previous:'មុន',next:'បន្ទាប់',selectPassage:'ជ្រើសផ្នែក',blankPassage:'ផ្នែកនេះមានតែចន្លោះទទេ។',summaryDraft:'រៀបចំសេចក្ដីព្រាងសង្ខេប',exportEvidence:'នាំចេញភស្តុតាង',exportFormat:'ទម្រង់ភស្តុតាង',exportHelp:'ឯកសារនាំចេញមានអត្ថបទឯកជន និងសំណួរស្វែងរកតាមអត្ថន័យបច្ចុប្បន្ន ប្រសិនបើមាន។ បណ្ណាល័យមិនអ៊ិនគ្រីប ឬលុបឯកសារទាំងនេះទេ។ មិនបង្កើតចម្លើយ AI ទេ។',exported:'បាននាំចេញភស្តុតាង។',exportCancelled:'បានបោះបង់ការនាំចេញ។'});
+ Object.assign(words.en,{fileImport:'Review a larger text file',fileHelp:'TXT, MD, CSV or JSON · up to 64 KiB UTF-8 · divided into excerpts of up to 2,400 characters and 80 lines. Only sections you load and explicitly save enter your library. The file is held temporarily on this device; original file positions are not retained after saving.',chooseFile:'Choose text file',fileSection:'File section',fileClear:'Clear file',fileLoad:'Load section as new source',fileLoaded:'File reviewed. Choose a section to load.',fileDraft:'Section loaded as an unsaved source. Review the title and text, then save.',fileSource:'Imported excerpt',fileInvalid:'Choose a nonempty valid UTF-8 TXT, MD, CSV or JSON file no larger than 64 KiB, with at most 100 review sections.',fileReading:'Reading text file…',fileOriginal:'File positions (LF-normalized)',filePreview:'Selected file section'});
+ Object.assign(words.km,{fileImport:'ពិនិត្យឯកសារអត្ថបទធំជាងមុន',fileHelp:'TXT, MD, CSV ឬ JSON · UTF-8 រហូតដល់ ៦៤ KiB · បែងចែកជាផ្នែករហូតដល់ ២,៤០០ តួអក្សរ និង ៨០ បន្ទាត់។ មានតែផ្នែកដែលអ្នកបញ្ចូល និងរក្សាទុកដោយផ្ទាល់ប៉ុណ្ណោះចូលបណ្ណាល័យ។ ឯកសារស្ថិតលើឧបករណ៍នេះជាបណ្ដោះអាសន្ន។ ទីតាំងឯកសារដើមមិនត្រូវបានរក្សាទុកទេ។',chooseFile:'ជ្រើសឯកសារអត្ថបទ',fileSection:'ផ្នែកឯកសារ',fileClear:'សម្អាតឯកសារ',fileLoad:'បញ្ចូលផ្នែកជាប្រភពថ្មី',fileLoaded:'បានពិនិត្យឯកសារ។ ជ្រើសផ្នែកដើម្បីបញ្ចូល។',fileDraft:'បានបញ្ចូលផ្នែកជាប្រភពមិនទាន់រក្សាទុក។ ពិនិត្យចំណងជើង និងអត្ថបទ រួចរក្សាទុក។',fileSource:'អត្ថបទនាំចូល',fileInvalid:'ជ្រើសឯកសារ TXT, MD, CSV ឬ JSON UTF-8 មិនទទេ ទំហំមិនលើស ៦៤ KiB និងមិនលើស ១០០ ផ្នែក។',fileReading:'កំពុងអានឯកសារអត្ថបទ…',fileOriginal:'ទីតាំងឯកសារ (LF)',filePreview:'ផ្នែកឯកសារដែលបានជ្រើស'});
+ const FILE_BYTES=65536,FILE_CHARS=2400,FILE_LINES=80,FILE_SECTIONS=100;
  const idPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  const titleValid=value=>typeof value==='string'&&!!value.trim()&&[...value].length<=100&&!/[\x00-\x1f\x7f]/.test(value)&&!/[\uD800-\uDFFF]/u.test(value);
  const normalized=value=>value.replace(/\r\n?/g,'\n').trim();
@@ -44,6 +47,31 @@
   const start=offset+[...raw.slice(0,raw.length-raw.trimStart().length)].length,end=start+[...text].length-1;
   const line=i=>1+chars.slice(0,i).filter(c=>c==='\n').length;
   return {text,startChar:start+1,endChar:end+1,startLine:line(start),endLine:line(end)};
+ }
+ // Local-only larger-file review. No file path, upload, storage or inference.
+ // Cut at line boundaries where practical; retain every non-whitespace character
+ // exactly once. Coordinates are relative to normalized UTF-8 file text, not bytes.
+ function reviewFile(name,bytes){
+  const bad=()=>{throw Object.assign(Error('Invalid text review file'),{code:'invalid'})};
+  if(typeof name!=='string'||!(/\.(txt|md|csv|json)$/i.test(name))||!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>FILE_BYTES)bad();
+  let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes).replace(/\r\n?/g,'\n')}catch{bad()}
+  if(!text.trim()||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)||/[\uD800-\uDFFF]/u.test(text))bad();
+  const chars=[...text],sections=[];
+  for(let offset=0;offset<chars.length;){
+   let end=offset,lastLF=-1,lines=0;
+   while(end<chars.length&&end-offset<FILE_CHARS){
+    if(chars[end++]==='\n'){lastLF=end;if(++lines===FILE_LINES)break}
+   }
+   // Avoid splitting a line when the last complete line occupies at least half
+   // the target. Long single lines still advance by the hard code-point cap.
+   if(end<chars.length&&end-offset===FILE_CHARS&&lastLF>offset&&lastLF-offset>=FILE_CHARS/2)end=lastLF;
+   const excerpt=span(chars,offset,end-offset);offset=end;
+   if(!excerpt)continue;
+   if(!bodyValid(excerpt.text)||sections.length>=FILE_SECTIONS)bad();
+   sections.push(excerpt);
+  }
+  if(!sections.length)bad();
+  return sections;
  }
  function passageWindows(body){
   if(!bodyValid(body)||body.includes('\r')||[...body].length>2500||body.split('\n').length>80)return [];
@@ -106,13 +134,18 @@
  }
  function mount({transport,platform,semanticEnabled=false,indexEnabled=false,canOpen,readDraft,useDraft,focusDraft}){
   const $=id=>document.getElementById('knowledge-'+id),dialog=$('dialog'),open=$('open'),title=$('title'),body=$('body'),query=$('search');
-  let current=null,items=[],selected=[],busy=false,semanticQuery=null,semanticExamined=0,indexMode=false,indexStale=0,indexed=[],indexKnown=false,currentPart=1;
+  let current=null,items=[],selected=[],busy=false,semanticQuery=null,semanticExamined=0,indexMode=false,indexStale=0,indexed=[],indexKnown=false,currentPart=1,fileSections=[],filePart=0,fileReadId=0,fileReading=false,fileNotice='',fileError=false;
   const t=k=>(words[document.documentElement.lang==='km'?'km':'en'][k]||words.en[k]||k);
   const clean=()=>current?title.value===current.title&&body.value===current.body:!title.value&&!body.value;
   const confirmDiscard=()=>clean()||root.confirm(t('discard'));
   function status(key='',error=false){$('status').textContent=key?t(key):'';$('status').dataset.error=String(error)}
   function basketStatus(key='',error=false){$('selection-notice').textContent=key?t(key):'';$('selection-notice').dataset.error=String(error)}
   function semanticStatus(key='',error=false){$('semantic-status').textContent=key?t(key):'';$('semantic-status').dataset.error=String(error)}
+  function clearFile(){
+   fileReadId++;fileReading=false;fileSections=[];filePart=0;fileNotice='';fileError=false;$('file-input').value='';
+   $('file-review').open=false;
+  }
+  function fileStatus(key='',error=false){fileNotice=key;fileError=error;sync()}
   function clearSemantic(){semanticQuery=null;semanticExamined=0;indexMode=false;indexStale=0;semanticStatus()}
   function translate(){
    open.querySelector('span[data-knowledge-label]').textContent=t('open');
@@ -147,6 +180,17 @@
    $('summary').disabled=busy||!selected.length;
    $('export').disabled=busy||!selected.length;
    $('export-format').disabled=busy;
+   const section=fileSections[filePart];
+   $('file-input').disabled=busy;
+   $('file-clear').disabled=busy||(!fileReading&&!fileSections.length&&!fileNotice);
+   $('file-controls').hidden=!section;
+   $('file-position').textContent=section?t('fileSection')+' '+(filePart+1)+' '+t('indexPartOf')+' '+fileSections.length+' · '+t('fileOriginal')+' L'+section.startLine+'–L'+section.endLine+' · '+t('characters')+' '+section.startChar+'–'+section.endChar:'';
+   $('file-preview').textContent=section?.text??'';
+   $('file-prev').disabled=busy||fileReading||filePart<=0;
+   $('file-next').disabled=busy||fileReading||filePart>=fileSections.length-1;
+   $('file-load').disabled=busy||fileReading||!section;
+   $('file-status').textContent=fileNotice?t(fileNotice):'';$('file-status').dataset.error=String(fileError);
+   $('file-preview').setAttribute('aria-label',t('filePreview'));
    $('copy').disabled=busy||!readDraft();
    $('save').disabled=busy||!titleValid(title.value)||!bodyValid(body.value)||(current&&clean());
    $('use').disabled=busy||!current||!clean();
@@ -211,12 +255,33 @@
   }
   open.addEventListener('click',()=>{
    if(!canOpen()||dialog.open)return;
-   current=null;items=[];selected=[];indexed=[];indexKnown=false;title.value='';body.value='';query.value='';status();basketStatus();clearSemantic();translate();render();
+   clearFile();current=null;items=[];selected=[];indexed=[];indexKnown=false;title.value='';body.value='';query.value='';status();basketStatus();clearSemantic();translate();render();
    dialog.showModal();void run(async()=>{await load();await refreshIndex();status()});
   });
   $('close').addEventListener('click',close);
   dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
-  dialog.addEventListener('close',()=>{if(dialog.open)return;current=null;items=[];selected=[];title.value='';body.value='';query.value='';$('list').replaceChildren();status();basketStatus();clearSemantic();renderBasket();});
+  dialog.addEventListener('close',()=>{if(dialog.open)return;clearFile();current=null;items=[];selected=[];title.value='';body.value='';query.value='';$('list').replaceChildren();status();basketStatus();clearSemantic();renderBasket();});
+  $('file-input').addEventListener('change',async()=>{
+   const file=$('file-input').files?.[0];$('file-input').value='';
+   if(!file||busy||!dialog.open)return;
+   const readId=++fileReadId;fileReading=true;fileSections=[];filePart=0;fileStatus('fileReading');
+   try{
+    if(!file.size||file.size>FILE_BYTES||!(/\.(txt|md|csv|json)$/i.test(file.name)))throw invalid();
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    if(readId!==fileReadId||!dialog.open)return;
+    fileSections=reviewFile(file.name,bytes);fileReading=false;fileStatus('fileLoaded');
+   }catch{
+    if(readId!==fileReadId||!dialog.open)return;
+    fileReading=false;fileSections=[];fileStatus('fileInvalid',true);
+   }
+  });
+  $('file-clear').addEventListener('click',()=>{if(!busy){clearFile();sync()}});
+  $('file-prev').addEventListener('click',()=>{if(!busy&&!fileReading&&filePart>0){filePart--;sync()}});
+  $('file-next').addEventListener('click',()=>{if(!busy&&!fileReading&&filePart<fileSections.length-1){filePart++;sync()}});
+  $('file-load').addEventListener('click',()=>{
+   const section=fileSections[filePart];if(busy||fileReading||!section||!confirmDiscard())return;
+   reset(section.text);title.value=t('fileSource')+' '+(filePart+1)+'/'+fileSections.length;status('fileDraft');fileStatus('fileDraft');title.focus();
+  });
   $('new').addEventListener('click',()=>{if(!busy&&confirmDiscard())reset()});
   $('copy').addEventListener('click',()=>{const text=readDraft();if(!busy&&text&&bodyValid(text)&&confirmDiscard())reset(text)});
   title.addEventListener('input',sync);body.addEventListener('input',sync);query.addEventListener('input',sync);
@@ -279,7 +344,7 @@
     // New revision is immediately authoritative even if a future list refresh fails.
     const {id,title:label,revision,updated_at}=current;
     items=[{id,title:label,revision,updated_at},...items.filter(s=>s.id!==id)].slice(0,50);
-    query.value='';clearSemantic();render();status('saved');
+    query.value='';clearSemantic();if(fileNotice==='fileDraft')fileStatus('fileLoaded');render();status('saved');
     try{await load();await refreshIndex()}catch{status('savedListError',true)}
    });
   });
@@ -332,6 +397,6 @@
   translate();
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  }
- const api=Object.freeze({mount,bodyValid,titleValid,composeSelection,reviewedSelection,passageWindows,bestPart,evidencePicks,prepareEvidence,serializeEvidence});
+ const api=Object.freeze({mount,bodyValid,titleValid,composeSelection,reviewedSelection,passageWindows,bestPart,evidencePicks,prepareEvidence,serializeEvidence,reviewFile});
  root.SamithKnowledgeLibrary=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

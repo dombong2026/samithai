@@ -39,6 +39,44 @@ final class AiKnowledgeIndexTest extends TestCase
         return app(AiKnowledgeStore::class)->create($owner->id,$title,$body);
     }
 
+    public function test_synthetic_bilingual_benchmark_uses_actual_web_transport_and_query_only_ranking(): void
+    {
+        $corpus = \Tests\Support\KnowledgeRetrievalBenchmark::corpus();
+        $dimension = count($corpus['sources']) + 2;
+        $vec = static fn ($i) => array_map(static fn ($j) => (int) ($i === $j), range(0, $dimension - 1));
+        $sequence = Http::sequence();
+        $expectedInputs = [];
+        foreach ($corpus['sources'] as $i=>$source) {
+            $chunks = AiKnowledgeIndex::chunks($source);
+            $expectedInputs[] = $chunks;
+            $vectors = [];
+            foreach ($chunks as $p=>$chunk) $vectors[] = $vec($source['id'] === 'handbook' && $p !== 2 ? $dimension - 1 : $i);
+            $sequence->push(['model'=>HostedOllama::EMBEDDING_MODEL,'embeddings'=>$vectors]);
+        }
+        foreach ($corpus['queries'] as $q) {
+            $expectedInputs[] = [$q['text']];
+            $i = array_search($q['source'], array_column($corpus['sources'], 'id'), true);
+            $sequence->push(['model'=>HostedOllama::EMBEDDING_MODEL,'embeddings'=>[$vec($i)]]);
+        }
+        Http::fake([
+            self::BASE.'/api/tags'=>fn()=>Http::response(['models'=>[['name'=>HostedOllama::EMBEDDING_MODEL,'size'=>100,'digest'=>$this->digest()]]]),
+            self::BASE.'/api/show'=>fn()=>Http::response(['capabilities'=>['embedding']]),
+            self::BASE.'/api/embed'=>$sequence,
+        ]);
+        $result = \Tests\Support\KnowledgeRetrievalBenchmark::evaluate([app(HostedOllama::class), 'indexEmbedding']);
+        $this->assertEquals(1, $result['overall']['hitAt1']);
+        $this->assertEquals(1, $result['overall']['jointTop1PassageAccuracy']);
+        $this->assertSame(6, $result['byLanguage']['en']['queries']);
+        $this->assertSame(6, $result['byLanguage']['km']['queries']);
+        $this->assertSame(9, $result['passages']);
+        $this->assertSame($this->digest(), $result['digest']);
+        $inputs = Http::recorded(fn(Request $r)=>$r->url()===self::BASE.'/api/embed')->map(fn($pair)=>$pair[0]->data()['input'])->values()->all();
+        $this->assertSame($expectedInputs, $inputs);
+        $this->assertDatabaseCount('ai_knowledge_sources', 0);
+        $this->assertDatabaseCount('ai_knowledge_indexes', 0);
+        $this->assertStringNotContainsString($corpus['queries'][0]['text'], json_encode($result));
+    }
+
     public function test_index_requires_auth_and_separate_gate_and_removal_works_disabled(): void
     {
         $owner=User::factory()->create();$s=$this->createSource($owner);

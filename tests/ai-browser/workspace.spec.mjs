@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
+import {reviewLargerTextFile} from './knowledge-file-flow.mjs';
 import office from '../../apps/desktop/tests/office-fixtures.cjs';
 import pdf from '../../apps/desktop/tests/pdf-fixtures.cjs';
 
@@ -407,6 +408,7 @@ test('bounded text and Office import, citation grounding and honest file boundar
   await page.getByRole('button',{name:'Create account'}).click();
   await page.goto('/account/ai');
   await expect(page.locator('#ai-model')).toHaveValue('test:local');
+  await reviewLargerTextFile(page);
   await page.locator('#ai-task-mode').selectOption('document');
   await expect(page.getByRole('heading',{name:'AI Documents'})).toBeVisible();
   await expect(page.locator('[data-ai-tool="document"]')).toHaveAttribute('aria-pressed','true');

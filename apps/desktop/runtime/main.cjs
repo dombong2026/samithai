@@ -334,10 +334,32 @@ async function createWindow(){
                 send.click();
                 const comparisonSaved=await waitFor(()=>stop.hidden&&!prompt.value&&document.getElementById('messages').textContent.includes('Knowledge fixture result [L2] [L5]'));
                 const afterComparison=await window.samithLocal.state();
+                // Actual native renderer handles the larger file without network or filesystem IPC.
+                const importReady=await waitFor(()=>!k('open').disabled);
+                k('open').click();
+                const importOpened=await waitFor(()=>k('dialog').open&&!k('title').disabled&&k('list').querySelectorAll('button').length===2);
+                k('file-review').open=true;
+                const fileText='A'.repeat(2400)+'B'.repeat(2400)+'ខ្មែរ 😀';
+                const transfer=new DataTransfer();transfer.items.add(new File([fileText],'private-fixture.txt',{type:'text/plain'}));
+                k('file-input').files=transfer.files;k('file-input').dispatchEvent(new Event('change',{bubbles:true}));
+                const fileReviewed=await waitFor(()=>k('file-position').textContent.includes('File section 1 of 3')&&k('file-preview').textContent==='A'.repeat(2400));
+                k('file-next').click();k('file-next').click();
+                const thirdPreview=k('file-preview').textContent==='ខ្មែរ 😀';
+                k('file-load').click();
+                const draftImported=k('body').value==='ខ្មែរ 😀'&&k('title').value==='Imported excerpt 3/3';
+                const priorSave=await window.samithLocal.knowledgeList('');
+                k('save').click();
+                const importedSaved=await waitFor(()=>k('list').querySelectorAll('button').length===3&&!k('use').disabled);
+                const allSources=await window.samithLocal.knowledgeList('');
+                const imported=allSources.ok&&allSources.data.sources.find(s=>s.title==='Imported excerpt 3/3');
+                const importedDetail=imported?await window.samithLocal.knowledgeShow(imported.id):null;
+                k('file-clear').click();const fileCleared=k('file-controls').hidden&&k('file-preview').textContent==='';
+                k('close').click();
+                const fileChecked=importReady&&importOpened&&fileReviewed&&thirdPreview&&draftImported&&priorSave.ok&&priorSave.data.sources.length===2&&importedSaved&&importedDetail?.ok&&importedDetail.data.source.body==='ខ្មែរ 😀'&&fileCleared&&!k('dialog').open;
                 let removed=true;
-                for(const item of sourcesBefore.ok?sourcesBefore.data.sources:[]){const result=await window.samithLocal.knowledgeDelete(item.id,item.revision);removed=removed&&result.ok&&result.data.deleted;}
+                for(const item of allSources.ok?allSources.data.sources:[]){const result=await window.samithLocal.knowledgeDelete(item.id,item.revision);removed=removed&&result.ok&&result.data.deleted;}
                 const indexAfter=await window.samithLocal.knowledgeIndexState();
-                const knowledgeChecked=indexChecked&&indexAfter.ok&&indexAfter.data.indexed.length===0&&semanticChecked&&libraryOpened&&librarySaved&&libraryFound&&savedSource&&!Object.hasOwn(savedSource,'body')&&detail?.ok&&detail.data.source.body===excerpt&&libraryDraft&&reopened&&firstReady&&secondReady&&basketReady&&pickedDraft&&afterLibrary.ok&&afterLibrary.data.conversations.length===9&&comparisonSaved&&afterComparison.ok&&afterComparison.data.conversations.length===10&&afterComparison.data.conversations[0].messages[0].content.includes('L5: Second reviewed excerpt')&&removed;
+                const knowledgeChecked=fileChecked&&indexChecked&&indexAfter.ok&&indexAfter.data.indexed.length===0&&semanticChecked&&libraryOpened&&librarySaved&&libraryFound&&savedSource&&!Object.hasOwn(savedSource,'body')&&detail?.ok&&detail.data.source.body===excerpt&&libraryDraft&&reopened&&firstReady&&secondReady&&basketReady&&pickedDraft&&afterLibrary.ok&&afterLibrary.data.conversations.length===9&&comparisonSaved&&afterComparison.ok&&afterComparison.data.conversations.length===10&&afterComparison.data.conversations[0].messages[0].content.includes('L5: Second reviewed excerpt')&&removed;
                 streamChecked=knowledgeChecked&&workflowChecked&&ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
             }
             return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer,khmerFont};

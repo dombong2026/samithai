@@ -40,3 +40,5 @@ Phase 5C3A: optional meaning search ranks only up to 12 recent local saved excer
 Phase 5C3B: optional per-source index includes derived vectors (not app-encrypted) in the existing local knowledge file. It has an 8 MiB cap with indexes and 1 MiB otherwise; edit/delete atomically invalidate vectors. Model digest pins compatibility. Remove indexes and verify backup before downgrade; never synchronize with Web. See [knowledge index lifecycle](../../docs/ai/KNOWLEDGE_LIBRARY.md).
 
 Phase 5C3C: browse exact saved passages offline, select passages or whole excerpts, prepare editable drafts and save revision-checked evidence in Markdown/JSON through a native save dialog. Evidence files contain private text and are not app-encrypted. See [knowledge library](../../docs/ai/KNOWLEDGE_LIBRARY.md).
+
+Phase 5C3D: locally review a UTF-8 TXT/MD/CSV/JSON file up to 64 KiB as smaller editable source excerpts. No full file upload or automatic save/indexing. Developer-only [retrieval benchmark](../../docs/ai/RETRIEVAL_EVALUATION.md) uses the installed approved local engine; no website dependency, model pull or version change.
