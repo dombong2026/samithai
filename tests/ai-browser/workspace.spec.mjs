@@ -60,7 +60,14 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
   await page.locator('#ai-prompt').fill('');
   if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
-  await page.locator('#ai-search-open').click();
+  // On compact windows the sidebar must scroll instead of having its footer
+  // overlap the search or history controls.
+  await expect.poll(()=>page.evaluate(()=>{
+    const history=document.querySelector('.ai-history').getBoundingClientRect();
+    const footer=document.querySelector('.ai-sidebar-bottom').getBoundingClientRect();
+    return history.bottom<=footer.top+1;
+  })).toBe(true);
+  await page.locator('#ai-search-open').click({timeout:10000});
   await expect(page.locator('#ai-search-dialog')).toBeVisible();
   await page.locator('#ai-search-query').fill('safe literal');
   const searchResponse=page.waitForResponse(r=>r.url().endsWith('/conversations/search')&&r.request().method()==='POST');
@@ -97,7 +104,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.locator('#ai-history-search').fill('missing');
   await expect(page.locator('#ai-history-list button')).toHaveCount(0);
   await page.locator('#ai-history-search').fill('private');
-  await page.locator('#ai-history-list').getByRole('button',{name:'My private chat'}).click();
+  await page.locator('#ai-history-list').getByRole('button',{name:'My private chat'}).click({timeout:10000});
   await expect(page.locator('#ai-conversation-title')).toHaveText('My private chat');
   await page.locator('#ai-delete').click();
   await page.locator('#ai-delete-dialog button[type="submit"]').click();

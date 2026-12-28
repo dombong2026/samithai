@@ -253,3 +253,7 @@ html[lang="km"],[lang="km"]{font-family:"Noto Sans Khmer Variable","Noto Sans Kh
 .ai-search-results .ai-history-item{white-space:normal;overflow-wrap:anywhere}
 .ai-export-format{max-width:100%;min-height:38px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 8px;font:inherit;font-size:12px}
 .ai-message-tools{flex-wrap:wrap;gap:4px}
+/* Keep all sidebar controls in normal flow. On short windows the sidebar itself
+   scrolls, instead of shrinking the history grid beneath its footer. */
+[data-ai-workspace] .ai-sidebar > *{flex-shrink:0;min-width:0}
+[data-ai-workspace] .ai-history{flex:0 0 auto}

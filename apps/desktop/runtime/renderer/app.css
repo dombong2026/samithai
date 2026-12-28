@@ -78,3 +78,7 @@ html[lang="km"] .welcome h1{letter-spacing:normal;line-height:1.6}
 .search-results .chat-item{white-space:normal;overflow-wrap:anywhere}
 .export-format{max-width:100%;min-height:38px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:12px}
 .message-tools{flex-wrap:wrap;gap:4px}
+/* The local sidebar scrolls as a whole in short native windows. */
+.sidebar{overflow-y:auto}
+.sidebar > *{flex-shrink:0;min-width:0}
+.sidebar .history{flex:0 0 auto;max-height:min(32vh,350px)}
