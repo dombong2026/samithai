@@ -37,7 +37,7 @@ python3 tests/source-boundaries.py
 
 GitHub Actions exercise PHP 8.3–8.5, isolated MySQL, responsive WebUI, and streamed conversation transport using a synthetic loopback fixture. These are not claims of real inference, live host acceptance or a legal/privacy audit. Desktop source and npm lockfile are independent.
 
-For a source checkout, run `npm ci --ignore-scripts` then `npm run prepare:pdf` before using PDF import, or use `npm run build` which includes the preparation. The prebuilt release ZIP includes the pinned local PDF.js library, worker, license and manifest; no Node.js runtime is required on the web server for document extraction.
+For a source checkout, run `npm ci --ignore-scripts` then `npm run prepare:assets` before using PDF import or experimental image OCR, or use `npm run build` which includes the preparation. The prebuilt release ZIP includes the pinned local PDF.js library, worker, license and manifest; no Node.js runtime is required on the web server for document extraction.
 
 Phase 5C1 adds only the Web knowledge-source table (rehearse migrations on a restored clone); desktop excerpt storage is independent. See [Knowledge library](docs/ai/KNOWLEDGE_LIBRARY.md).
 
@@ -63,3 +63,21 @@ Phase 5C3H1 adds local bounded PNG/JPEG preview and manual transcription; no
 new runtime dependency, permission, schema, model or flag. Users need a browser
 supporting createImageBitmap and Canvas. The optional external OCR lab is a
 developer-only experiment, not an installation step or a packaged feature.
+
+
+Phase 5C3H2 development setup: independently run `npm ci --ignore-scripts`
+and `npm run prepare:assets` in the Web root or `apps/desktop`.
+Build-time curl retrieves only the two official commit-pinned traineddata
+files over HTTPS and checks SHA-256. The optional build-only
+`SAMITH_OCR_SOURCE_DIR` points to an already downloaded directory with the
+same verified bytes; no model download occurs in a desktop app at runtime.
+Web ZIP and native packages contain their own core, language assets, manifests
+and third-party notices. The signed-release and production gates still apply.
+
+Web: forward exactly GET `/assets/ocr-worker.js` to Laravel (not a public
+static file), preserving its Content-Type and dedicated CSP response. Ensure
+the package's `/assets/ocr/` files are served with normal JavaScript MIME and
+same-origin URLs. Do not add WebAssembly permission to the page CSP, permit
+external network or relax any site-wide security setting. Verify actual proxy
+behavior on the isolated host before deployment. No production configuration
+or hosted inference flag was changed by this source phase.

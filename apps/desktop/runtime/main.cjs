@@ -14,8 +14,9 @@ const {serialize}=require('./renderer/conversation-export.js');
 const {evidencePicks,prepareEvidence,serializeEvidence}=require('./renderer/knowledge-library.js');
 
 const PAGE='samith://workspace/index.html';
-const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/image-review.js','/conversation-export.js','/knowledge-library.js','/knowledge-library.css','/pdf-text.js','/pdfjs/pdf.module.js','/pdfjs/pdf.worker.js','/pdfjs/LICENSE.txt','/pdfjs/manifest.json','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
+const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/image-review.js','/ocr.js','/ocr-worker.js','/ocr/core.js','/ocr/core-binary.js','/ocr/eng.js','/ocr/khm.js','/ocr/manifest.json','/conversation-export.js','/knowledge-library.js','/knowledge-library.css','/pdf-text.js','/pdfjs/pdf.module.js','/pdfjs/pdf.worker.js','/pdfjs/LICENSE.txt','/pdfjs/manifest.json','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
 const CSP="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
+const OCR_CSP="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const smoke=app.commandLine.hasSwitch('samith-smoke-test');
 const fixtureSmoke=smoke&&app.commandLine.hasSwitch('samith-smoke-fixture');
 protocol.registerSchemesAsPrivileged([{scheme:'samith',privileges:{standard:true,secure:true,supportFetchAPI:true}}]);
@@ -182,6 +183,7 @@ async function createWindow(){
     await win.loadURL(PAGE);
     if(smoke){
         const pdfInputs=fixtureSmoke?require('../tests/pdf-fixtures.cjs').pdf().toString('base64'):'';
+        const ocrInputs=fixtureSmoke?require('../tests/ocr-fixtures.cjs'):{};
         const pdfReviewInput=fixtureSmoke?require('../tests/pdf-fixtures.cjs').reviewPdf().toString('base64'):'';
         const officeInputs=fixtureSmoke?require('../tests/office-fixtures.cjs').officeFiles().map(([name,bytes])=>[name,bytes.toString('base64')]):[];
         const result=await win.webContents.executeJavaScript(`(async()=>{
@@ -201,7 +203,7 @@ async function createWindow(){
             const catalog=await window.samithLocal.catalog();
             let streamChecked=true;
             if(${fixtureSmoke}){
-                const waitFor=async fn=>{for(let n=0;n<150;n++){if(fn())return true;await new Promise(resolve=>setTimeout(resolve,40));}return false;};
+                const waitFor=async (fn,iterations=150)=>{for(let n=0;n<iterations;n++){if(fn())return true;await new Promise(resolve=>setTimeout(resolve,40));}return false;};
                 const ready=await waitFor(()=>!document.getElementById('model').disabled);
                 const prompt=document.getElementById('prompt'),send=document.getElementById('send'),stop=document.getElementById('stop-chat');
                 prompt.value='fixture success';prompt.dispatchEvent(new Event('input'));send.click();
@@ -382,7 +384,25 @@ async function createWindow(){
                 const imageAfter=await window.samithLocal.knowledgeList('');
                 // Discard the unsaved draft via the normal UI before closing.
                 k('title').value='';k('body').value='';k('title').dispatchEvent(new Event('input'));
-                const imageChecked=imageReady&&rotated&&contrast&&zoom&&transcription&&imageCleared&&imageAfter.ok&&imageAfter.data.sources.length===3;
+                const ocrInputs=${JSON.stringify(ocrInputs)};
+                let ocrChecked=true;
+                for(const lang of ['eng','khm']){
+                    k('image-review').open=true;
+                    const content=Uint8Array.from(atob(ocrInputs[lang]),c=>c.charCodeAt(0)),transfer=new DataTransfer();
+                    transfer.items.add(new File([content],'synthetic-'+lang+'.png',{type:'image/png'}));
+                    k('image-input').files=transfer.files;k('image-input').dispatchEvent(new Event('change',{bubbles:true}));
+                    const loaded=await waitFor(()=>!k('image-input').disabled&&k('image-canvas').width===1000);
+                    k('ocr-language').value=lang;k('ocr-language').dispatchEvent(new Event('change',{bubbles:true}));k('ocr-start').click();
+                    const recognized=await waitFor(()=>k('ocr-status').textContent.includes('Recognition complete')||k('ocr-status').dataset.error==='true',800);
+                    const text=k('ocr-preview').textContent;
+                    ocrChecked=ocrChecked&&loaded&&recognized&&(lang==='eng'?text.includes('Synthetic document review')&&text.includes('12 schools in March'):text.includes('សូមអរគុណ')&&text.includes('ភាសាខ្មែរ'));
+                }
+                k('ocr-start').click();k('ocr-cancel').click();
+                ocrChecked=ocrChecked&&k('ocr-status').textContent==='OCR cancelled.'&&k('ocr-preview').textContent==='';
+                const ocrAfter=await window.samithLocal.knowledgeList('');
+                ocrChecked=ocrChecked&&ocrAfter.ok&&ocrAfter.data.sources.length===3;
+                k('image-clear').click();
+                const imageChecked=ocrChecked&&imageReady&&rotated&&contrast&&zoom&&transcription&&imageCleared&&imageAfter.ok&&imageAfter.data.sources.length===3;
                 k('close').click();
                 const fileChecked=imageChecked&&pdfReviewChecked&&importReady&&importOpened&&fileReviewed&&thirdPreview&&draftImported&&priorSave.ok&&priorSave.data.sources.length===2&&importedSaved&&importedDetail?.ok&&importedDetail.data.source.body==='ខ្មែរ 😀'&&fileCleared&&!k('dialog').open;
                 let removed=true;
@@ -423,7 +443,7 @@ if(single){
             const url=new URL(request.url);
             if(url.host!=='workspace'||!ASSETS.has(url.pathname)||url.search||request.method!=='GET') return new Response('Not found',{status:404});
             const response=await net.fetch(pathToFileURL(path.join(__dirname,'renderer',url.pathname.slice(1))).href);
-            const headers=new Headers(response.headers);headers.set('Content-Security-Policy',CSP);headers.set('X-Content-Type-Options','nosniff');
+            const headers=new Headers(response.headers);headers.set('Content-Security-Policy',url.pathname==='/ocr-worker.js'?OCR_CSP:CSP);headers.set('X-Content-Type-Options','nosniff');
             if(url.pathname.endsWith('.woff2'))headers.set('Content-Type','font/woff2');
             if(url.pathname.endsWith('.js'))headers.set('Content-Type','text/javascript; charset=utf-8');
             return new Response(response.body,{status:response.status,headers});

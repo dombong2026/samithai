@@ -26,6 +26,10 @@ in bounded page sections within the private library. Scanned-PDF OCR remains
 gated; see [scope and usage](docs/ai/KNOWLEDGE_LIBRARY.md).
 
 Phase 5C3H1: local static PNG/JPEG preview, rotation, contrast and actual-size
-review with manual transcription into the private library. Automatic OCR is
-not yet enabled. See [Knowledge library](docs/ai/KNOWLEDGE_LIBRARY.md) and
+review with manual transcription into the private library. Automatic OCR was not yet available in this phase. See [Knowledge library](docs/ai/KNOWLEDGE_LIBRARY.md) and
 [OCR evaluation](docs/ai/OCR_FEASIBILITY.md).
+
+Phase 5C3H2: experimental, explicit local image OCR for English or Khmer.
+Independently bundled official language data and bounded worker; recognized
+text is staged for correction before saving. No OCR service or cloud fallback.
+Scanned-PDF OCR is the next separately gated milestone.

@@ -353,3 +353,28 @@ model installation, upload endpoint, dependency, or version increment.
 The developer-only OCR lab has separately exercised Tesseract.js with synthetic
 English and Khmer samples. It is **not** installed or run by any product. See
 [OCR feasibility](OCR_FEASIBILITY.md) for measured results and remaining gates.
+
+
+## Phase 5C3H2: experimental local image OCR
+
+- Open the image-review panel and choose a bounded PNG/JPEG image as above.
+  Rotate and toggle contrast before recognition; these settings affect the
+  grayscale pixels. Choose one OCR language (English or Khmer). Click
+  Recognize text, or use manual transcription instead.
+- No Ollama model is called. A short-lived isolated local worker uses the
+  packaged core and selected official traineddata. Only the grayscale pixel
+  buffer is transferred to that worker; no original file or metadata, database
+  write, network upload, native IPC or cloud OCR occurs.
+- Cancel stops the worker; clear, close, another image, rotation or language
+  change invalidates previous results. A 30-second deadline and 256 MiB
+  WebAssembly linear-memory maximum prevent unbounded recognition. The latter
+  is not a cap on the browser process's total memory. The existing file and
+  pixel bounds remain. Only up to 65,536 recognized code points / 100 sections
+  are accepted; each section fits the existing 2,400-character / 80-line
+  excerpt limits. No silent truncation or automated saving.
+- Load one recognized section for review, edit it against the source and
+  explicitly Save. Recognition output is uncertain and not evidence of exact
+  source wording. Previous saved text and original image are not modified.
+- Single-language printed text is the experimental scope; handwriting,
+  mixed-language recognition, complex layouts and image-only PDF pages are
+  not yet supported reliably. See OCR_FEASIBILITY.md for measured results.

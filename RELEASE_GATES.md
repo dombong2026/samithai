@@ -37,3 +37,17 @@ Verify no image bytes, path, name, inference or new IPC is transmitted; inspect
 desktop and mobile screenshots. Automatic OCR remains gated on actual
 redistribution notices, isolated worker security, real multilingual accuracy,
 and each platform's resource/cancellation acceptance.
+
+
+Image OCR pilot: source preview only until actual-host and physical desktop
+acceptance. Verify exact independently locked core and official traineddata
+checksums, notice inventory (including Independent JPEG Group acknowledgement),
+the deterministic 256 MiB WebAssembly linear-memory modification, and the
+worker-only CSP (`connect-src 'none'`, no nested workers). Audit compiled
+third-party dependencies separately; npm audit alone is not a complete
+vulnerability assessment. Validate measured total memory, 30-second timeout,
+cancellation and worker cleanup under adversarial bounded images, offline
+desktop operation, and printed/noisy/rotated English/Khmer samples with native
+language review. OCR errors must never be saved or submitted automatically.
+Verify Web worker route and no global CSP change. Scanned PDFs remain
+unrecognized until the independently bounded rasterization phase is reviewed.

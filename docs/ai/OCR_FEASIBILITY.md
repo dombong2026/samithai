@@ -107,3 +107,56 @@ initialization, cancellation, no remote fallback, CSP, memory/latency on
 actual macOS/Windows/Web, and diverse human-reviewed Khmer/English cases before
 product OCR. Phase 5C3H1 delivers image preview/manual transcription meanwhile;
 there is no automatic text extraction or scanned-PDF rendering.
+
+## Phase 5C3H2 — experimental local OCR candidate
+
+The ambiguous npm-traineddata packages were not added to either product.
+Both independent locks now pin **tesseract.js-core 7.0.0** only. Official
+tessdata_fast **4.1.0** is retrieved at build time from immutable upstream
+commit `65727574dfcd264acbb0c3e07860e4e9e9b22185` (the verified annotated
+tag resolves to this commit). The official data and license hashes are:
+
+| File | SHA-256 |
+|---|---|
+| eng.traineddata | `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2` |
+| khm.traineddata | `47f110575341b322052f3becbefee61a3ecf1ef549352b5d4d33d28afe30d099` |
+| LICENSE | `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30` |
+
+The source license inventory and exact gitlinks are in
+`third_party/ocr-notices/SOURCES.md`; core and official data use Apache-2.0.
+The package contains the upstream notices (this software is based in part on
+the work of the Independent JPEG Group). Before a live or signed release,
+review compiled transitive libraries and toolchain notices with an independent
+security/legal review. Npm audit reports package advisories, not all native
+libraries embedded in WebAssembly.
+
+The build script verifies the exact portable LSTM core JS and WASM SHA-256;
+it changes only the WebAssembly memory section (264 minimum pages, maximum
+32768 → 4096 pages = 256 MiB). It validates the expected source memory layout
+and fails closed on any changed binary. Generated script assets encode the
+capped binary and unchanged official language bytes. The worker is served
+with its own CSP, permits only same-origin scripts and WASM compilation,
+no fetch/XHR, nested worker or object, no arbitrary source URLs. The desktop
+allowlist is fixed and all HTTP(S)/WS renderer requests remain denied.
+No WASM permission has been added to the application page. The worker accepts
+one validated grayscale pixel buffer, synthesizes PGM, times out after 30 s,
+and is terminated on completion, error, cancellation or clear. Only the
+reviewed textual excerpt is explicitly saved through the existing library.
+
+### Local browser evidence
+
+Actual isolated Chromium recognition using the capped worker and official
+data read both original thresholded 1000×340 synthetic fixtures. English
+matched 65/65 code points. Khmer missed one code point out of 45
+(`កម្ពុជា` → `កម្ពជា`), the same limitation as the earlier probe.
+The browser fixture exercised cancellation, loading an unsaved draft,
+correction, explicit text-only save, local cleanup, and English desktop dark
+and Khmer mobile light layouts, with no non-loopback requests. Source tests
+verify the exact WASM memory-section modification and source parity.
+
+This is an experimental preview, not a full physical-device or security
+acceptance. Measure actual total/native memory and timings, malicious input
+cases and human-reviewed real multilingual accuracy separately. The exact
+Web CI and native jobs must pass; neither a fixture nor npm audit proves
+production readiness. Image-only PDF recognition remains a separate next
+phase (per-page local rasterization, checked dimensions, bounded worker).

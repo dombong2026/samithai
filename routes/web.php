@@ -4,6 +4,15 @@ use App\Http\Controllers\{AccountController, AiConversationController, AiKnowled
 use App\Http\Controllers\Dashboard\UsersController;
 use Illuminate\Support\Facades\Route;
 
+// Only this fixed worker response permits compilation of the bounded WASM core.
+// It is not a static public file; the page's policy and network access are unchanged.
+Route::get('/assets/ocr-worker.js', static fn () => response()->file(
+    resource_path('js/ocr-worker.js'),
+    ['Content-Type' => 'text/javascript; charset=utf-8',
+     'Content-Security-Policy' => "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+     'Cache-Control' => 'no-cache', 'X-Content-Type-Options' => 'nosniff']
+))->name('ocr.worker');
+
 Route::get('/', [AiWorkspaceController::class, 'home'])->name('home');
 Route::get('/language/{locale}', [LanguageController::class, 'switch'])->name('language.switch');
 Route::get('/{locale}', [AiWorkspaceController::class, 'home'])->where('locale','en|km|zh|ko|ja|de|vi|th|id|ms|ar|fr|es')->name('locale.home');

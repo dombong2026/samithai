@@ -64,8 +64,11 @@
   const line=i=>1+chars.slice(0,i).filter(c=>c==='\n').length;
   return {text,startChar:start+1,endChar:end+1,startLine:line(start),endLine:line(end)};
  }
- Object.assign(words.en,{imageReview:'Review image and transcribe',imageHelp:'PNG or JPEG · up to 2 MiB and 4 megapixels. Preview stays on this device. Rotate, enhance and type or paste reviewed text below. Automatic OCR is not available. Image metadata is excluded; only text you explicitly save enters the library.',imageChoose:'Choose image',imageClear:'Clear image',imageRotate:'Rotate 90°',imageContrast:'High contrast',imageZoom:'Actual size',imageDraft:'Start transcription',imageTitle:'Image transcription',imagePreview:'Local document image preview',imageReading:'Preparing image locally…',imageLoaded:'Image ready for manual review.',imageInvalid:'Choose a valid static 8-bit PNG or grayscale/RGB JPEG.',imageLimit:'Image exceeds the 2 MiB, 4,096-pixel side or 4-megapixel limit.',imageEngine:'Local image preview is unavailable in this browser.',imageDraftReady:'Type or paste verified text into the new unsaved source. Save only after reviewing.'});
- Object.assign(words.km,{imageReview:'ពិនិត្យរូបភាព និងចម្លងអត្ថបទ',imageHelp:'PNG ឬ JPEG · រហូតដល់ ២ MiB និង ៤ មេហ្គាភិចសែល។ រូបភាពនៅលើឧបករណ៍នេះ។ បង្វិល បង្កើនភាពច្បាស់ រួចវាយ ឬបិទភ្ជាប់អត្ថបទដែលបានពិនិត្យខាងក្រោម។ មិនទាន់មាន OCR ស្វ័យប្រវត្តិទេ។ ទិន្នន័យមេតារូបភាពមិនត្រូវបានរក្សាទុកទេ។ មានតែអត្ថបទដែលអ្នករក្សាទុកដោយផ្ទាល់ប៉ុណ្ណោះចូលបណ្ណាល័យ។',imageChoose:'ជ្រើសរូបភាព',imageClear:'សម្អាតរូបភាព',imageRotate:'បង្វិល ៩០°',imageContrast:'បង្កើនភាពផ្ទុយ',imageZoom:'ទំហំពិត',imageDraft:'ចាប់ផ្ដើមចម្លងអត្ថបទ',imageTitle:'អត្ថបទចម្លងពីរូបភាព',imagePreview:'មើលរូបភាពឯកសារលើឧបករណ៍',imageReading:'កំពុងរៀបចំរូបភាព…',imageLoaded:'រូបភាពរួចរាល់សម្រាប់ពិនិត្យ។',imageInvalid:'ជ្រើស PNG ៨ ប៊ីត ឬ JPEG ពណ៌ប្រផេះ/RGB ដែលត្រឹមត្រូវ។',imageLimit:'រូបភាពលើស ២ MiB, ប្រវែង ៤,០៩៦ ភិចសែល ឬ ៤ មេហ្គាភិចសែល។',imageEngine:'កម្មវិធីរុករកនេះមិនអាចបង្ហាញរូបភាពបានទេ។',imageDraftReady:'វាយ ឬបិទភ្ជាប់អត្ថបទដែលបានផ្ទៀងផ្ទាត់ក្នុងប្រភពថ្មី។ រក្សាទុកបន្ទាប់ពីពិនិត្យ។'});
+ Object.assign(words.en,{imageReview:'Review image and transcribe',imageHelp:'PNG or JPEG · up to 2 MiB and 4 megapixels. Preview stays on this device. Rotate, enhance, recognize text locally or type it manually. Always verify the result. Image metadata is excluded; only text you explicitly save enters the library.',imageChoose:'Choose image',imageClear:'Clear image',imageRotate:'Rotate 90°',imageContrast:'High contrast',imageZoom:'Actual size',imageDraft:'Start transcription',imageTitle:'Image transcription',imagePreview:'Local document image preview',imageReading:'Preparing image locally…',imageLoaded:'Image ready for manual review.',imageInvalid:'Choose a valid static 8-bit PNG or grayscale/RGB JPEG.',imageLimit:'Image exceeds the 2 MiB, 4,096-pixel side or 4-megapixel limit.',imageEngine:'Local image preview is unavailable in this browser.',imageDraftReady:'Type or paste verified text into the new unsaved source. Save only after reviewing.'});
+ Object.assign(words.km,{imageReview:'ពិនិត្យរូបភាព និងចម្លងអត្ថបទ',imageHelp:'PNG ឬ JPEG · រហូតដល់ ២ MiB និង ៤ មេហ្គាភិចសែល។ រូបភាពនៅលើឧបករណ៍នេះ។ បង្វិល បង្កើនភាពច្បាស់ ស្គាល់អត្ថបទដោយ OCR លើឧបករណ៍ ឬវាយអត្ថបទដោយដៃ។ ត្រូវផ្ទៀងផ្ទាត់លទ្ធផលជានិច្ច។ ទិន្នន័យមេតារូបភាពមិនត្រូវបានរក្សាទុកទេ។ មានតែអត្ថបទដែលអ្នករក្សាទុកដោយផ្ទាល់ប៉ុណ្ណោះចូលបណ្ណាល័យ។',imageChoose:'ជ្រើសរូបភាព',imageClear:'សម្អាតរូបភាព',imageRotate:'បង្វិល ៩០°',imageContrast:'បង្កើនភាពផ្ទុយ',imageZoom:'ទំហំពិត',imageDraft:'ចាប់ផ្ដើមចម្លងអត្ថបទ',imageTitle:'អត្ថបទចម្លងពីរូបភាព',imagePreview:'មើលរូបភាពឯកសារលើឧបករណ៍',imageReading:'កំពុងរៀបចំរូបភាព…',imageLoaded:'រូបភាពរួចរាល់សម្រាប់ពិនិត្យ។',imageInvalid:'ជ្រើស PNG ៨ ប៊ីត ឬ JPEG ពណ៌ប្រផេះ/RGB ដែលត្រឹមត្រូវ។',imageLimit:'រូបភាពលើស ២ MiB, ប្រវែង ៤,០៩៦ ភិចសែល ឬ ៤ មេហ្គាភិចសែល។',imageEngine:'កម្មវិធីរុករកនេះមិនអាចបង្ហាញរូបភាពបានទេ។',imageDraftReady:'វាយ ឬបិទភ្ជាប់អត្ថបទដែលបានផ្ទៀងផ្ទាត់ក្នុងប្រភពថ្មី។ រក្សាទុកបន្ទាប់ពីពិនិត្យ។'});
+
+ Object.assign(words.en,{ocrLanguage:'OCR language',ocrEnglish:'English',ocrKhmer:'Khmer',ocrHelp:'Experimental OCR runs on this device, using the current rotation and contrast. Review every line; only corrected text you explicitly save is stored.',ocrStart:'Recognize text',ocrCancel:'Cancel OCR',ocrLoad:'Load text for review',ocrWorking:'Recognizing text locally…',ocrReady:'Recognition complete. Review and correct the text before saving.',ocrEmpty:'No text recognized. Try a clearer image or manual transcription.',ocrLimit:'Recognition exceeded the review limit. Try a smaller image.',ocrTimeout:'OCR timed out. Try a smaller or clearer image.',ocrCancelled:'OCR cancelled.',ocrFailed:'Local OCR unavailable or failed. Manual transcription is still available.',ocrSource:'Recognized image',ocrDraft:'OCR text loaded as an unsaved source. Correct it before saving.',ocrSection:'Recognized section',ocrPreview:'Unverified OCR text'});
+ Object.assign(words.km,{ocrLanguage:'ភាសា OCR',ocrEnglish:'អង់គ្លេស',ocrKhmer:'ខ្មែរ',ocrHelp:'OCR សាកល្បងដំណើរការលើឧបករណ៍នេះ ដោយប្រើការបង្វិល និងភាពផ្ទុយបច្ចុប្បន្ន។ ពិនិត្យគ្រប់បន្ទាត់។ មានតែអត្ថបទកែតម្រូវដែលអ្នករក្សាទុកដោយផ្ទាល់ប៉ុណ្ណោះត្រូវបានរក្សាទុក។',ocrStart:'ស្គាល់អត្ថបទ',ocrCancel:'បោះបង់ OCR',ocrLoad:'បញ្ចូលអត្ថបទដើម្បីពិនិត្យ',ocrWorking:'កំពុងស្គាល់អត្ថបទលើឧបករណ៍…',ocrReady:'បានស្គាល់អត្ថបទ។ ពិនិត្យ និងកែតម្រូវមុនរក្សាទុក។',ocrEmpty:'រកមិនឃើញអត្ថបទ។ សាករូបភាពច្បាស់ជាងនេះ ឬចម្លងដោយដៃ។',ocrLimit:'លទ្ធផលលើសដែនកំណត់។ សាករូបភាពតូចជាងនេះ។',ocrTimeout:'OCR អស់ពេល។ សាករូបភាពតូច ឬច្បាស់ជាងនេះ។',ocrCancelled:'បានបោះបង់ OCR។',ocrFailed:'OCR មិនអាចដំណើរការ។ អ្នកនៅតែអាចចម្លងអត្ថបទដោយដៃ។',ocrSource:'អត្ថបទស្គាល់ពីរូបភាព',ocrDraft:'បានបញ្ចូលអត្ថបទ OCR ជាប្រភពមិនទាន់រក្សាទុក។ កែតម្រូវមុនរក្សាទុក។',ocrSection:'ផ្នែកអត្ថបទដែលស្គាល់',ocrPreview:'អត្ថបទ OCR មិនទាន់ផ្ទៀងផ្ទាត់'});
 
  // Local-only larger-file review. No file path, upload, storage or inference.
  // Cut at line boundaries where practical; retain every non-whitespace character
@@ -181,13 +184,18 @@
   const $=id=>document.getElementById('knowledge-'+id),dialog=$('dialog'),open=$('open'),title=$('title'),body=$('body'),query=$('search');
   let current=null,items=[],selected=[],busy=false,semanticQuery=null,semanticExamined=0,indexMode=false,indexStale=0,indexed=[],indexKnown=false,currentPart=1,fileSections=[],filePart=0,fileReadId=0,fileReading=false,fileNotice='',fileError=false;
   let imageBitmap=null,imageReadId=0,imageInFlight=false,imageNotice='',imageError=false,imageRotation=0,imageContrast=false,imageZoom=false;
+  let ocrOperation=null,ocrSections=[],ocrPart=0,ocrNotice='',ocrError=false;
   const t=k=>(words[document.documentElement.lang==='km'?'km':'en'][k]||words.en[k]||k);
   const clean=()=>current?title.value===current.title&&body.value===current.body:!title.value&&!body.value;
   const confirmDiscard=()=>clean()||root.confirm(t('discard'));
   function status(key='',error=false){$('status').textContent=key?t(key):'';$('status').dataset.error=String(error)}
   function basketStatus(key='',error=false){$('selection-notice').textContent=key?t(key):'';$('selection-notice').dataset.error=String(error)}
   function semanticStatus(key='',error=false){$('semantic-status').textContent=key?t(key):'';$('semantic-status').dataset.error=String(error)}
+  function clearOcr(notice=''){
+   const previous=ocrOperation;ocrOperation=null;previous?.cancel();ocrSections=[];ocrPart=0;ocrNotice=notice;ocrError=false;
+  }
   function clearImage(){
+   clearOcr();$('ocr-language').value=document.documentElement.lang==='km'?'khm':'eng';
    imageReadId++;imageBitmap?.close();imageBitmap=null;imageRotation=0;imageContrast=false;imageZoom=false;imageNotice='';imageError=false;
    $('image-input').value='';$('image-canvas').width=1;$('image-canvas').height=1;
    $('image-review').open=false;
@@ -251,7 +259,8 @@
    $('image-input').disabled=busy||imageInFlight;
    $('image-clear').disabled=busy||(!imageBitmap&&!imageNotice);
    $('image-controls').hidden=!imageBitmap;
-   for(const id of ['image-rotate','image-contrast','image-zoom','image-draft'])$(id).disabled=busy||!imageBitmap;
+   for(const id of ['image-rotate','image-contrast','image-draft','ocr-language','ocr-start'])$(id).disabled=busy||!imageBitmap||!!ocrOperation;
+   $('image-zoom').disabled=busy||!imageBitmap;
    $('image-contrast').setAttribute('aria-pressed',String(imageContrast));
    $('image-zoom').setAttribute('aria-pressed',String(imageZoom));
    $('image-viewport').classList.toggle('image-contrast',imageContrast);
@@ -259,6 +268,14 @@
    $('image-size').textContent=imageBitmap?$('image-canvas').width+' × '+$('image-canvas').height+' px':'';
    $('image-canvas').setAttribute('aria-label',t('imagePreview'));
    $('image-status').textContent=imageNotice?t(imageNotice):'';$('image-status').dataset.error=String(imageError);
+   $('ocr-cancel').hidden=!ocrOperation;
+   $('ocr-status').textContent=ocrNotice?t(ocrNotice):'';$('ocr-status').dataset.error=String(ocrError);
+   const recognized=ocrSections[ocrPart];$('ocr-result').hidden=!recognized;
+   $('ocr-position').textContent=recognized?t('ocrSection')+' '+(ocrPart+1)+' '+t('indexPartOf')+' '+ocrSections.length+' · L'+recognized.startLine+'–L'+recognized.endLine:'';
+   $('ocr-preview').textContent=recognized?.text??'';$('ocr-preview').setAttribute('aria-label',t('ocrPreview'));
+   $('ocr-prev').disabled=busy||!recognized||ocrPart<=0;
+   $('ocr-next').disabled=busy||!recognized||ocrPart>=ocrSections.length-1;
+   $('ocr-load').disabled=busy||!recognized;
    $('copy').disabled=busy||!readDraft();
    $('save').disabled=busy||!titleValid(title.value)||!bodyValid(body.value)||(current&&clean());
    $('use').disabled=busy||!current||!clean();
@@ -355,12 +372,35 @@
    }finally{bitmap?.close();imageInFlight=false;sync()}
   });
   $('image-clear').addEventListener('click',()=>{if(!busy){clearImage();sync()}});
-  $('image-rotate').addEventListener('click',()=>{if(!busy&&imageBitmap){imageRotation=(imageRotation+1)%4;drawImage();sync()}});
-  $('image-contrast').addEventListener('click',()=>{if(!busy&&imageBitmap){imageContrast=!imageContrast;sync()}});
+  $('image-rotate').addEventListener('click',()=>{if(!busy&&imageBitmap&&!ocrOperation){clearOcr();imageRotation=(imageRotation+1)%4;drawImage();sync()}});
+  $('image-contrast').addEventListener('click',()=>{if(!busy&&imageBitmap&&!ocrOperation){clearOcr();imageContrast=!imageContrast;sync()}});
   $('image-zoom').addEventListener('click',()=>{if(!busy&&imageBitmap){imageZoom=!imageZoom;sync()}});
   $('image-draft').addEventListener('click',()=>{
-   if(busy||!imageBitmap||!confirmDiscard())return;
+   if(busy||!imageBitmap||ocrOperation||!confirmDiscard())return;
    reset();title.value=t('imageTitle');status('imageDraftReady');sync();body.focus();
+  });
+  $('ocr-language').addEventListener('change',()=>{clearOcr();sync()});
+  $('ocr-cancel').addEventListener('click',()=>{if(ocrOperation){clearOcr('ocrCancelled');sync()}});
+  $('ocr-start').addEventListener('click',async()=>{
+   if(busy||!imageBitmap||ocrOperation||!dialog.open)return;
+   clearOcr();let operation=null;
+   try{
+    operation=root.SamithOcr.start($('image-canvas'),$('ocr-language').value,imageContrast);
+    ocrOperation=operation;ocrNotice='ocrWorking';sync();
+    const text=await operation.promise;
+    if(ocrOperation!==operation||!dialog.open)return;
+    try{ocrSections=splitReviewText(text)}catch{throw Object.assign(Error(),{code:'ocrLimit'})}
+    ocrOperation=null;ocrNotice='ocrReady';sync();
+   }catch(error){
+    if(operation&&ocrOperation!==operation)return;
+    ocrOperation=null;ocrSections=[];ocrNotice=['ocrEmpty','ocrLimit','ocrTimeout','ocrCancelled'].includes(error?.code)?error.code:'ocrFailed';ocrError=true;sync();
+   }
+  });
+  $('ocr-prev').addEventListener('click',()=>{if(!busy&&ocrPart>0){ocrPart--;sync()}});
+  $('ocr-next').addEventListener('click',()=>{if(!busy&&ocrPart<ocrSections.length-1){ocrPart++;sync()}});
+  $('ocr-load').addEventListener('click',()=>{
+   const section=ocrSections[ocrPart];if(busy||!section||!confirmDiscard())return;
+   reset(section.text);title.value=t('ocrSource')+' · '+(ocrPart+1)+'/'+ocrSections.length;status('ocrDraft');sync();body.focus();
   });
   $('file-input').addEventListener('change',async()=>{
    const file=$('file-input').files?.[0];$('file-input').value='';
