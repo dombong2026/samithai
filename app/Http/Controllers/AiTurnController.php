@@ -68,9 +68,7 @@ final class AiTurnController extends Controller
         }
         $key = $this->cancelKey($user, $conversation, $data['operation']);
         $context = $store->context($chat, $prompt);
-        if ($task === null) {
-            $context = AiLanguagePreference::context($context, $source, app()->getLocale());
-        }
+        $context = AiLanguagePreference::context($context, $source, app()->getLocale(), $task);
 
         return response()->stream(function () use ($store, $ollama, $chat, $revision, $context, $data, $prompt, $key, $source, $task): void {
             $previousAbort = ignore_user_abort(true);
@@ -100,6 +98,10 @@ final class AiTurnController extends Controller
                     static fn (string $delta) => $emit(['type' => 'delta', 'content' => $delta]), $cancelled);
                 if ($cancelled()) {
                     throw new AiStreamCancelled;
+                }
+                if (AiLanguagePreference::echoedWritingRequest($context, $source, $reply, $task)) {
+                    $emit(['type' => 'error', 'code' => 'quality']);
+                    return;
                 }
                 if (($task['kind'] ?? null) === 'document') {
                     $reply = AiDocumentPrompt::checkedReply($source, $reply, $task['secondary']);

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Support\AiLanguagePreference;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
@@ -165,6 +166,64 @@ final class AiConversationTest extends TestCase
             ->assertJsonPath('conversation.messages.0.content', $source);
     }
 
+    public function test_khmer_target_follows_the_request_and_short_followups_without_overriding_explicit_languages(): void
+    {
+        $user = static fn (string $content): array => ['role' => 'user', 'content' => $content];
+        $khmer = 'សូមសរសេររឿងខ្លីមួយ';
+        $this->assertSame('system', AiLanguagePreference::context([$user('Translate to Khmer')], 'Translate to Khmer', 'en')[0]['role']);
+        $this->assertSame([$user('What is Khmer history?')], AiLanguagePreference::context([$user('What is Khmer history?')], 'What is Khmer history?', 'en'));
+        $english = 'សូមឆ្លើយជាភាសាអង់គ្លេស។';
+        $this->assertSame([$user($english)], AiLanguagePreference::context([$user($english)], $english, 'km'));
+        $mixed = [$user('Write a story in Khmer'), ['role' => 'assistant', 'content' => 'សួស្តី'], $user('Continue')];
+        $this->assertSame('system', AiLanguagePreference::context($mixed, 'Continue', 'en')[0]['role']);
+        $mixed[2] = $user('Explain PHP arrays');
+        $this->assertSame($mixed, AiLanguagePreference::context($mixed, 'Explain PHP arrays', 'en'));
+        $translation = ['kind' => 'translator', 'primary' => 'km', 'secondary' => 'en'];
+        $this->assertSame([$user($khmer)], AiLanguagePreference::context([$user($khmer)], $khmer, 'km', $translation));
+        $translation = ['kind' => 'translator', 'primary' => 'en', 'secondary' => 'km'];
+        $this->assertSame('system', AiLanguagePreference::context([$user('hello')], 'hello', 'en', $translation)[0]['role']);
+        $document = ['kind' => 'document', 'primary' => 'summarize', 'secondary' => 'km'];
+        $this->assertSame([$user($khmer)], AiLanguagePreference::context([$user($khmer)], $khmer, 'km', $document));
+
+        $long = [];
+        for ($i = 0; $i < 5; $i++) {
+            $long[] = $user(str_repeat('ក', 2500));
+            $long[] = ['role' => 'assistant', 'content' => str_repeat('ក', 2500)];
+        }
+        $long[] = $user($khmer);
+        $bounded = AiLanguagePreference::context($long, $khmer, 'en');
+        $this->assertLessThanOrEqual(11, count($bounded));
+        $this->assertLessThanOrEqual(16000, array_sum(array_map(static fn ($m) => mb_strlen($m['content']), $bounded)));
+        $this->assertSame($user($khmer), end($bounded));
+        $this->assertSame('user', $bounded[1]['role']);
+    }
+
+    public function test_a_repeated_khmer_writing_request_is_not_saved_as_a_successful_answer(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $id = $this->createChat()['id'];
+        $source = 'សូមសរសេររឿងខ្លីមួយសម្រាប់សិស្សបឋមសិក្សា អំពីការជួយគ្នា ដោយប្រើប្រយោគខ្លីៗ។';
+        $this->fakeStream($this->frames(mb_substr($source, 0, 65)));
+        $events = $this->events($this->postJson(route('ai.conversations.turn', $id),
+            array_replace($this->turnInput(), ['prompt' => $source])));
+        $this->assertSame(['type' => 'error', 'code' => 'quality'], end($events));
+        $this->getJson(route('ai.conversations.show', $id))->assertOk()
+            ->assertJsonPath('conversation.revision', 0)->assertJsonCount(0, 'conversation.messages');
+        $lock = Cache::lock('samith-ai-v2:inference', 180);
+        $this->assertTrue($lock->get());
+        $lock->release();
+    }
+
+    public function test_echo_guard_does_not_reject_legitimate_quotation_or_translation(): void
+    {
+        $quoted = 'Please write exactly this phrase in Khmer: ការរៀនសូត្រមានសារៈសំខាន់។';
+        $context = AiLanguagePreference::context([['role' => 'user', 'content' => $quoted]], $quoted, 'en');
+        $this->assertFalse(AiLanguagePreference::echoedWritingRequest($context, $quoted, $quoted, null));
+        $task = ['kind' => 'translator', 'primary' => 'en', 'secondary' => 'km'];
+        $context = AiLanguagePreference::context([['role' => 'user', 'content' => $quoted]], $quoted, 'en', $task);
+        $this->assertFalse(AiLanguagePreference::echoedWritingRequest($context, $quoted, $quoted, $task));
+    }
+
     public function test_streams_complete_turn_and_persists_only_server_owned_context(): void
     {
         $this->actingAs(User::factory()->create());
@@ -249,8 +308,16 @@ final class AiConversationTest extends TestCase
             $this->assertSame('done', end($events)['type']);
             $this->assertSame($compiled, end($events)['conversation']['messages'][0]['content']);
             $this->assertSame('Fixture result', end($events)['conversation']['messages'][1]['content']);
-            Http::assertSent(fn (Request $request) => $request->url() === self::CHAT
-                && $request['messages'] === [['role' => 'user', 'content' => $compiled]]);
+            Http::assertSent(function (Request $request) use ($kind, $compiled): bool {
+                if ($request->url() !== self::CHAT) return false;
+                $messages = $request['messages'];
+                if ($kind !== 'developer') {
+                    if (($messages[0]['role'] ?? null) !== 'system'
+                        || !str_contains($messages[0]['content'], 'idiomatic standard Khmer')) return false;
+                    array_shift($messages);
+                }
+                return $messages === [['role' => 'user', 'content' => $compiled]];
+            });
         }
         $input['revision'] = 1;
         $input['operation'] = (string) Str::uuid();
