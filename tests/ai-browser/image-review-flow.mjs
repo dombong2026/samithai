@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import fixtures from '../../apps/desktop/tests/ocr-fixtures.cjs';
 
 export async function reviewImage(page){
  const k=id=>page.locator('#knowledge-'+id);
@@ -40,7 +41,7 @@ export async function reviewImage(page){
   await k('image-zoom').click();await expect(k('image-zoom')).toHaveAttribute('aria-pressed','true');
   await k('image-zoom').click();await k('image-contrast').click();
   await k('image-canvas').scrollIntoViewIfNeeded();
-  await page.screenshot({path:test.info().outputPath('local-image-review.png')});
+  await page.screenshot({path:test.info().outputPath('local-image-review-preview.png')});
   await k('image-draft').click();await expect(k('title')).toHaveValue('Image transcription');
   await expect(k('body')).toHaveValue('');await expect(k('save')).toBeDisabled();
   await k('body').fill('12 schools in March\nJune review planned');
@@ -50,6 +51,37 @@ export async function reviewImage(page){
   await k('save').click();await expect(k('status')).toHaveText('Source saved.');
   expect(writes).toEqual([{title:'Image transcription',body:'12 schools in March\nJune review planned'}]);
   expect(inference).toHaveLength(0);
+  page.once('dialog',d=>d.accept());await k('delete').click();await expect(k('list button')).toHaveCount(0);
+  await k('image-review').locator('summary').click();
+  const load=async lang=>{
+   await k('image-input').setInputFiles({name:'synthetic-'+lang+'.png',mimeType:'image/png',buffer:Buffer.from(fixtures[lang],'base64')});
+   await expect(k('image-input')).toBeEnabled();await expect(k('image-size')).toHaveText('1000 × 340 px');
+   await k('ocr-language').selectOption(lang);
+  };
+  // Verify the actual policy headers, not a page-wide WASM exception.
+  const worker=await page.request.get('/assets/ocr-worker.js');
+  expect(worker.ok()).toBeTruthy();expect(worker.headers()['content-security-policy']).toContain("connect-src 'none'");
+  expect(worker.headers()['content-security-policy']).toContain("'wasm-unsafe-eval'");
+  await load('eng');
+  await k('ocr-start').click();
+  await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
+  await expect(k('ocr-preview')).toContainText('Synthetic document review');
+  await expect(k('ocr-preview')).toContainText('12 schools in March');
+  await k('ocr-preview').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('ocr-english-preview.png')});
+  await k('ocr-load').click();await expect(k('title')).toHaveValue('Recognized image · 1/1');
+  await expect(k('body')).toHaveValue(/Synthetic document review/);
+  expect(writes).toHaveLength(1);expect(inference).toHaveLength(0);
+  await k('body').fill('Verified OCR excerpt');await k('save').click();await expect(k('status')).toHaveText('Source saved.');
+  expect(writes).toEqual([{title:'Image transcription',body:'12 schools in March\nJune review planned'},{title:'Recognized image · 1/1',body:'Verified OCR excerpt'}]);
+  await load('khm');await k('ocr-start').click();await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
+  await expect(k('ocr-preview')).toContainText('សូមអរគុណ');
+  await expect(k('ocr-preview')).toContainText('ភាសាខ្មែរ');
+  await k('ocr-preview').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('ocr-khmer-preview.png')});
+  // Cancel synchronously in the same task to avoid a race with the fast engine.
+  await page.evaluate(()=>{document.querySelector('#knowledge-ocr-start').click();document.querySelector('#knowledge-ocr-cancel').click()});
+  await expect(k('ocr-status')).toHaveText('OCR cancelled.');await expect(k('ocr-preview')).toHaveText('');
+  expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
+  await k('image-clear').click();await expect(k('ocr-result')).toBeHidden();
   page.once('dialog',d=>d.accept());await k('delete').click();await expect(k('list button')).toHaveCount(0);
   await k('close').click();await expect(k('dialog')).toBeHidden();
  }finally{page.off('request',track)}

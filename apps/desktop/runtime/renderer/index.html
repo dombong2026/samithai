@@ -11,6 +11,7 @@
   <script defer src="conversation-export.js"></script>
   <link rel="stylesheet" href="knowledge-library.css">
   <script defer src="image-review.js"></script>
+  <script defer src="ocr.js"></script>
   <script defer src="knowledge-library.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -182,7 +183,7 @@
             <details id="knowledge-image-review" class="knowledge-file-review">
                 <summary data-knowledge-label="imageReview">Review image and transcribe</summary>
                 <div class="knowledge-file-content">
-                    <p class="knowledge-caption" data-knowledge-label="imageHelp">Local PNG or JPEG preview. Rotate, enhance and manually transcribe; automatic OCR is not available.</p>
+                    <p class="knowledge-caption" data-knowledge-label="imageHelp">Local PNG or JPEG preview. Rotate, enhance and recognize text locally, then verify and correct it before saving.</p>
                     <label class="knowledge-button knowledge-file-picker" for="knowledge-image-input">
                         <span data-knowledge-label="imageChoose">Choose image</span>
                         <input id="knowledge-image-input" type="file" accept=".png,.jpg,.jpeg" aria-describedby="knowledge-image-status">
@@ -198,7 +199,29 @@
                             <button type="button" id="knowledge-image-rotate" class="knowledge-button" data-knowledge-label="imageRotate">Rotate 90°</button>
                             <button type="button" id="knowledge-image-contrast" class="knowledge-button" data-knowledge-label="imageContrast" aria-pressed="false">High contrast</button>
                             <button type="button" id="knowledge-image-zoom" class="knowledge-button" data-knowledge-label="imageZoom" aria-pressed="false">Actual size</button>
-                            <button type="button" id="knowledge-image-draft" class="knowledge-button knowledge-primary" data-knowledge-label="imageDraft">Start transcription</button>
+                            <button type="button" id="knowledge-image-draft" class="knowledge-button" data-knowledge-label="imageDraft">Start transcription</button>
+                        </div>
+                        <div class="knowledge-ocr-panel">
+                            <label for="knowledge-ocr-language" data-knowledge-label="ocrLanguage">OCR language</label>
+                            <select id="knowledge-ocr-language" class="knowledge-button">
+                                <option value="eng" data-knowledge-label="ocrEnglish">English</option>
+                                <option value="khm" data-knowledge-label="ocrKhmer">Khmer</option>
+                            </select>
+                            <p class="knowledge-caption" data-knowledge-label="ocrHelp">Experimental local OCR. Review every line before saving. No model request or upload.</p>
+                            <div class="knowledge-actions">
+                                <button type="button" id="knowledge-ocr-start" class="knowledge-button knowledge-primary" data-knowledge-label="ocrStart">Recognize text</button>
+                                <button type="button" id="knowledge-ocr-cancel" class="knowledge-button" data-knowledge-label="ocrCancel" hidden>Cancel OCR</button>
+                            </div>
+                            <p id="knowledge-ocr-status" class="knowledge-caption" role="status"></p>
+                            <div id="knowledge-ocr-result" class="knowledge-file-content" hidden>
+                                <p id="knowledge-ocr-position" class="knowledge-caption" role="status"></p>
+                                <pre id="knowledge-ocr-preview" class="knowledge-preview" tabindex="0"></pre>
+                                <div class="knowledge-actions">
+                                    <button type="button" id="knowledge-ocr-prev" class="knowledge-button" data-knowledge-label="previous">Previous</button>
+                                    <button type="button" id="knowledge-ocr-next" class="knowledge-button" data-knowledge-label="next">Next</button>
+                                    <button type="button" id="knowledge-ocr-load" class="knowledge-button knowledge-primary" data-knowledge-label="ocrLoad">Load text for review</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -11,11 +11,13 @@
     "package:macos": "node ../macos/build.cjs",
     "package:windows": "node ../windows/build.cjs",
     "prepare:pdf": "node ../../scripts/prepare-pdf.cjs desktop",
-    "prestart": "npm run prepare:pdf",
-    "presmoke": "npm run prepare:pdf",
-    "presmoke:fixture": "npm run prepare:pdf",
-    "prepackage:macos": "npm run prepare:pdf",
-    "prepackage:windows": "npm run prepare:pdf"
+    "prestart": "npm run prepare:assets",
+    "presmoke": "npm run prepare:assets",
+    "presmoke:fixture": "npm run prepare:assets",
+    "prepackage:macos": "npm run prepare:assets",
+    "prepackage:windows": "npm run prepare:assets",
+    "prepare:ocr": "node ../../scripts/prepare-ocr.cjs desktop",
+    "prepare:assets": "npm run prepare:pdf && npm run prepare:ocr"
   },
   "engines": {
     "node": ">=24"
@@ -23,6 +25,7 @@
   "devDependencies": {
     "@electron/packager": "20.3.1",
     "electron": "45.8.2",
-    "pdfjs-dist": "6.5.438"
+    "pdfjs-dist": "6.5.438",
+    "tesseract.js-core": "7.0.0"
   }
 }
