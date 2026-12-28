@@ -288,8 +288,8 @@
             const text=await globalThis.SamithOfficeText.readSelection(files,()=>id===documentReadId&&docMode());
             if(id!==documentReadId||!docMode()||!docValid(text))return;
             prompt.value=text;notice(documentStatus,taskLabels.document.loaded);
-        }catch{
-            if(id===documentReadId&&docMode())notice(documentStatus,taskLabels.document.fileError,true);
+        }catch(error){
+            if(id===documentReadId&&docMode()){const labels=taskLabels.document;notice(documentStatus,Object.hasOwn(labels,error?.code)?labels[error.code]:labels.fileError,true);}
         }finally{
             if(id===documentReadId){readingDocument=false;documentFile.value='';sync();}
         }

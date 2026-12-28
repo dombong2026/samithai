@@ -10,8 +10,8 @@ const {compileTask}=require('./task-prompt.cjs');
 const {checkedReply}=require('./document-prompt.cjs');
 
 const PAGE='samith://workspace/index.html';
-const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
-const CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
+const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/pdf-text.js','/pdfjs/pdf.module.js','/pdfjs/pdf.worker.js','/pdfjs/LICENSE.txt','/pdfjs/manifest.json','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
+const CSP="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
 const smoke=app.commandLine.hasSwitch('samith-smoke-test');
 const fixtureSmoke=smoke&&app.commandLine.hasSwitch('samith-smoke-fixture');
 protocol.registerSchemesAsPrivileged([{scheme:'samith',privileges:{standard:true,secure:true,supportFetchAPI:true}}]);
@@ -130,6 +130,7 @@ async function createWindow(){
     win.webContents.on('will-attach-webview',event=>event.preventDefault());
     await win.loadURL(PAGE);
     if(smoke){
+        const pdfInputs=fixtureSmoke?require('../tests/pdf-fixtures.cjs').pdf().toString('base64'):'';
         const officeInputs=fixtureSmoke?require('../tests/office-fixtures.cjs').officeFiles().map(([name,bytes])=>[name,bytes.toString('base64')]):[];
         const result=await win.webContents.executeJavaScript(`(async()=>{
             const state=await window.samithLocal.state(),system=await window.samithLocal.system();
@@ -209,6 +210,15 @@ async function createWindow(){
                 const officeDone=await waitFor(()=>stop.hidden&&!prompt.value&&document.getElementById('messages').textContent.includes('Office fixture result [L2] [L7] [L12]'));
                 const officeState=await window.samithLocal.state();
                 tasksChecked=tasksChecked&&officeLoaded&&officeDone&&officeState.ok&&officeState.data.conversations.length===8&&officeState.data.conversations[0].messages[0].content.includes('L12: Milestone');
+                selectSources([['bad.pdf','%PDF-1.7 damaged']]);
+                const badPdf=await waitFor(()=>document.getElementById('document-status').dataset.error==='true'&&send.disabled&&!prompt.value);
+                const pdfBytes=Uint8Array.from(atob(${JSON.stringify(pdfInputs)}),c=>c.charCodeAt(0));
+                selectSources([['private-pdf.pdf',pdfBytes],['comparison.txt','Comparison text']]);
+                const pdfLoaded=await waitFor(()=>prompt.value.includes('--- PDF page 2 ---')&&prompt.value.includes('Fixture second page.')&&prompt.value.includes('Comparison text')&&!prompt.value.includes('private-')&&!send.disabled);
+                send.click();
+                const pdfDone=await waitFor(()=>stop.hidden&&!prompt.value&&document.getElementById('messages').textContent.includes('PDF fixture result [L3] [L5] [L8]'));
+                const pdfState=await window.samithLocal.state();
+                tasksChecked=tasksChecked&&badPdf&&pdfLoaded&&pdfDone&&pdfState.ok&&pdfState.data.conversations.length===9&&pdfState.data.conversations[0].messages[0].content.includes('L5: Fixture second page.');
                 streamChecked=ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
             }
             return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer,khmerFont};
@@ -233,6 +243,7 @@ if(single){
             const response=await net.fetch(pathToFileURL(path.join(__dirname,'renderer',url.pathname.slice(1))).href);
             const headers=new Headers(response.headers);headers.set('Content-Security-Policy',CSP);headers.set('X-Content-Type-Options','nosniff');
             if(url.pathname.endsWith('.woff2'))headers.set('Content-Type','font/woff2');
+            if(url.pathname.endsWith('.js'))headers.set('Content-Type','text/javascript; charset=utf-8');
             return new Response(response.body,{status:response.status,headers});
         });
         installHandlers();

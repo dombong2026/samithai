@@ -18,7 +18,7 @@ return [
         'assistant' => 'Ask questions and explore ideas in conversation.',
         'writer' => 'Draft, rewrite, summarize and outline.',
         'developer' => 'Generate, explain, review and debug code as text.',
-        'document' => 'Analyze, compare and ask questions about small text and supported Office excerpts.',
+        'document' => 'Analyze, compare and ask questions about small text, Office and selectable-text PDF excerpts.',
         'translator' => 'Translate between English, Khmer and other supported languages.',
     ],
 ];

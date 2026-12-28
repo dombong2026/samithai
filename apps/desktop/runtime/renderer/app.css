@@ -62,3 +62,6 @@ html[lang="km"] .welcome h1{letter-spacing:normal;line-height:1.6}
 .document-review{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap}
 .document-review[hidden]{display:none}
 .document-review button{min-height:40px;font-size:12px;padding:6px 10px}
+.chat:has(#document-review:not([hidden])) .content:has(.welcome:not([hidden])){flex:0;min-height:0}
+.chat:has(#document-review:not([hidden])) .welcome{display:none}
+.composer:has(#document-review:not([hidden])) textarea{min-height:110px}
