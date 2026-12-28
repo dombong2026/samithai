@@ -230,11 +230,11 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.locator('#knowledge-add-passage').click();
   await expect(page.locator('#knowledge-add')).toBeDisabled();
   await page.locator('#knowledge-export-format').selectOption('json');
-  const downloadPromise=page.waitForEvent('download');
+  const evidenceDownloadPromise=page.waitForEvent('download');
   await page.locator('#knowledge-export').click();
-  const downloaded=await downloadPromise;
-  expect(downloaded.suggestedFilename()).toBe('samith-knowledge-evidence.json');
-  const evidence=JSON.parse(await readFile(await downloaded.path(),'utf8'));
+  const evidenceDownload=await evidenceDownloadPromise;
+  expect(evidenceDownload.suggestedFilename()).toBe('samith-knowledge-evidence.json');
+  const evidence=JSON.parse(await readFile(await evidenceDownload.path(),'utf8'));
   expect(evidence.question).toBe('policy change');
   expect(evidence.sources[0]).toMatchObject({title:'Reviewed source',part:1,parts:1,text:excerpt.trim(),startChar:1,endChar:[...excerpt.trim()].length});
   expect(evidence.draft).toContain('passage 1/1');
