@@ -48,3 +48,11 @@
 .knowledge-file-picker:focus-within{outline:2px solid var(--primary);outline-offset:2px}
 .knowledge-file-picker:has(input:disabled){opacity:.55;cursor:not-allowed}
 #knowledge-file-status:empty{display:none}
+
+#knowledge-image-status:empty{display:none}
+.knowledge-image-viewport{min-width:0;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:#fff;padding:6px}
+.knowledge-image-viewport:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.knowledge-image-viewport canvas{display:block;max-width:100%;height:auto;margin:auto;background:#fff}
+.knowledge-image-viewport.image-actual canvas{max-width:none;margin:0}
+.knowledge-image-viewport.image-contrast canvas{filter:grayscale(1) contrast(1.8)}
+#knowledge-image-contrast[aria-pressed=true],#knowledge-image-zoom[aria-pressed=true]{background:var(--active);color:var(--ink);border-color:var(--primary)}
