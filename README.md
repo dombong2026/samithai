@@ -68,3 +68,10 @@ Capture a draft before corrections, enter a human-verified transcription,
 and compare Unicode code-point, whitespace-token and line-sequence edit
 counts. The reference and captured draft are temporary; saving the reviewed
 source is a separate action. Not a factual or OCR confidence score.
+
+Web installation preparation: the packaged release includes a read-only
+`php artisan samith:preflight` operator command to inspect effective
+configuration, supplied public root and exact release marker, local asset
+hashes, writable directories and (only by explicit opt-in) known schema
+columns and migration ledger in a restored clone. Follow the aaPanel staged
+release instructions; live deployment remains a separate gate.

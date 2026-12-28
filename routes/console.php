@@ -24,3 +24,29 @@ Artisan::command('samith:create-admin {email} {--name=Administrator}', function 
     $this->info('Initial administrator created.');
     return 0;
 })->purpose('Create the first administrator on a new empty database');
+
+Artisan::command('samith:preflight {--document-root= : Actual vhost public path supplied by operator} {--expected-url=https://samithai.com : Expected HTTPS origin} {--expected-sha= : Exact verified release commit} {--restored-clone : Confirm the configured database is an isolated restored clone}', function () {
+    $checks = app(\App\Support\ReleasePreflight::class)->inspect(
+        $this->option('document-root'),
+        (string) $this->option('expected-url'),
+        $this->option('expected-sha'),
+        (bool) $this->option('restored-clone'),
+    );
+    $rows = [];
+    foreach ($checks as $label => $passed) {
+        $rows[] = [$label, $passed === null ? 'NOT CHECKED' : ($passed ? 'PASS' : 'FAIL')];
+    }
+    $this->table(['Check', 'Result'], $rows);
+    $this->line('Read-only CLI checks. Values, secrets and record contents are not displayed.');
+    $this->line('The supplied root, commit and clone status are operator assertions; this does not inspect the active vhost or confirm backup/restore, FPM permissions, encryption key identity, TLS, worker policies, or production acceptance.');
+    if (in_array(false, $checks, true)) {
+        $this->error('Preflight incomplete: resolve failed checks on the isolated candidate; do not migrate or deploy automatically.');
+        return 1;
+    }
+    if (in_array(null, $checks, true)) {
+        $this->warn('Preflight incomplete: one or more checks not requested.');
+        return 2;
+    }
+    $this->info('Requested CLI checks passed; manual release gates still apply.');
+    return 0;
+})->purpose('Inspect a staged Web release and optional restored database clone without modifying data');

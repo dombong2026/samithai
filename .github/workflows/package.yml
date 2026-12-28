@@ -62,6 +62,73 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           sha256sum Samith-AI-v0.0.1.zip > Samith-AI-v0.0.1.sha256
           sha256sum -c Samith-AI-v0.0.1.sha256
+      - name: Rehearse extracted Web package and read-only preflight
+        run: |
+          set -Eeuo pipefail
+          TEST_DIR="$RUNNER_TEMP/web-package-rehearsal"
+          mkdir -p "$TEST_DIR"
+          unzip -q Samith-AI-v0.0.1.zip -d "$TEST_DIR"
+          cd "$TEST_DIR/Samith-AI"
+          # This new, disposable CI database is never included in the release ZIP.
+          touch "$TEST_DIR/disposable.sqlite"
+          export APP_ENV=production APP_DEBUG=false APP_URL=https://samithai.com SESSION_SECURE_COOKIE=true
+          export APP_KEY="base64:$(openssl rand -base64 32)"
+          export DB_CONNECTION=sqlite DB_DATABASE="$TEST_DIR/disposable.sqlite" DB_URL=
+          export SESSION_DRIVER=file CACHE_STORE=file QUEUE_CONNECTION=sync
+          export SAMITH_AI_V2_ENABLED=false SAMITH_AI_V2_SEMANTIC_ENABLED=false SAMITH_AI_V2_INDEX_ENABLED=false
+          export SAMITH_EMAIL_DELIVERY_ENABLED=false SAMITH_SMTP_PROBE_ENABLED=false
+          php artisan migrate --force
+          php artisan config:cache
+          php artisan view:cache
+          BEFORE=$(sha256sum "$TEST_DIR/disposable.sqlite")
+          php artisan samith:preflight --document-root="$PWD/public" --expected-sha="$GITHUB_SHA" --restored-clone
+          test "$(sha256sum "$TEST_DIR/disposable.sqlite")" = "$BEFORE"
+          # Omitting database opt-in must report NOT CHECKED, exit 2, and never connect.
+          set +e
+          php artisan samith:preflight --document-root="$PWD/public" --expected-sha="$GITHUB_SHA" > "$TEST_DIR/incomplete.txt"
+          CODE=$?
+          set -e
+          test "$CODE" = 2
+          grep -q 'NOT CHECKED' "$TEST_DIR/incomplete.txt"
+          # Verify the extracted no-dev package actually boots over loopback.
+          (
+            cd public
+            exec php -S 127.0.0.1:8128 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+          ) > "$TEST_DIR/server.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true; wait "$SERVER" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl --silent --fail http://127.0.0.1:8128/up >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8128/ > "$TEST_DIR/home.html"
+          grep -q 'data-ai-entry' "$TEST_DIR/home.html"
+          grep -q 'id="ai-send" disabled' "$TEST_DIR/home.html"
+          curl -fsS http://127.0.0.1:8128/km > "$TEST_DIR/km.html"
+          grep -q 'data-ai-entry' "$TEST_DIR/km.html"
+          curl -fsS -D "$TEST_DIR/ocr.headers" -o "$TEST_DIR/ocr.js" http://127.0.0.1:8128/assets/ocr-worker.js
+          curl -fsS -D "$TEST_DIR/scan.headers" -o "$TEST_DIR/scan.js" http://127.0.0.1:8128/assets/scan-worker.js
+          cmp resources/js/ocr-worker.js "$TEST_DIR/ocr.js"
+          cmp resources/js/scan-worker.js "$TEST_DIR/scan.js"
+          grep -iq 'content-type: text/javascript' "$TEST_DIR/ocr.headers"
+          grep -iq 'content-type: text/javascript' "$TEST_DIR/scan.headers"
+          grep -i 'content-security-policy:' "$TEST_DIR/ocr.headers" | grep -q "'wasm-unsafe-eval'"
+          grep -i 'content-security-policy:' "$TEST_DIR/ocr.headers" | grep -q "connect-src 'none'"
+          grep -i 'content-security-policy:' "$TEST_DIR/scan.headers" | grep -q "connect-src 'none'"
+          if grep -i 'content-security-policy:' "$TEST_DIR/scan.headers" | grep -q "'wasm-unsafe-eval'"; then exit 1; fi
+          kill "$SERVER"; wait "$SERVER" 2>/dev/null || true
+          trap - EXIT
+          # Web requests may write local file sessions/cache, but must not mutate this database.
+          test "$(sha256sum "$TEST_DIR/disposable.sqlite")" = "$BEFORE"
+          # Corruption is a hard failure even if the config and schema pass.
+          printf '\n' >> public/assets/pdfjs/pdf.module.js
+          set +e
+          php artisan samith:preflight --document-root="$PWD/public" --expected-sha="$GITHUB_SHA" --restored-clone > "$TEST_DIR/corrupt.txt"
+          CODE=$?
+          set -e
+          test "$CODE" = 1
+          grep -q 'PDF asset manifest and hashes' "$TEST_DIR/corrupt.txt"
+          test "$(sha256sum "$TEST_DIR/disposable.sqlite")" = "$BEFORE"
       - uses: actions/upload-artifact@v4
         with:
           name: samith-ai-v0.0.1-development-candidate

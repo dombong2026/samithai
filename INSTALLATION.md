@@ -128,3 +128,86 @@ reference and choose **Compare text**. Correct the draft, then compare again.
 Only explicitly saved reviewed text enters the library; temporary reference,
 baseline and metrics are cleared on source replacement, successful save,
 explicit clear or library close.
+
+## aaPanel staged release and read-only preflight (v0.0.1)
+
+For **existing samithai.com**, use the exact successful Main package from
+GitHub Actions → **Build cPanel and aaPanel release ZIP**. The outer Actions
+artifact contains `Samith-AI-v0.0.1.zip` and its SHA-256 file. Download both;
+verify the inner ZIP with `sha256sum -c Samith-AI-v0.0.1.sha256`, and verify
+the `Source:` line in `Samith-AI/RELEASE_STATUS.txt` is the approved Main
+commit. Do not use a synthetic PR merge-ref archive as a live release.
+
+1. Keep the running site untouched. Identify the exact current root and
+   rollback commit, verify a fresh off-host data-only backup and restore it
+   into a **separate restricted database** and private-storage clone. Do
+   not seed, reset or generate a replacement production APP_KEY. Keep the
+   original encryption key and session configuration private; validate
+   decryption on the clone. Historical tables and files remain untouched.
+2. Extract the verified package into a new release directory, outside the
+   current site's public directory. Use a private environment configuration
+   copied securely into the staged release; set the clone connection and
+   keep hosted AI, semantic search, indexing, SMTP probes and mail off.
+   Use PHP 8.3–8.5 as the tested CLI/FPM range. Confirm the PHP-FPM user's
+   scoped storage and bootstrap/cache permissions without world-writable
+   directories. Never use the root of the release as the Nginx document root.
+3. From the **staged** release (not the active production directory), run
+   the read-only CLI inspection with the site runtime's matching PHP binary:
+
+   ```sh
+   php artisan samith:preflight \
+     --document-root="$PWD/public" \
+     --expected-url=https://samithai.com \
+     --expected-sha=APPROVED_MAIN_COMMIT_SHA \
+     --restored-clone
+   ```
+
+   Replace the expected SHA with the full 40-character reviewed commit. Only
+   pass `--restored-clone` after independently confirming the configured
+   database is the isolated restored clone, not the active database. If the
+   stage uses a separate HTTPS hostname, replace the expected URL to match.
+   Omitting the clone flag does not open a database connection and reports
+   NOT CHECKED. The tool outputs only named checks and PASS/FAIL/NOT CHECKED,
+   no key, database name, credentials, records or SQL errors. Exit 0 means
+   all requested machine checks passed; 1 means failed; 2 means incomplete.
+   It checks effective config, key length (not identity), exact supplied
+   public path and release marker, runtime files, local PDF/OCR manifest
+   hashes, CLI directory writability and known required schema columns and
+   migration ledger. Mismatches require review; it never creates users,
+   mutates data, runs migrations or contacts Ollama. DB_URL overrides require
+   separate manual review; the command refuses their schema check.
+4. Review only the samithai.com Nginx vhost and its existing include files.
+   Preserve the port, TLS certificate/ACME configuration, Cloudflare
+   protections and other vhosts. The root should resolve to the staged
+   release's `public/` and the normal Laravel fallback should be
+   `try_files $uri $uri/ /index.php?$query_string;`. The worker routes must
+   reach Laravel even if a static JavaScript regex location exists. Where
+   an equivalent rule is absent, the isolated vhost may use these exact
+   locations (review with its existing PHP handler, never add duplicates):
+
+   ```nginx
+   location = /assets/ocr-worker.js { rewrite ^ /index.php last; }
+   location = /assets/scan-worker.js { rewrite ^ /index.php last; }
+   ```
+
+   Verify the PHP handler preserves the original request URI; test
+   `nginx -t` with the staged configuration before any cutover. On the
+   isolated HTTPS stage, verify worker JS MIME and distinct response CSP:
+   OCR has `'wasm-unsafe-eval'` in the worker only, `connect-src 'none'`,
+   no nested workers; scan has no WASM exception and `connect-src 'none'`.
+   Do not override the Laravel worker CSP with a site-wide CSP or disable
+   security controls to make OCR work.
+5. Independently verify FPM rather than just CLI, TLS/headers and private
+   paths denied, authentic sign-in and owner isolation, support/admin,
+   no model calls with all gate flags false, responsive EN/KM UI, local
+   document extraction and worker policies. Rehearse rollback to the exact
+   previous release and compare pre/post data inventories on the clone.
+
+A successful preflight is **not authorization or proof of live readiness**.
+It does not inspect the actual Nginx root (the operator supplies it), compare
+the original key/DB against production, verify backups, validate schema types,
+constraints or row integrity, measure FPM permissions, or certify real OCR,
+Ollama capacity or security. The ZIP intentionally has no production `.env`,
+database, desktop files, Node runtime or browser installer. With owner-
+approved cutover and all release gates, switch only the site root; never
+overwrite existing production data or change other sites. See RELEASE_GATES.md.

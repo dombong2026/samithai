@@ -122,3 +122,15 @@ transport, worker, inference, dependency or model permission. Compare only
 against independently reviewed consented text. Counts do not establish
 OCR confidence, real-world accuracy, factual correctness or Khmer word
 accuracy. Actual-host and individual physical-device acceptance stay gated.
+
+Staged Web preflight: verify checksum and exact Main release marker before
+extracting. Run `samith:preflight` using the matching PHP CLI, explicit
+expected HTTPS origin, supplied vhost public path and full SHA on an isolated
+restored database clone. Reject missing schema/ledger, corrupt package assets,
+unexpected DB URL override and unsafe effective environment/gates. Default
+inspection must not contact a database; the explicit clone flag permits only
+known schema metadata and migration-ledger reads. Verify CLI exit codes
+0/1/2 and that a disposable database remains byte-identical. A green command
+does not certify actual FPM, vhost, TLS/CSP, backups, encryption identity,
+constraints, data equality, real-host acceptance or a safe cutover; those
+remain independent manual gates.
