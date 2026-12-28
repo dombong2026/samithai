@@ -11,11 +11,11 @@
     const welcome = byId('ai-welcome'), log = byId('ai-messages'), chatStatus = byId('ai-chat-status');
     const transcript = byId('ai-transcript'), jumpLatest = byId('ai-jump-latest');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    let followTail = true, followFrame = 0;
+    let followTail = true, followFrame = 0, lastUserScroll = -Infinity;
     const distanceFromLatest = () => Math.max(0, transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop);
     const updateJump = () => { jumpLatest.hidden = log.hidden || distanceFromLatest() < 80; };
     function followLatest(force = false) {
-        if (force) followTail = true;
+        if (force) { followTail = true; lastUserScroll = -Infinity; }
         if (followFrame) cancelAnimationFrame(followFrame);
         followFrame = requestAnimationFrame(() => {
             followFrame = 0;
@@ -23,15 +23,46 @@
             updateJump();
         });
     }
+    // Layout/font changes can emit scroll events during a growing reply.
+    // Only actual navigation input may disengage auto-follow.
+    const noteNavigation = (up = false) => {
+        lastUserScroll = performance.now();
+        if (up) {
+            followTail = false;
+            if (followFrame) { cancelAnimationFrame(followFrame); followFrame = 0; }
+        }
+    };
+    transcript.addEventListener('wheel', event => noteNavigation(event.deltaY < 0), { passive: true });
+    transcript.addEventListener('pointerdown', () => noteNavigation(), { passive: true });
+    transcript.addEventListener('pointermove', event => { if (event.buttons) noteNavigation(); }, { passive: true });
+    let touchY = 0;
+    transcript.addEventListener('touchstart', event => { touchY = event.touches[0]?.clientY ?? 0; noteNavigation(); }, { passive: true });
+    transcript.addEventListener('touchmove', event => {
+        const y = event.touches[0]?.clientY ?? touchY;
+        noteNavigation(y > touchY); touchY = y;
+    }, { passive: true });
+    transcript.addEventListener('keydown', event => {
+        if (event.target !== transcript) return;
+        if (['ArrowUp','PageUp','Home','ArrowDown','PageDown','End',' '].includes(event.key)) {
+            noteNavigation(['ArrowUp','PageUp','Home'].includes(event.key) || (event.key === ' ' && event.shiftKey));
+        }
+    });
     transcript.addEventListener('scroll', () => {
-        followTail = distanceFromLatest() < 80;
+        if (distanceFromLatest() < 80) followTail = true;
+        else if (performance.now() - lastUserScroll < 1200) followTail = false;
         updateJump();
     }, { passive: true });
     jumpLatest.addEventListener('click', () => {
         followTail = true;
+        lastUserScroll = -Infinity;
         transcript.scrollTo({ top: transcript.scrollHeight, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
     });
-    if (typeof ResizeObserver === 'function') new ResizeObserver(() => followLatest()).observe(transcript);
+    if (typeof ResizeObserver === 'function') {
+        const observer = new ResizeObserver(() => followLatest());
+        observer.observe(transcript);
+        observer.observe(log);
+    }
+    document.fonts?.ready.then(() => followLatest());
     function sizePrompt() {
         prompt.style.height = 'auto';
         prompt.style.height = Math.min(prompt.scrollHeight, 180) + 'px';

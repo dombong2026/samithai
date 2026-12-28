@@ -658,7 +658,8 @@ test('premium chat scroll, composer order and grouped account portals', async ({
   await expect.poll(()=>transcript.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThan(85);
   await expect.poll(()=>transcript.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeGreaterThan(100);
   await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.querySelector('[data-role="assistant"]')).fontSize)).toBe('18px');
-  await transcript.evaluate(el=>{el.scrollTop=0});
+  await transcript.focus();
+  await page.keyboard.press('Home');
   await expect(page.locator('#ai-jump-latest')).toBeVisible();
   await page.locator('#ai-jump-latest').click();
   await expect.poll(()=>transcript.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThan(85);
@@ -666,7 +667,8 @@ test('premium chat scroll, composer order and grouped account portals', async ({
   await page.locator('#ai-send').click();
   await expect(page.locator('[data-role="assistant"][data-pending="true"]')).toBeVisible();
   await expect.poll(()=>transcript.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThan(85);
-  await transcript.evaluate(el=>{el.scrollTop=0});
+  await transcript.focus();
+  await page.keyboard.press('Home');
   await expect(page.locator('#ai-jump-latest')).toBeVisible();
   await expect(page.locator('[data-role="assistant"]').last()).toContainText('End of response.');
   await expect.poll(()=>transcript.evaluate(el=>el.scrollTop)).toBeLessThan(100);
