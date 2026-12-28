@@ -52,3 +52,5 @@ Phase 5C3C requires no additional migration or model. Verify passage previews, s
 Phase 5C3D adds staged larger text file review (up to 64 KiB, one reviewed excerpt at a time) without any new dependency or migration. No server receives the entire file. Developers can run opt-in synthetic retrieval evaluation from a source checkout on an isolated, approved engine; see [retrieval evaluation](docs/ai/RETRIEVAL_EVALUATION.md).
 
 Phase 5C3E adds bounded research reports, cited-line inspection and portable report exports. No new migration, package, engine or activation flag is required. Existing hosted inference gates stay unchanged.
+
+Phase 5C3F adds local saved-report coverage review and developer-only bilingual report measurement. No new migration, dependency, model setting or runtime flag. A real benchmark must use separately approved isolated engines; see [Report evaluation](docs/ai/REPORT_EVALUATION.md).

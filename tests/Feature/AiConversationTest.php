@@ -309,6 +309,49 @@ final class AiConversationTest extends TestCase
         $this->assertLessThanOrEqual(4000,mb_strlen(\App\Support\AiDocumentPrompt::compile(implode("\n",array_fill(0,80,str_repeat('ខ',30))),'report','en')));
     }
 
+    public function test_research_report_benchmark_uses_both_languages_and_the_same_streaming_contract(): void
+    {
+        $corpus = \Tests\Support\ResearchReportBenchmark::corpus();
+        $calls = 0;
+        $checks = 0;
+        $digest = str_repeat('a',64);
+        Http::fake([
+            self::TAGS=>Http::response(['models'=>[['name'=>'test:local','size'=>100,'digest'=>$digest]]]),
+            self::SHOW=>Http::response(['capabilities'=>['completion']]),
+            self::CHAT=>function(Request $request) use (&$calls,$corpus) {
+                $item = $corpus['cases'][$calls++];
+                $prompt = \App\Support\AiDocumentPrompt::compile(implode("\n",$item['lines']),'report',$item['language']);
+                $this->assertSame([['role'=>'user','content'=>$prompt]],$request['messages']);
+                $this->assertTrue($request['stream']);
+                $this->assertSame(['num_ctx'=>4096,'num_predict'=>512],$request['options']);
+                $reply = 'Synthetic '.implode(' ',array_map(static fn($n)=>'[L'.$n.']',$item['targets']));
+                return Http::response($this->frames($reply),200,['Content-Type'=>'application/x-ndjson']);
+            },
+        ]);
+        $engine=app(\App\Support\HostedOllama::class);
+        $result=\Tests\Support\ResearchReportBenchmark::evaluate('test:local',
+            static fn($model,$messages)=>$engine->streamChat($model,$messages,static function($text){},static fn()=>false),
+            static function($model) use (&$checks,$digest){$checks++;return $digest;});
+        $this->assertSame(6,$calls);
+        $this->assertSame(7,$checks);
+        $this->assertEquals(1,$result['overall']['targetLineRecall']);
+        $this->assertEquals(1,$result['overall']['validUniqueReferenceRate']);
+        $this->assertSame(3,$result['byLanguage']['en']['cases']);
+        $this->assertSame(3,$result['byLanguage']['km']['cases']);
+        $this->assertCount(2,array_filter($result['records'],static fn($r)=>$r['sourceChars']===2500&&$r['sourceLines']===80));
+        $this->assertStringNotContainsString('Synthetic ',json_encode($result,JSON_THROW_ON_ERROR));
+        $scored=\Tests\Support\ResearchReportBenchmark::scoreCase($corpus['cases'][0],'[L1] [L1] [L3] [L99] [L99]');
+        $this->assertSame([2,4,5],$scored['missingTargets']);
+        $this->assertSame(1,$scored['validUnique']);
+        $this->assertSame(2,$scored['invalidUnique']);
+        $this->assertSame(0,\Tests\Support\ResearchReportBenchmark::scoreCase($corpus['cases'][0],'No citations')['validUnique']);
+        $checks=0;
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Model changed');
+        \Tests\Support\ResearchReportBenchmark::evaluate('test:local',static fn()=> '[L1]',
+            static function() use (&$checks,$digest){return ++$checks===1?$digest:str_repeat('b',64);});
+    }
+
     public function test_document_boundaries_and_reference_states(): void
     {
         $this->actingAs(User::factory()->create());

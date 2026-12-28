@@ -22,6 +22,8 @@
     data-search-url="{{ route('ai.conversations.search') }}"
     data-searching="{{ __('ai.searching') }}" data-search-results="{{ __('ai.search_results') }}"
     data-search-invalid="{{ __('ai.search_invalid') }}" data-search-draft="{{ __('ai.search_draft') }}"
+    data-report-coverage="{{ __('ai.report_coverage') }}" data-report-uncited="{{ __('ai.report_uncited') }}"
+    data-report-inspect-uncited="{{ __('ai.report_inspect_uncited') }}"
     data-report-sources="{{ __('ai.report_sources') }}" data-report-warning="{{ __('ai.report_warning') }}"
     data-reuse="{{ __('ai.reuse') }}" data-reused="{{ __('ai.reused') }}"
     data-loading="{{ __('ai.loading_models') }}" data-ready="{{ __('ai.ready') }}"
