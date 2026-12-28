@@ -6,7 +6,7 @@ const model='qwen2.5:1.5b-instruct',embedding='bge-m3:latest';
 const frame=(content,done=false)=>JSON.stringify({message:{role:'assistant',content},done})+'\n';
 async function run(){
     const server=http.createServer((req,res)=>{
-        if(req.url==='/api/tags'){res.end(JSON.stringify({models:[{name:model,size:986000000},{name:embedding,size:100}]}));return;}
+        if(req.url==='/api/tags'){res.end(JSON.stringify({models:[{name:model,size:986000000},{name:embedding,size:100,digest:'a'.repeat(64)}]}));return;}
         if(!['/api/show','/api/chat','/api/embed'].includes(req.url)){res.writeHead(404);res.end();return;}
         let body='';req.on('data',chunk=>body+=chunk);
         req.on('end',()=>{
@@ -14,8 +14,8 @@ async function run(){
             if(req.url==='/api/show'){res.end(JSON.stringify({capabilities:[data.model===embedding?'embedding':'completion']}));return;}
             if(req.url==='/api/embed'){
                 const inputs=['policy change','Fixture source\nSaved source fixture: ខ្មែរ','Second fixture\nSecond reviewed excerpt'];
-                if(data.model!==embedding||data.truncate!==false||data.keep_alive!=='0s'||!Array.isArray(data.input)||data.input.length!==3||data.input[0]!==inputs[0]||!inputs.slice(1).every(x=>data.input.includes(x))){res.writeHead(400);res.end();return;}
-                res.end(JSON.stringify({model:embedding,embeddings:data.input.map((x,i)=>i===0||x===inputs[1]?[1,0]:[0,1])}));return;
+                if(data.model!==embedding||data.truncate!==false||data.keep_alive!=='0s'||!Array.isArray(data.input)||!((data.input.length===1&&inputs.includes(data.input[0]))||(data.input.length===3&&data.input[0]===inputs[0]&&inputs.slice(1).every(x=>data.input.includes(x))))){res.writeHead(400);res.end();return;}
+                res.end(JSON.stringify({model:embedding,embeddings:data.input.map(x=>x===inputs[0]||x===inputs[1]?[1,0]:[0,1])}));return;
             }
             const prompt=data.messages.at(-1)?.content??'';
             if(prompt.includes('--- BEGIN NUMBERED SOURCE ---')){

@@ -136,6 +136,33 @@ final class HostedOllama
         return AiSemanticRank::order($data['embeddings'] ?? null,count($sources));
     }
 
+    /** Require a stable installed model fingerprint on both sides of persistent inference. */
+    public function indexEmbedding(array $input): array
+    {
+        if (config('ai_workspace.enabled') !== true || config('ai_workspace.semantic_enabled') !== true ||
+            config('ai_workspace.index_enabled') !== true) throw new \InvalidArgumentException('Index disabled');
+        if (count($input)<1 || count($input)>AiKnowledgeIndex::MAX_CHUNKS ||
+            !array_is_list($input) || array_filter($input,static fn($s)=>!is_string($s)||!mb_check_encoding($s,'UTF-8')||trim($s)===''||mb_strlen($s)>901||strlen($s)>4000))
+            throw new RuntimeException('Invalid index input');
+        $digest = $this->indexDigest();
+        $details = $this->embeddingJson('/api/show',['model'=>self::EMBEDDING_MODEL],5);
+        if (!is_array($details['capabilities'] ?? null) || !in_array('embedding',$details['capabilities'],true))
+            throw new \InvalidArgumentException('Embedding model unavailable');
+        $data = $this->embeddingJson('/api/embed',['model'=>self::EMBEDDING_MODEL,'input'=>$input,'truncate'=>false,'keep_alive'=>'0s'],25);
+        if (($data['model'] ?? null)!==self::EMBEDDING_MODEL || $digest!==$this->indexDigest()) throw new RuntimeException('Model changed');
+        return ['digest'=>$digest,'vectors'=>AiKnowledgeIndex::validate($data['embeddings']??null,count($input))];
+    }
+
+    private function indexDigest(): string
+    {
+        $models = $this->embeddingJson('/api/tags',null,5)['models'] ?? null;
+        if (!is_array($models)) throw new RuntimeException('Ollama unavailable');
+        $found = array_values(array_filter($models,static fn($m)=>is_array($m)&&($m['name']??null)===self::EMBEDDING_MODEL));
+        if (count($found)!==1 || self::remote($found[0]) || !is_numeric($found[0]['size']??null) || $found[0]['size']<=0 ||
+            !AiKnowledgeIndex::digest($found[0]['digest']??null)) throw new \InvalidArgumentException('Local model digest unavailable');
+        return $found[0]['digest'];
+    }
+
     public function chat(string $model, array $messages): string
     {
         $this->checkModel($model);

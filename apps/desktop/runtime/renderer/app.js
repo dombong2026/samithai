@@ -481,7 +481,7 @@ const resultData=async pending=>{
  const result=await pending;if(!result?.ok)throw Object.assign(Error('Knowledge request failed'),{code:result?.error});return result.data;
 };
 globalThis.SamithKnowledgeLibrary.mount({
- platform:'desktop',semanticEnabled:true,canOpen:()=>!working&&!loading&&!readingDocument,
+ platform:'desktop',indexEnabled:true,semanticEnabled:true,canOpen:()=>!working&&!loading&&!readingDocument,
  readDraft:()=>docMode()&&!readingDocument&&docValid($('prompt').value)?docText($('prompt').value):null,
  useDraft:(body,confirmation,compare=false,question=null)=>{
    if(working||loading||!storage||readingDocument||!docValid(body))return false;
@@ -493,6 +493,10 @@ globalThis.SamithKnowledgeLibrary.mount({
   list:q=>resultData(api.knowledgeList(q)),show:id=>resultData(api.knowledgeShow(id)),
   selection:picks=>resultData(api.knowledgeSelection(picks)),
   semantic:q=>resultData(api.knowledgeSemantic(q)),
+  indexState:()=>resultData(api.knowledgeIndexState()),
+  indexBuild:(id,revision)=>resultData(api.knowledgeIndexBuild(id,revision)),
+  indexRemove:(id,revision)=>resultData(api.knowledgeIndexRemove(id,revision)),
+  indexSearch:q=>resultData(api.knowledgeIndexSearch(q)),
   create:(title,body)=>resultData(api.knowledgeCreate(title,body)),
   update:(id,revision,title,body)=>resultData(api.knowledgeUpdate(id,revision,title,body)),
   remove:(id,revision)=>resultData(api.knowledgeDelete(id,revision))

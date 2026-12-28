@@ -36,3 +36,5 @@ The private knowledge library stores bounded reviewed excerpts in a separate loc
 Phase 5C2 adds revision-checked selection and comparison of up to three local knowledge excerpts, with labeled unsent draft and no Web dependency.
 
 Phase 5C3A: optional meaning search ranks only up to 12 recent local saved excerpts after explicit consent. It requires an independently installed, approved local `bge-m3:latest` model; no automatic download, persisted vectors or Web access. See [usage and limits](../../docs/ai/KNOWLEDGE_LIBRARY.md).
+
+Phase 5C3B: optional per-source index includes derived vectors (not app-encrypted) in the existing local knowledge file. It has an 8 MiB cap with indexes and 1 MiB otherwise; edit/delete atomically invalidate vectors. Model digest pins compatibility. Remove indexes and verify backup before downgrade; never synchronize with Web. See [knowledge index lifecycle](../../docs/ai/KNOWLEDGE_LIBRARY.md).

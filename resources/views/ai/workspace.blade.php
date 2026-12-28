@@ -16,6 +16,7 @@
 </head>
 <body class="ai-body" data-ai-workspace
     data-models-url="{{ route('ai.models') }}" data-history-url="{{ route('ai.conversations.index') }}"
+    data-knowledge-index-enabled="{{ config('ai_workspace.semantic_enabled') === true && config('ai_workspace.index_enabled') === true ? 'true' : 'false' }}"
     data-knowledge-semantic-enabled="{{ config('ai_workspace.semantic_enabled') === true ? 'true' : 'false' }}"
     data-knowledge-url="{{ route('ai.knowledge.index') }}"
     data-search-url="{{ route('ai.conversations.search') }}"
@@ -180,6 +181,8 @@
                 <button type="button" id="knowledge-semantic" class="knowledge-button" data-knowledge-label="semantic" disabled>Search by meaning</button>
                 <p id="knowledge-semantic-help" class="knowledge-caption"></p>
                 <p id="knowledge-semantic-status" class="knowledge-caption" role="status"></p>
+                <button type="button" id="knowledge-index-search" class="knowledge-button" data-knowledge-label="indexSearch" disabled>Search indexed sources</button>
+                <p id="knowledge-index-count" class="knowledge-caption"></p>
             </form>
             <p id="knowledge-list-status" class="knowledge-caption" role="status"></p>
             <div id="knowledge-list" class="knowledge-list"></div>
@@ -209,6 +212,15 @@
                 <button type="button" id="knowledge-use" class="knowledge-button" data-knowledge-label="use">Use as document draft</button>
                 <button type="button" id="knowledge-add" class="knowledge-button" data-knowledge-label="add">Select for comparison</button>
                 <button type="button" id="knowledge-delete" class="knowledge-button knowledge-danger" data-knowledge-label="remove">Delete source</button>
+            </div>
+            <div class="knowledge-basket" id="knowledge-index-controls" hidden>
+                <h3 data-knowledge-label="indexHeading">Persistent search index</h3>
+                <p id="knowledge-index-help" class="knowledge-caption"></p>
+                <p id="knowledge-index-part" class="knowledge-caption" hidden></p>
+                <div class="knowledge-actions">
+                    <button type="button" id="knowledge-index-build" class="knowledge-button" disabled>Build index</button>
+                    <button type="button" id="knowledge-index-remove" class="knowledge-button knowledge-danger" data-knowledge-label="indexRemove" disabled>Remove index</button>
+                </div>
             </div>
             <p id="knowledge-status" class="knowledge-caption" role="status"></p>
             <p id="knowledge-privacy" class="knowledge-caption"></p>

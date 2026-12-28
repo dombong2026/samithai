@@ -13,7 +13,7 @@ export default defineConfig({
   webServer: process.env.SAMITH_AI_EXTERNAL_TEST_SERVER === '1' ? undefined : {
     command: 'php artisan serve --host=127.0.0.1 --port=8000 --no-reload',
     url: 'http://127.0.0.1:8000',
-    env: {SAMITH_AI_V2_ENABLED:'true',SAMITH_AI_V2_SEMANTIC_ENABLED:'true',SAMITH_AI_V2_MODELS:'test:local',PHP_CLI_SERVER_WORKERS:'4',CACHE_STORE:'database'},
+    env: {SAMITH_AI_V2_ENABLED:'true',SAMITH_AI_V2_SEMANTIC_ENABLED:'true',SAMITH_AI_V2_INDEX_ENABLED:'true',SAMITH_AI_V2_MODELS:'test:local',PHP_CLI_SERVER_WORKERS:'4',CACHE_STORE:'database'},
     reuseExistingServer: false,
     timeout: 60_000,
   },
