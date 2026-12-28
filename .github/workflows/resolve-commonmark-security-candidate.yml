@@ -1,0 +1,27 @@
+name: Resolve CommonMark security candidate (temporary)
+on:
+  pull_request:
+    branches: [feature/developer-api-v1]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Resolve patched dependency without touching production
+        run: |
+          composer update league/commonmark --with-dependencies --no-install --no-scripts --no-interaction --no-progress
+          composer validate --no-check-publish
+          composer audit --locked --no-dev
+          echo 'LOCK_DIFF_BEGIN'
+          git diff -- composer.lock
+          echo 'LOCK_DIFF_END'
+          git diff --name-only
