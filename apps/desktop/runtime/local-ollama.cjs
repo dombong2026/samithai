@@ -1,12 +1,14 @@
 'use strict';
 const http = require('node:http');
 const {StringDecoder}=require('node:string_decoder');
+const semantic=require('./semantic-rank.cjs');
+const EMBEDDING_MODEL='bge-m3:latest';
 
 class LocalError extends Error {
     constructor(code) { super(code); this.code = code; }
 }
 const fail = code => new LocalError(code);
-const allowedPaths = new Set(['/api/tags', '/api/show']);
+const allowedPaths = new Set(['/api/tags', '/api/show', '/api/embed']);
 const streamPaths = new Set(['/api/chat','/api/pull']);
 const CATALOG = Object.freeze([
     Object.freeze({name:'qwen2.5:1.5b-instruct',sizeLabel:'~1 GB',license:'Apache-2.0'}),
@@ -40,6 +42,7 @@ function requestJson(path, body, timeout = 5000, signal) {
                 if (bytes > 2 * 1024 * 1024) { req.destroy(fail('unavailable')); return; }
                 chunks.push(chunk);
             });
+            res.on('aborted', () => reject(fail(signal?.aborted?'cancelled':'unavailable')));
             res.on('error', () => reject(fail(signal?.aborted?'cancelled':'unavailable')));
             res.on('end', () => {
                 try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
@@ -105,18 +108,29 @@ function validateHistory(messages) {
     return messages.map(({role,content})=>({role,content}));
 }
 function createOllama(request=requestJson, stream=requestStream) {
-    async function list(signal) {
+    async function installed(signal) {
         const data = await request('/api/tags',undefined,5000,signal);
         if (!Array.isArray(data?.models)) throw fail('unavailable');
         return [...new Map(data.models.filter(m => modelName(m?.name) && !remote(m)
              && Number.isFinite(m.size) && m.size>0).map(m=>[m.name,{name:m.name,size:m.size}])).values()]
              .slice(0,100);
     }
+    async function list(signal){return (await installed(signal)).filter(m=>m.name!==EMBEDDING_MODEL)}
     async function checkModel(model,signal) {
         if (!modelName(model) || !(await list(signal)).some(m=>m.name===model)) throw fail('model');
         const details = await request('/api/show',{model},5000,signal);
         if (!details || typeof details !== 'object' || Array.isArray(details) || remote(details) ||
             (Array.isArray(details.capabilities) && !details.capabilities.includes('completion'))) throw fail('model');
+    }
+    async function semanticOrder(query,sources,{signal}={}){
+        const input=semantic.inputs(query,sources);
+        if(!(await installed(signal)).some(m=>m.name===EMBEDDING_MODEL))throw fail('model');
+        const details=await request('/api/show',{model:EMBEDDING_MODEL},5000,signal);
+        if(!details||typeof details!=='object'||Array.isArray(details)||remote(details)||!Array.isArray(details.capabilities)||!details.capabilities.includes('embedding'))throw fail('model');
+        const result=await request('/api/embed',{model:EMBEDDING_MODEL,input,truncate:false,keep_alive:'0s'},25000,signal);
+        if(!result||typeof result!=='object'||Array.isArray(result)||remote(result)||result.error||result.model!==EMBEDDING_MODEL)throw fail('unavailable');
+        if(signal?.aborted)throw fail('cancelled');
+        return semantic.order(result.embeddings,sources.length);
     }
     async function chat(model,messages,{signal,onText=()=>{}}={}) {
         const clean=validateHistory(messages);
@@ -152,6 +166,6 @@ function createOllama(request=requestJson, stream=requestStream) {
         await checkModel(model,signal);
         return list(signal);
     }
-    return {list,chat,pull};
+    return {list,chat,pull,semanticOrder};
 }
-module.exports = {createOllama,requestJson,requestStream,validateHistory,LocalError,modelName,CATALOG};
+module.exports = {createOllama,requestJson,requestStream,validateHistory,LocalError,modelName,CATALOG,EMBEDDING_MODEL};

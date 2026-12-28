@@ -1,4 +1,4 @@
-# Samith AI private knowledge library — Phases 5C1–5C2 (v0.0.1)
+# Samith AI private knowledge library — Phases 5C1–5C3A (v0.0.1)
 
 ## Purpose and workflow
 
@@ -16,8 +16,7 @@ explicitly run it to analyze the excerpt with the configured Ollama engine.
 Limits: 50 saved excerpts per account or desktop installation, title 100
 Unicode characters, excerpt 2,500 characters / 80 lines / 12,000 UTF-8 bytes.
 Leading and trailing whitespace are trimmed, newlines normalized to LF.
-The UI shows character and line counts. Literal search, not SQL wildcard
-or semantic search. Summaries exclude body text; selecting a source retrieves
+The UI shows character and line counts. Keyword search uses literal substrings, not SQL wildcards. Optional meaning search is described below. Summaries exclude body text; selecting a source retrieves
 it separately. Saved revisions reject stale edits and deletes. Text is rendered
 literally, not interpreted as HTML or executed.
 
@@ -35,12 +34,12 @@ literally, not interpreted as HTML or executed.
   and restrictive OS permissions. Corrupt/oversized files fail closed without
   replacement. Local data is not application-encrypted; use OS account and disk
   security. There is no Web URL, Web login, shared DB or cross-device sync.
-- Neither storage path contacts Ollama when listing, searching, saving, editing,
+- Neither storage path contacts Ollama when listing, keyword searching, saving, editing,
   deleting or loading a source. A separate explicit Documents task may send
   the excerpt to the platform's approved Ollama service and save it in that
   conversation. Deleting a source never deletes past chats, exports or backups.
-- No remote fetching, new dependencies, embeddings, semantic RAG, OCR,
-  semantic retrieval, web access, autonomous/tool execution or background
+- No remote fetching, new dependencies, persistent embedding index, OCR,
+  web access, autonomous/tool execution or background
   inference. Treat source content as untrusted; citation checking cannot prove
   factual accuracy.
 
@@ -92,5 +91,47 @@ browser workflow with no inference before explicit Run, and native fixture
 comparison after explicit Run. The fixture does not evaluate real-model answer
 quality or semantic search.
 
-Next: separately reviewed embedding/retrieval architecture with local index
-deletion, isolation, opt-in indexing, model compatibility and evaluation.
+## Phase 5C3A: opt-in meaning search and reviewed Q&A
+
+1. **Search** remains literal, works with Ollama offline, and covers all 50
+   saved excerpts. **Search by meaning** is separate: enter a query of 1–100
+   Unicode characters and explicitly confirm that it and the titles and bodies
+   of up to 12 most recently updated saved excerpts may be processed by the
+   platform's approved local engine. It does not search older excerpts or files.
+2. Results rank those excerpts by cosine similarity, with stable ties. They
+   return only IDs, titles, revisions and timestamps. No similarity thresholds,
+   scores, or factual relevance claims are shown. Review each source, add up to
+   three to the existing revision-checked basket, then choose **Prepare Q&A
+   draft**. The actual search query is copied into the editable Documents Ask
+   field; selected labeled text is copied as a draft. The user must still run
+   the task separately. Normal comparison and single-source draft reuse remain.
+3. The embedding model is the exact locally installed tag `bge-m3:latest`.
+   Verify model provenance, license, hardware capacity and language quality
+   before optional manual installation using `ollama pull bge-m3`.
+   See https://ollama.com/library/bge-m3 and
+   https://docs.ollama.com/api/embed. No automatic pull, cloud fallback,
+   arbitrary model names, URLs, model bundling, or external fetch.
+4. Web: authenticated same-origin POST with CSRF and 3 requests per minute
+   per account; `SAMITH_AI_V2_SEMANTIC_ENABLED=false` by default, in addition
+   to the existing inference gate. Operators must inspect the private Ollama
+   and reverse-proxy logging/data policy and approve a separate activation.
+   Requests use loopback only, share the existing hosted inference lock,
+   and recheck the owner-scoped revisions and full snapshot before returning.
+   Desktop: local sandbox IPC and the shared operation/mutation lock; neither
+   app requires a Web account, network access to Samith AI or a Web deployment.
+5. The batch embeds the query plus approved titles/bodies together with
+   truncation disabled, verified embedding capability, bounded network
+   response/deadlines and strict finite-vector dimensions and count validation.
+   Vectors remain in process memory only; no durable index, vector database,
+   background processing or new schema. Model unload is requested after processing.
+   Missing models, remote metadata, busy engines, changed records and invalid
+   responses fail closed; keyword search remains available. Engine memory,
+   runtime logs and machine backups are outside this application's control.
+
+The tests use synthetic vectors and a loopback protocol fixture; they do not
+establish real-model relevance, Khmer answer quality, machine capacity,
+production privacy or actual-host readiness. Real Ollama testing on each target
+and operator approval remain release gates. Preserve v0.0.1.
+
+Next (5C3B): review durable opt-in indexing, chunking, deletion/rebuild lifecycle,
+evaluation and richer export separately before implementing any persistence.

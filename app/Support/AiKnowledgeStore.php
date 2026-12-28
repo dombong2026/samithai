@@ -46,6 +46,13 @@ final class AiKnowledgeStore
         return [...$this->summary($source), 'body'=>$source->body];
     }
 
+    public function semanticCandidates(int $user): array
+    {
+        return $this->owned($user)->orderByDesc('updated_at')->orderByDesc('id')
+            ->limit(AiSemanticRank::MAX_CANDIDATES)->get()
+            ->map(fn (AiKnowledgeSource $source) => $this->detail($source))->all();
+    }
+
     /** One owner-scoped read, ordered exactly as requested; never return a partial selection. */
     public function selection(int $user, array $picks): ?array
     {

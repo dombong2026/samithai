@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path'),{randomUUID}=require('node:crypto');
 const {LocalError}=require('./local-ollama.cjs');
+const {MAX_CANDIDATES}=require('./semantic-rank.cjs');
 const MAX_SOURCES=50,MAX_BYTES=1024*1024,MAX_REVISION=1000000;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail=code=>{throw new LocalError(code)};
@@ -59,6 +60,7 @@ class Knowledge{
   this.check();if(typeof id!=='string'||!uuid.test(id))fail('invalid');
   const item=this.data.sources.find(s=>s.id===id);if(!item)fail('invalid');return structuredClone(item);
  }
+ semanticCandidates(){this.check();return structuredClone(this.data.sources.slice(0,MAX_CANDIDATES))}
  selection(picks){
   this.check();
   if(!Array.isArray(picks)||picks.length<1||picks.length>3)fail('invalid');

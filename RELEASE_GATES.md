@@ -10,3 +10,5 @@ A source-only pass is not a production release. Website-only scope is samithai.c
 6. Real AI activation, tested mail delivery, legal review, independent security assessment, native-language QA, physical desktop OS testing and signed native installers remain separate. Do not claim completion or turn them on to pass a website-only release.
 
 Do not rewrite Git history. Do not remove validated backups; this request removes previous code from the current product tree, not user records.
+
+Meaning search has a separate Web flag, `SAMITH_AI_V2_SEMANTIC_ENABLED=false` by default. Do not activate until the approved local embedding model, engine privacy/logging, response limits, resource contention and real English/Khmer retrieval have been reviewed and tested. Desktop must pass equivalent local-only acceptance independently.
