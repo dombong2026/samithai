@@ -128,3 +128,8 @@ reference and choose **Compare text**. Correct the draft, then compare again.
 Only explicitly saved reviewed text enters the library; temporary reference,
 baseline and metrics are cleared on source replacement, successful save,
 explicit clear or library close.
+
+
+## Developer API pilot (separate Web update)
+
+The developer portal uses two additive tables and leaves the API disabled by default (`SAMITH_DEVELOPER_API_ENABLED=false`). Preserve the already installed production key, users, records and configuration; rehearse the additive migration on a restored clone. Keep WebUI inference configuration unchanged. See [developer API scope and gates](docs/ai/DEVELOPER_API.md). Enable only after separately approved actual-host security/capacity acceptance. Never expose the raw local Ollama port or change other websites or Cloudflare settings.

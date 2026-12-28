@@ -20,6 +20,10 @@ class SecurityHeaders
         if ($request->secure()) {
             $response->headers->set('Strict-Transport-Security','max-age=31536000');
         }
+        if ($request->is('developer', 'developer/*', 'api/v1', 'api/v1/*')) {
+            $response->headers->set('Referrer-Policy', 'no-referrer');
+            $response->headers->set('Cache-Control', 'private, no-store');
+        }
         // User-specific HTML and password reset forms must not be cached by shared proxies.
         if ($request->is('account','account/*','dashboard','dashboard/*',
                 'login','register','forgot-password','reset-password','reset-password/*',

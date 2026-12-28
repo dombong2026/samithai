@@ -68,3 +68,6 @@ Capture a draft before corrections, enter a human-verified transcription,
 and compare Unicode code-point, whitespace-token and line-sequence edit
 counts. The reference and captured draft are temporary; saving the reviewed
 source is a separate action. Not a factual or OCR confidence score.
+
+
+Separate Web-only developer API pilot: authenticated developer access requests, staff approval, one-time hash-only keys with expiration/revocation and bounded bearer-authenticated model listing/chat. Disabled by default until independent acceptance; see [Developer API](docs/ai/DEVELOPER_API.md). No raw Ollama exposure or changes to native applications.

@@ -15,5 +15,5 @@
 <label for="password">{{ __('ui.new_password') }}</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password">
 <label for="password_confirmation">{{ __('ui.confirm_password') }}</label><input id="password_confirmation" name="password_confirmation" type="password" required minlength="10" autocomplete="new-password">
 <button class="ai-send" type="submit">{{ __('ui.change_password') }}</button></form></section></div>
-<p><a href="{{ route('account.support') }}">{{ __('ui.tickets') }}</a> @if(auth()->user()->isAdmin()) · <a href="{{ route('dashboard') }}">{{ __('ai.admin') }}</a>@endif</p>
+<p><a href="{{ route('developer') }}">{{ __('developer.title') }}</a> · <a href="{{ route('account.support') }}">{{ __('ui.tickets') }}</a> @if(auth()->user()->isAdmin()) · <a href="{{ route('dashboard') }}">{{ __('ai.admin') }}</a>@endif</p>
 @endsection

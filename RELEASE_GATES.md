@@ -122,3 +122,6 @@ transport, worker, inference, dependency or model permission. Compare only
 against independently reviewed consented text. Counts do not establish
 OCR confidence, real-world accuracy, factual correctness or Khmer word
 accuracy. Actual-host and individual physical-device acceptance stay gated.
+
+
+Developer API pilot: separate approval required. Keep `SAMITH_DEVELOPER_API_ENABLED=false` until role/ownership, one-time secret display, hash-only storage, expiry/revoke/disable, disabled inference, strict JSON bounds, per-account rate limits and shared WebUI global lock pass. Rehearse additive migration on restored data; retain existing APP_KEY, users, history and developer tables. Inspect English/Khmer responsive portal and admin screenshots; independently test real local model capacity, TLS, Cloudflare/proxy auth header forwarding, IP policy, timeout, request/response cache and secret/prompt log redaction. No automatic rollout or exposure of Ollama. See docs/ai/DEVELOPER_API.md.
