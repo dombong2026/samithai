@@ -122,7 +122,8 @@ export async function reviewImage(page){
   await expect(k('title')).toHaveValue('Scanned PDF page 2 · 1/1');expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
   // Discard the unsaved scan draft, then reopen the saved source for deletion.
   page.once('dialog',d=>d.accept());await k('list button').first().click();await expect(k('delete')).toBeEnabled();
-  await k('image-clear').click();await expect(k('ocr-result')).toBeHidden();
+  // Clear already reset and closed the preview; do not click its hidden button again.
+  await expect(k('image-review')).not.toHaveAttribute('open','');await expect(k('image-clear')).toBeDisabled();await expect(k('ocr-result')).toBeHidden();
   page.once('dialog',d=>d.accept());await k('delete').click();await expect(k('list button')).toHaveCount(0);
   await k('close').click();await expect(k('dialog')).toBeHidden();
  }finally{page.off('request',track)}
