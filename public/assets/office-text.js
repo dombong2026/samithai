@@ -171,7 +171,7 @@
         }
         return out.result();
     }
-    const extension=file=>file.name.toLowerCase().split('.').pop();
+    const extension=file=>file.name.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase()??'';
     async function readSelection(files,isCurrent=()=>true){
         if(!Array.isArray(files)||!files.length||files.length>3||files.some(f=>!f.size||!['txt','md','markdown','csv','json',...Object.keys(types)].includes(extension(f))))fail();
         if(files.reduce((n,f)=>n+f.size,0)>LIMIT.archive||files.filter(f=>!types[extension(f)]).reduce((n,f)=>n+f.size,0)>12000)fail();

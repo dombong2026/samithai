@@ -128,7 +128,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
 });
 
 
-test('bounded document import, citation grounding and honest file boundaries', async ({page}) => {
+test('bounded text and Office import, citation grounding and honest file boundaries', async ({page}) => {
   await page.goto('/register');
   await page.locator('#name').fill('Document Browser Test');
   await page.locator('#email').fill('doc-browser-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@example.test');
@@ -201,6 +201,7 @@ test('bounded document import, citation grounding and honest file boundaries', a
   await expect(page.locator('[data-role="user"] p')).toContainText('L5: {"status":"closed"}');
   await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check');
   await expect(question).toHaveValue('');
+  await test.step('Office extraction, privacy and malformed package rejection',()=>checkOffice(page));
   await page.locator('#ai-new-chat').click();
   await page.setViewportSize({width:390,height:844});
   await page.locator('#ai-menu').click();
@@ -213,17 +214,11 @@ test('bounded document import, citation grounding and honest file boundaries', a
 });
 
 
-test('independent local Office extraction rejects unsafe packages and submits only reviewed text', async ({page}) => {
-  await page.goto('/register');
-  await page.locator('#name').fill('Office Browser Test');
-  await page.locator('#email').fill('ai-office-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@example.test');
-  await page.locator('#password').fill('SecurePass12345');
-  await page.locator('#password_confirmation').fill('SecurePass12345');
-  await page.getByRole('button',{name:'Create account'}).click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.goto('/account/ai');
-  await expect(page.locator('#ai-model')).toHaveValue('test:local');
-  await page.locator('[data-ai-tool="document"]').click();
+// Reuse this test's isolated document account. Creating six accounts in one
+// minute would intentionally hit the unchanged production registration throttle.
+async function checkOffice(page){
+  await page.locator('#ai-new-chat').click();
+  await page.locator('#ai-task-mode').selectOption('document');
   await page.locator('#ai-task-primary').selectOption('compare');
   const file=page.locator('#ai-document-file'),prompt=page.locator('#ai-prompt'),send=page.locator('#ai-send'),status=page.locator('#ai-document-status');
   let turns=0,external=0;
@@ -254,7 +249,7 @@ test('independent local Office extraction rejects unsafe packages and submits on
   await expect(prompt).toHaveValue(office.expected);
   await expect(send).toBeEnabled();
   expect(turns).toBe(0);expect(external).toBe(0);
-  await expect(page.locator('#ai-history-list button')).toHaveCount(0);
+  await expect(page.locator('#ai-history-list button')).toHaveCount(3);
   await page.screenshot({path:test.info().outputPath('office-extracted-preview.png')});
   await send.click();
   await expect(page.locator('[data-role="assistant"] p')).toContainText('Office fixture result [L2] [L7] [L12]');
@@ -265,4 +260,4 @@ test('independent local Office extraction rejects unsafe packages and submits on
   expect(turns).toBe(1);expect(external).toBe(0);
   await page.reload();
   await expect(page.locator('[data-role="assistant"] p')).toContainText('Office fixture result');
-});
+}

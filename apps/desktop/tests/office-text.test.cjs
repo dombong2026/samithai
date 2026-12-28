@@ -37,7 +37,7 @@ test('declared inflated length, oversized selected part and missing members reje
 test('plain text selections preserve exact combined bounds and cancel stale reads',async()=>{
     const file=(name,text)=>new File([text],name);
     assert.equal(await parser.readSelection([file('secret.csv','hello,world'),file('secret.json','{"a":1}')]),'--- Source 1 ---\nhello,world\n\n--- Source 2 ---\n{"a":1}');
-    for(const files of [[file('bad.pdf','x')],[file('bad.docm','x')],[file('empty.txt','')],[file('large.txt','x'.repeat(2501))],[file('invalid.txt','a\0b')],[file('binary.txt',new Uint8Array([255]))],[file('a.txt','x'.repeat(2490)),file('b.txt','y')]]){
+    for(const files of [[file('txt','x')],[file('bad.pdf','x')],[file('bad.docm','x')],[file('empty.txt','')],[file('large.txt','x'.repeat(2501))],[file('invalid.txt','a\0b')],[file('binary.txt',new Uint8Array([255]))],[file('a.txt','x'.repeat(2490)),file('b.txt','y')]]){
         await assert.rejects(()=>parser.readSelection(files));
     }
     await assert.rejects(()=>parser.readSelection([file('okay.txt','x')],()=>false));
