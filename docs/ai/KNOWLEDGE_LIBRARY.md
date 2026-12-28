@@ -540,3 +540,39 @@ the temporary canvas. The overlay is never sampled.
 
 The original image and all saved data stay unchanged. The check uses no
 OCR worker, network/IPC, persistence, source upload or model request.
+
+## Phase 5C3H9A: compare the draft with a verified reference
+
+After manually loading a recognized OCR section, combined draft, extracted
+text or transcription, open **Compare with verified text** below the editor.
+
+1. Optionally click **Capture draft before edits**. The captured text is
+   shown read-only and cannot be overwritten without clearing the comparison.
+2. Type or paste a human-verified transcription of the same excerpt. Use
+   only documents and text you have permission to process. Comparison is
+   on the current device, not an Ollama request.
+3. Click **Compare text**. Inspect minimum edit counts (insertions, deletions
+   or substitutions) divided by the reference's Unicode code points,
+   whitespace tokens and line sequence. Optional baseline and current draft
+   are evaluated against the same reference; a missing baseline is labeled.
+4. Correct the reviewed draft manually or using **Find and correct text**.
+   Existing counts are cleared on edits, undo or reference changes. Compare
+   again explicitly; no correction is applied automatically.
+5. Use **Clear comparison** at any time. Save the reviewed source separately
+   if desired. Only the editor title and reviewed text are saved.
+
+Comparison normalizes to NFC, LF and trimmed outer whitespace without
+changing the actual source, reference or baseline. Each normalized excerpt
+is bounded by 2,500 Unicode code points and 80 lines; UI inputs have a
+5,000 UTF-16-unit cap. A blank draft is comparable after entering a nonempty
+reference. Whitespace tokens are not linguistic Khmer words. Edit counts
+can exceed reference units, and an exact normalized match is not a guarantee
+that the reference is correct. There is no confidence percentage.
+
+The reference, captured baseline and results are temporary renderer state.
+Changing a preview without replacing the text draft does not change this
+comparison. Loading another source/draft, successful save, clearing the
+comparison or closing the knowledge library clears it. Nothing in the
+comparison is exported, saved to storage, sent over IPC or transmitted to
+the Web server. This feature works in each independent bundle without
+Ollama or connectivity. Native-language review remains required.

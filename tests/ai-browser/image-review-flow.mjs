@@ -120,7 +120,13 @@ export async function reviewImage(page){
   await k('ocr-load').click();await expect(k('title')).toHaveValue('Recognized image · 1/1');
   await expect(k('body')).toHaveValue(/Synthetic document review/);
   expect(writes).toHaveLength(1);expect(inference).toHaveLength(0);
-  await k('body').fill('Verified OCR excerpt');await k('save').click();await expect(k('status')).toHaveText('Source saved.');
+  await k('reference').locator('summary').click();await k('reference-capture').click();
+  // The reference intentionally differs from the reviewed text saved below.
+  await k('reference-input').fill('Private synthetic reference only');await k('reference-run').click();
+  await k('body').fill('Verified OCR excerpt');await expect(k('reference-result')).toBeHidden();
+  await k('save').click();await expect(k('status')).toHaveText('Source saved.');
+  await expect(k('reference-input')).toHaveValue('');await expect(k('reference-baseline-preview')).toHaveText('');
+  await expect(k('reference')).not.toHaveAttribute('open','');
   expect(writes).toEqual([{title:'Image transcription',body:'12 schools in March\nJune review planned'},{title:'Recognized image · 1/1',body:'Verified OCR excerpt'}]);
   await load('khm');await k('ocr-start').click();await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
   await expect(k('ocr-preview')).toContainText('សូមអរគុណ');
@@ -180,6 +186,19 @@ export async function reviewImage(page){
   await expect(k('body')).toHaveValue(pageTwoText+'\n\n'+pageOneText);
   // Correct literal text in the combined draft, without saving or altering the scan.
   const combinedText=pageTwoText+'\n\n'+pageOneText;
+  // A temporary before/after comparison against a deliberately edited synthetic reference.
+  await k('reference').locator('summary').click();
+  await expect(k('reference-run')).toBeDisabled();
+  await k('reference-capture').click();
+  await expect(k('reference-capture')).toBeDisabled();
+  await expect(k('reference-baseline-preview')).toHaveText(combinedText);
+  const verifiedFixture=combinedText.split('review').join('assessment');
+  await k('reference-input').fill('x'.repeat(2501));await expect(k('reference-run')).toBeDisabled();
+  await k('reference-input').fill(verifiedFixture);
+  await k('reference-run').click();
+  await expect(k('reference-before-exact')).toHaveText('Differences found');
+  await expect(k('reference-now-exact')).toHaveText('Differences found');
+  await k('reference').locator('summary').click();
   await k('correction').locator('summary').click();
   await k('correction-find').fill('review');await k('correction-replace').fill('assessment');
   await expect(k('correction-position')).toContainText('Match 1 of 2');
@@ -192,7 +211,15 @@ export async function reviewImage(page){
   const lastReview=combinedText.lastIndexOf('review');
   await expect(k('body')).toHaveValue(combinedText.slice(0,lastReview)+'assessment'+combinedText.slice(lastReview+6));
   await k('correction-undo').click();await expect(k('body')).toHaveValue(combinedText);
-  await k('correction-all').click();await expect(k('body')).toHaveValue(combinedText.split('review').join('assessment'));
+  await k('correction-all').click();await expect(k('body')).toHaveValue(verifiedFixture);
+  await k('reference').locator('summary').click();
+  await expect(k('reference-result')).toBeHidden();await expect(k('reference-status')).toContainText('Text changed');
+  await k('reference-run').click();
+  await expect(k('reference-now-exact')).toHaveText('Exact normalized match');
+  await expect(k('reference-now-codePoints')).toHaveText(/^0 \/ \d+$/);
+  await expect(k('reference-before-exact')).toHaveText('Differences found');
+  await k('reference-result').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('ocr-reference-comparison.png')});
+  await k('reference').locator('summary').click();
   await k('correction-undo').click();await expect(k('body')).toHaveValue(combinedText);
   await k('correction-find').fill('សូមអរគុណ');await k('correction-replace').fill('សួស្តី');
   await expect(k('correction-preview').locator('mark')).toHaveText('សូមអរគុណ');
@@ -200,6 +227,14 @@ export async function reviewImage(page){
   await k('correction-undo').click();await expect(k('body')).toHaveValue(combinedText);
   await k('correction-position').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-correction.png')});
   await k('correction').locator('summary').click();
+  await k('reference').locator('summary').click();
+  await expect(k('reference-result')).toBeHidden();
+  await k('reference-clear').click();await expect(k('reference-input')).toHaveValue('');
+  await expect(k('reference-baseline-preview')).toHaveText('');await expect(k('reference-run')).toBeDisabled();
+  await k('reference-input').fill(combinedText);await k('reference-run').click();
+  await expect(k('reference-before-exact')).toHaveText('Not captured');
+  await expect(k('reference-now-exact')).toHaveText('Exact normalized match');
+  await k('reference').locator('summary').click();
 
   expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
 
@@ -233,6 +268,7 @@ export async function reviewImage(page){
   await expect(k('title')).toHaveValue('Combined OCR review · 2');expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
   // Discard the unsaved scan draft, then reopen the saved source for deletion.
   page.once('dialog',d=>d.accept());await k('list button').first().click();await expect(k('delete')).toBeEnabled();
+  await expect(k('reference-input')).toHaveValue('');await expect(k('reference-result')).toBeHidden();
   // Clear already reset and closed the preview; do not click its hidden button again.
   await expect(k('image-review')).not.toHaveAttribute('open','');await expect(k('image-clear')).toBeDisabled();await expect(k('ocr-result')).toBeHidden();
   page.once('dialog',d=>d.accept());await k('delete').click();await expect(k('list button')).toHaveCount(0);

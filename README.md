@@ -62,3 +62,9 @@ Phase 5C3H8: optional local image-quality indicators for a whole preview
 or selected OCR area. Compare sampled luminance before and after contrast
 or inversion; inspect actionable hints and successful recognition elapsed
 time. These are not text-detection, confidence or document accuracy scores.
+
+Phase 5C3H9A: optional local reference-text comparison for reviewed excerpts.
+Capture a draft before corrections, enter a human-verified transcription,
+and compare Unicode code-point, whitespace-token and line-sequence edit
+counts. The reference and captured draft are temporary; saving the reviewed
+source is a separate action. Not a factual or OCR confidence score.

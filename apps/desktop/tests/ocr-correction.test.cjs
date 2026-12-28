@@ -32,3 +32,15 @@ test('consented text evaluation uses code points, exact token order and line seq
  assert.throws(()=>evaluateReview('a','x\n'.repeat(81)));assert.throws(()=>evaluateReview('a','\0'));
  assert.ok(!JSON.stringify(evaluateReview('Secret phrase','Different')).includes('Secret'));
 });
+test('same bounded browser/CLI evaluation handles exact limits, insertions, Khmer and invalid input',()=>{
+ const local=require('../runtime/renderer/knowledge-library.js').evaluateReview;
+ assert.equal(evaluateReview,local);
+ assert.deepEqual(local('abc','abcd').codePoints,{edits:1,referenceUnits:3,errorRate:0.3333});
+ assert.equal(local('a','abc').codePoints.errorRate,2);
+ assert.equal(local('a'.repeat(2500),'b'.repeat(2500)).codePoints.edits,2500);
+ assert.equal(local(Array(80).fill('ក').join('\n'),Array(80).fill('ក').join('\n')).exact,true);
+ assert.equal(local('😀 សួស្តី','សួស្តី').codePoints.edits,2);
+ for(const bad of ['\ud800','\0','x'.repeat(2501),Array(81).fill('x').join('\n'),' '.repeat(20001)])assert.throws(()=>local(bad,'x'));
+ assert.throws(()=>local('   ','x'));
+ assert.equal(local('A\nB','A\nB ').exact,true);
+});

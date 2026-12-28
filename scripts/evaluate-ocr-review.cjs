@@ -2,29 +2,8 @@
 // Developer-only, offline comparison of explicitly consented local text excerpts.
 // Prints aggregate metrics only: no paths, recognized text, hashes or identifiers.
 const fs=require('node:fs');
-const MAX_BYTES=20000,MAX_CHARS=2500,MAX_LINES=80;
-function normalizedText(raw,reference=false){
- if(typeof raw!=='string'||raw.length>MAX_BYTES||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(raw)||/[\uD800-\uDFFF]/u.test(raw))throw Error('Invalid excerpt');
- const value=raw.replace(/\r\n?/g,'\n').trim().normalize('NFC');
- if([...value].length>MAX_CHARS||value.split('\n').length>MAX_LINES||reference&&!value)throw Error('Excerpt exceeds limits or reference is blank');
- return value;
-}
-function sequenceDistance(a,b){
- let previous=Array.from({length:b.length+1},(_,i)=>i);
- for(let i=0;i<a.length;i++){
-  const row=[i+1];
-  for(let j=0;j<b.length;j++)row.push(Math.min(previous[j+1]+1,row[j]+1,previous[j]+Number(a[i]!==b[j])));
-  previous=row;
- }
- return previous[b.length];
-}
-const tokens=s=>s?s.split(/\s+/u):[];
-const lines=s=>s?s.split('\n'):[];
-const rate=(actual,reference)=>{const edits=sequenceDistance(actual,reference);return {edits,referenceUnits:reference.length,errorRate:Math.round(edits/reference.length*10000)/10000}};
-function evaluateReview(reference,actual){
- const expected=normalizedText(reference,true),recognized=normalizedText(actual);
- return {exact:recognized===expected,codePoints:rate([...recognized],[...expected]),whitespaceTokens:rate(tokens(recognized),tokens(expected)),lineSequence:rate(lines(recognized),lines(expected))};
-}
+const MAX_BYTES=20000;
+const {evaluateReview}=require('../apps/desktop/runtime/renderer/knowledge-library.js');
 function readText(filename){
  if(!fs.statSync(filename).isFile())throw Error('Invalid excerpt file');
  const fd=fs.openSync(filename,fs.constants.O_RDONLY|(fs.constants.O_NONBLOCK??0));

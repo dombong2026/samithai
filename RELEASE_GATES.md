@@ -110,3 +110,15 @@ observation, not a quality score. Inspect bilingual responsive layouts and
 run both independently bundled synthetic benchmarks. Real printed/
 photographed document accuracy, native-reader review and total process
 memory/latency on actual physical devices and hosted Web remain gates.
+
+Verified-text comparison pilot: exercise explicit capture and comparison
+with and without a baseline, NFC/LF/outer-whitespace normalization, minimum
+code-point/token/line edit counts, Khmer and supplementary Unicode, invalid
+reference and exact size bounds. Manual editing, correction/undo or reference
+change must invalidate previous metrics; clear, accepted source replacement,
+successful save and close must release all temporary comparison state.
+Review responsive bilingual screenshots. Verify no new persistence,
+transport, worker, inference, dependency or model permission. Compare only
+against independently reviewed consented text. Counts do not establish
+OCR confidence, real-world accuracy, factual correctness or Khmer word
+accuracy. Actual-host and individual physical-device acceptance stay gated.

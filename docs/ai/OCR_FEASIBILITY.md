@@ -372,3 +372,33 @@ writes. Existing original source fixtures only. Consented real printed/
 photographed samples, native-language reference review, physical devices,
 total process memory under concurrent workloads, and hosted Web acceptance
 remain outstanding.
+
+## Phase 5C3H9A — opt-in in-app text review
+
+The developer-only consented CLI and independently bundled renderer now use
+the same bounded edit-count implementation (two reusable 16-bit rows, no
+full distance matrix). The CLI loads the CommonJS desktop source mirror;
+this is a source-checkout tool, not a Web or native runtime dependency.
+The maximum normalized 2,500 code points bound each code-point comparison
+to 6.25 million distance cells; before/after comparison uses at most two
+such passes plus bounded token and line passes. No changes to OCR workers,
+original file handling, model, language data, or knowledge storage.
+
+The in-app panel accepts only a manually supplied reference and optional
+explicit before-edit capture, presents aggregate counts and normalized
+match status, and invalidates stale counts immediately. The reference and
+baseline never enter the saved source payload. Synthetic deliberately
+edited references test comparison mechanics, not recognition quality.
+Real consented samples, independently verified human transcriptions,
+Khmer native-reader review, physical-device resources and actual hosted
+browser acceptance remain outstanding.
+
+Source validation: 74 desktop unit tests (including exact-limit evaluator
+cases), asset parity/source-boundary checks and Web build passed. An actual
+local Chromium 158 renderer run using bundled OCR on synthetic English and
+Khmer areas validated staged text, before/current comparison, correction
+invalidation, 2,500-code-point and 80-line rejection, temporary-state
+cleanup, and English dark desktop / Khmer light 390 px mobile screenshots.
+It used mocked local storage transport, no source writes, model calls,
+external requests or private documents. All physical OS, real hosted Web
+and real-document claims remain gated on dedicated acceptance.

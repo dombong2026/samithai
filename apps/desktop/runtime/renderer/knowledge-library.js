@@ -97,6 +97,33 @@
   if(result.length>5000||!bodyValid(result))fail('correctionLimit');
   return {text:result,count:chosen.length};
  }
+ // Bounded, local edit counts; normalization is for comparison only.
+ function reviewText(raw,required=false){
+  if(typeof raw!=='string'||raw.length>20000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(raw)||/[\uD800-\uDFFF]/u.test(raw))throw Error('Invalid excerpt');
+  const value=raw.replace(/\r\n?/g,'\n').trim().normalize('NFC');
+  if([...value].length>2500||value.split('\n').length>80||required&&!value)throw Error('Excerpt exceeds limits or reference is blank');
+  return value;
+ }
+ function sequenceDistance(a,b){
+  // Two reusable bounded rows; no full matrix or retained source text.
+  let previous=new Uint16Array(b.length+1),row=new Uint16Array(b.length+1);
+  for(let j=0;j<=b.length;j++)previous[j]=j;
+  for(let i=0;i<a.length;i++){
+   row[0]=i+1;
+   for(let j=0;j<b.length;j++)row[j+1]=Math.min(previous[j+1]+1,row[j]+1,previous[j]+Number(a[i]!==b[j]));
+   [previous,row]=[row,previous];
+  }
+  return previous[b.length];
+ }
+ function evaluateReview(reference,actual){
+  const expected=reviewText(reference,true),recognized=reviewText(actual);
+  const tokens=s=>s?s.split(/\s+/u):[],lines=s=>s?s.split('\n'):[];
+  const rate=(a,b)=>{const edits=sequenceDistance(a,b);return {edits,referenceUnits:b.length,errorRate:Math.round(edits/b.length*10000)/10000}};
+  return {exact:recognized===expected,codePoints:rate([...recognized],[...expected]),whitespaceTokens:rate(tokens(recognized),tokens(expected)),lineSequence:rate(lines(recognized),lines(expected))};
+ }
+ function reviewValid(value,required=false){
+  try{if(value.length>5000)return false;return typeof reviewText(value,required)==='string'}catch{return false}
+ }
  const summaryValid=s=>s&&typeof s.id==='string'&&idPattern.test(s.id)&&titleValid(s.title)&&Number.isInteger(s.revision)&&s.revision>=0&&s.revision<=1000000;
  const detailValid=s=>summaryValid(s)&&bodyValid(s.body);
  const invalid=()=>Object.assign(Error('Invalid evidence selection'),{code:'invalid'});
@@ -119,6 +146,8 @@
  Object.assign(words.km,{qualityCheck:'ពិនិត្យគុណភាពរូបភាព',qualityHeading:'សូចនាករគុណភាពរូបភាព',qualityHelp:'វាស់ពន្លឺពីគំរូ មិនមែនជាពិន្ទុរកអត្ថបទ ឬភាពត្រឹមត្រូវ OCR ទេ។ តម្លៃពី ០ (ងងឹត) ដល់ ២៥៥ (ភ្លឺ)។',qualityOriginal:'ដើម',qualityAdjusted:'បន្ទាប់ពីកែ',qualityRange:'ចន្លោះកម្រិតពន្លឺ',qualityMedian:'ពន្លឺមេដ្យាន',qualitySample:'គំរូ',qualitySmall:'តំបន់នេះតូច។ ពិនិត្យមើលថាអត្ថបទអាចអានបានឬអត់។',qualityUniform:'គំរូមានភាពខុសគ្នានៃពន្លឺតិចណាស់។ ផ្ទៀងផ្ទាត់តំបន់ដែលជ្រើស។ អត្ថបទស្រាល ឬតិចអាចមិនត្រូវបានរកឃើញ។',qualityLowContrast:'គំរូមានកម្រិតពន្លឺខុសគ្នាតិច។ សាកល្បងបង្កើនកម្រិតពណ៌ រួចពិនិត្យមើល។',qualityDark:'គំរូភាគច្រើនងងឹត។ ប្រសិនបើអត្ថបទភ្លឺលើផ្ទៃងងឹត សាកល្បងបញ្ច្រាសពណ៌។',qualityInvertOff:'គំរូបន្ទាប់ពីកែភាគច្រើនងងឹត។ សាកល្បងបិទបញ្ច្រាសពណ៌ ប្រសិនបើអត្ថបទដើមងងឹតលើផ្ទៃភ្លឺ។',qualityEnhanced:'ភាពខុសគ្នានៃពន្លឺបានកើនឡើងក្នុងគំរូដែលបានកែ។ ពិនិត្យព័ត៌មានលម្អិតមុនស្គាល់អត្ថបទ។',qualityInspect:'ពិនិត្យព័ត៌មានលម្អិត និងទិសរូបភាពមុនស្គាល់អត្ថបទ។',qualityFailed:'មិនអាចពិនិត្យគុណភាពរូបភាពបាន។ អ្នកនៅតែអាចពិនិត្យ ឬស្គាល់អត្ថបទបាន។',ocrDuration:'រយៈពេល OCR (ឧបករណ៍)'});
  Object.assign(words.en,{correctionHeading:'Find and correct text',correctionHelp:'Exact, case-sensitive matching in this draft. No automatic spelling changes; verify each correction against the document.',correctionFind:'Find exact text',correctionReplace:'Replace with (blank removes text)',correctionOne:'Replace selected',correctionAll:'Replace all',correctionUndo:'Undo last correction',correctionNoMatch:'No matching text.',correctionMatch:'Match',correctionAtLine:'Line',correctionLimit:'Replacement must leave a valid draft within 2,500 characters and 80 lines.',correctionInvalid:'Use different find and replacement text, up to 160 characters each.',correctionApplied:'Corrections applied to this draft:',correctionUndone:'Last correction undone.'});
  Object.assign(words.km,{correctionHeading:'ស្វែងរក និងកែអត្ថបទ',correctionHelp:'ស្វែងរកអត្ថបទដូចគ្នាទាំងស្រុងក្នុងសេចក្តីព្រាង។ មិនកែអក្ខរាវិរុទ្ធដោយស្វ័យប្រវត្តិទេ។ ផ្ទៀងផ្ទាត់រាល់ការកែជាមួយឯកសារដើម។',correctionFind:'ស្វែងរកអត្ថបទជាក់លាក់',correctionReplace:'ជំនួសដោយ (ទទេដើម្បីលុប)',correctionOne:'ជំនួសផ្នែកដែលជ្រើស',correctionAll:'ជំនួសទាំងអស់',correctionUndo:'មិនធ្វើការកែចុងក្រោយវិញ',correctionNoMatch:'រកមិនឃើញអត្ថបទ។',correctionMatch:'លទ្ធផល',correctionAtLine:'បន្ទាត់',correctionLimit:'ការជំនួសត្រូវរក្សាសេចក្តីព្រាងត្រឹម ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។',correctionInvalid:'ប្រើអត្ថបទស្វែងរក និងជំនួសខុសគ្នា មិនលើស ១៦០ តួអក្សរនីមួយៗ។',correctionApplied:'បានកែសេចក្តីព្រាង៖',correctionUndone:'បានមិនធ្វើការកែចុងក្រោយវិញ។'});
+ Object.assign(words.en,{referenceHeading:'Compare with verified text',referenceHelp:'Enter a human-verified transcription of the same excerpt. Optionally capture the current draft before correcting it. Comparison is temporary, runs on this device, and never saves or sends the reference.',referenceLabel:'Human-verified reference',referenceBaseline:'Capture draft before edits',referenceBaselineCaptured:'Captured draft before edits',referenceRun:'Compare text',referenceClear:'Clear comparison',referenceInvalid:'Use a nonempty reference and excerpts within 2,500 characters and 80 lines.',referenceMetric:'Edit count / reference units',referenceBefore:'Before edits',referenceNow:'Current draft',referenceCodePoints:'Unicode code points',referenceTokens:'Whitespace tokens',referenceLines:'Line sequence',referenceMatch:'Match',referenceExact:'Exact normalized match',referenceDifferent:'Differences found',referenceMissing:'Not captured',referenceNote:'Minimum insertions, deletions or substitutions after NFC normalization, LF line endings and trimming outer whitespace. Whitespace tokens are not Khmer words. This is not an OCR confidence or factual accuracy score.',referenceStale:'Text changed. Compare again to refresh the counts.'});
+ Object.assign(words.km,{referenceHeading:'ប្រៀបធៀបនឹងអត្ថបទដែលបានផ្ទៀងផ្ទាត់',referenceHelp:'បញ្ចូលអត្ថបទនៃផ្នែកដូចគ្នាដែលមនុស្សបានផ្ទៀងផ្ទាត់។ អាចចាប់យកសេចក្តីព្រាងមុនកែ។ ការប្រៀបធៀបធ្វើលើឧបករណ៍នេះជាបណ្ដោះអាសន្ន មិនរក្សាទុក ឬផ្ញើអត្ថបទយោងទេ។',referenceLabel:'អត្ថបទយោងដែលបានផ្ទៀងផ្ទាត់',referenceBaseline:'ចាប់យកសេចក្ដីព្រាងមុនកែ',referenceBaselineCaptured:'សេចក្តីព្រាងដែលបានចាប់យកមុនកែ',referenceRun:'ប្រៀបធៀបអត្ថបទ',referenceClear:'សម្អាតការប្រៀបធៀប',referenceInvalid:'ប្រើអត្ថបទយោងមិនទទេ និងអត្ថបទមិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។',referenceMetric:'ចំនួនកែ / ចំនួនឯកតាយោង',referenceBefore:'មុនកែ',referenceNow:'សេចក្ដីព្រាងបច្ចុប្បន្ន',referenceCodePoints:'ឯកតា Unicode',referenceTokens:'ក្រុមអក្សរបំបែកដោយចន្លោះ',referenceLines:'លំដាប់បន្ទាត់',referenceMatch:'ភាពត្រូវគ្នា',referenceExact:'ត្រូវគ្នាបន្ទាប់ពីធ្វើស្តង់ដារ',referenceDifferent:'រកឃើញភាពខុសគ្នា',referenceMissing:'មិនបានចាប់យក',referenceNote:'ចំនួនបញ្ចូល លុប ឬជំនួសអប្បបរមា បន្ទាប់ពីស្តង់ដារ NFC ការបញ្ចប់បន្ទាត់ LF និងដកចន្លោះដើមចុង។ ក្រុមអក្សរបំបែកដោយចន្លោះមិនមែនជាពាក្យខ្មែរទេ។ នេះមិនមែនជាពិន្ទុភាពជឿជាក់ OCR ឬភាពត្រឹមត្រូវនៃការពិតទេ។',referenceStale:'អត្ថបទបានផ្លាស់ប្ដូរ។ ប្រៀបធៀបម្ដងទៀតដើម្បីធ្វើបច្ចុប្បន្នភាព។'});
  Object.assign(words.en,{stageAdd:'Stage section',stageHeading:'Staged OCR sections',stageHelp:'Arrange sections in reading order, then load them into one editable draft. Temporary: changing the file, clearing the preview or closing the library discards staged sections.',stageLoad:'Load combined draft',stageClear:'Clear staged sections',stageUp:'Move up',stageDown:'Move down',stageRemove:'Remove section',stageLimit:'Up to 6 sections, 2,500 characters and 80 lines in one draft.',stageDuplicate:'This section is already staged. Remove it first to replace it.',stageInvalid:'This section cannot be staged.',stageDiscard:'Discard the staged OCR sections?',stageTitle:'Combined OCR review',stageReady:'Combined OCR text loaded as an unsaved draft. Correct it before saving.',stageArea:'Area',stageRotation:'Rotation'});
  Object.assign(words.km,{stageAdd:'រៀបចំផ្នែក',stageHeading:'ផ្នែក OCR ដែលបានរៀបចំ',stageHelp:'តម្រៀបផ្នែកតាមលំដាប់អាន រួចបញ្ចូលជាសេចក្តីព្រាងមួយដែលអាចកែបាន។ ប្តូរឯកសារ សម្អាតការមើលជាមុន ឬបិទបណ្ណាល័យនឹងលុបផ្នែកបណ្តោះអាសន្នទាំងនេះ។',stageLoad:'បញ្ចូលសេចក្តីព្រាងរួម',stageClear:'សម្អាតផ្នែកដែលរៀបចំ',stageUp:'ផ្លាស់ឡើង',stageDown:'ផ្លាស់ចុះ',stageRemove:'ដកផ្នែក',stageLimit:'រហូតដល់ ៦ ផ្នែក ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់ក្នុងសេចក្តីព្រាងមួយ។',stageDuplicate:'ផ្នែកនេះបានរៀបចំរួចហើយ។ ដកចេញមុនពេលជំនួស។',stageInvalid:'មិនអាចរៀបចំផ្នែកនេះបានទេ។',stageDiscard:'បោះបង់ផ្នែក OCR ដែលបានរៀបចំ?',stageTitle:'ការពិនិត្យ OCR រួម',stageReady:'បានបញ្ចូលអត្ថបទ OCR រួមជាសេចក្តីព្រាងមិនទាន់រក្សាទុក។ កែតម្រូវមុនរក្សាទុក។',stageArea:'តំបន់',stageRotation:'ការបង្វិល'});
  Object.assign(words.en,{regionSelect:'Select area',regionEdit:'Change area',regionClear:'Full image',regionHelp:'Drag on the preview or enter pixel coordinates.',regionX:'Left (px)',regionY:'Top (px)',regionW:'Width (px)',regionH:'Height (px)',regionApply:'Use area',regionCancel:'Cancel selection',regionInvalid:'Choose at least 16 × 16 px inside the image.',regionActive:'Selected area'});
@@ -260,6 +289,7 @@
   let qualityResult=null,qualityError=false,ocrDuration=null;
   let stagedOcr=[],renderedStage=null,renderedStageLang='';
   let correctionIndex=0,correctionUndo=null,correctionNotice='',correctionCount=0;
+  let referenceBaseline=null,referenceResult=null,referenceStale=false;
   const regionKeys=['x','y','width','height'];
   let scanBytes=null,scanPages=0,scanPage=1,scanOperation=null;
   let ocrOperation=null,ocrSections=[],ocrPart=0,ocrNotice='',ocrError=false;
@@ -411,7 +441,34 @@
    [...list.children].forEach((row,index)=>{for(const button of row.querySelectorAll('button'))button.disabled=locked||(button.dataset.stageAction==='up'&&index===0)||(button.dataset.stageAction==='down'&&index===stagedOcr.length-1)});
    $('stage-clear').disabled=locked||!stagedOcr.length;$('stage-load').disabled=locked||!stagedOcr.length;
   }
+  function clearReference(close=false){
+   referenceBaseline=null;referenceResult=null;referenceStale=false;$('reference-input').value='';
+   if(close)$('reference').open=false;
+  }
+  function invalidateReference(){
+   referenceStale=referenceStale||referenceResult!==null;referenceResult=null;
+  }
+  function syncReference(){
+   const input=$('reference-input'),valid=reviewValid(input.value,true)&&reviewValid(body.value);
+   $('reference').hidden=!body.value&&!input.value&&referenceBaseline===null;
+   input.disabled=busy;
+   $('reference-capture').disabled=busy||referenceBaseline!==null||!reviewValid(body.value,true);
+   $('reference-baseline').hidden=referenceBaseline===null;
+   $('reference-baseline-preview').textContent=referenceBaseline??'';
+   $('reference-run').disabled=busy||!valid;
+   $('reference-clear').disabled=busy||(!input.value&&referenceBaseline===null&&!referenceResult);
+   $('reference-result').hidden=!referenceResult;
+   const fields=['codePoints','whitespaceTokens','lineSequence'];
+   for(const [label,metric] of [['before',referenceResult?.before],['now',referenceResult?.now]]){
+    for(const field of fields) $('reference-'+label+'-'+field).textContent=metric?metric[field].edits+' / '+metric[field].referenceUnits:referenceResult?'—':'';
+    $('reference-'+label+'-exact').textContent=metric?t(metric.exact?'referenceExact':'referenceDifferent'):referenceResult?t('referenceMissing'):'';
+   }
+   const invalid=(input.value&&!reviewValid(input.value,true))||!reviewValid(body.value);
+   $('reference-status').textContent=invalid?t('referenceInvalid'):referenceStale?t('referenceStale'):'';
+   $('reference-status').dataset.error=String(!!invalid);
+  }
   function clearCorrection(){
+   clearReference(true);
    correctionIndex=0;correctionUndo=null;correctionNotice='';correctionCount=0;
    $('correction-find').value='';$('correction-replace').value='';$('correction').open=false;
   }
@@ -445,7 +502,7 @@
    if(busy)return;
    try{
     const plan=planCorrection(body.value,$('correction-find').value,$('correction-replace').value,all?null:correctionIndex);
-    correctionUndo={before:body.value,after:plan.text};body.value=plan.text;
+    correctionUndo={before:body.value,after:plan.text};body.value=plan.text;invalidateReference();
     correctionNotice='correctionApplied';correctionCount=plan.count;sync();
    }catch{sync()}
   }
@@ -532,7 +589,7 @@
    $('ocr-prev').disabled=busy||!recognized||ocrPart<=0;
    $('ocr-next').disabled=busy||!recognized||ocrPart>=ocrSections.length-1;
    $('ocr-load').disabled=busy||!recognized;
-   syncStage();syncCorrection();
+   syncStage();syncCorrection();syncReference();
    $('copy').disabled=busy||!readDraft();
    $('save').disabled=busy||!titleValid(title.value)||!bodyValid(body.value)||(current&&clean());
    $('use').disabled=busy||!current||!clean();
@@ -751,7 +808,7 @@
   });
   $('new').addEventListener('click',()=>{if(!busy&&confirmDiscard())reset()});
   $('copy').addEventListener('click',()=>{const text=readDraft();if(!busy&&text&&bodyValid(text)&&confirmDiscard())reset(text)});
-  title.addEventListener('input',sync);body.addEventListener('input',()=>{correctionIndex=0;correctionUndo=null;correctionNotice='';sync()});query.addEventListener('input',sync);
+  title.addEventListener('input',sync);body.addEventListener('input',()=>{invalidateReference();correctionIndex=0;correctionUndo=null;correctionNotice='';sync()});query.addEventListener('input',sync);
   for(const id of ['correction-find','correction-replace']){
    $(id).addEventListener('input',()=>{if(id==='correction-find')correctionIndex=0;correctionNotice='';syncCorrection()});
    // Search inputs inside the source editor must not implicitly submit/save it.
@@ -761,7 +818,19 @@
   $('correction-next').addEventListener('click',()=>{if(!busy){correctionIndex++;syncCorrection()}});
   $('correction-one').addEventListener('click',()=>applyCorrection(false));
   $('correction-all').addEventListener('click',()=>applyCorrection(true));
-  $('correction-undo').addEventListener('click',()=>{if(!busy&&correctionUndo&&body.value===correctionUndo.after){body.value=correctionUndo.before;correctionUndo=null;correctionIndex=0;correctionNotice='correctionUndone';sync()}});
+  $('correction-undo').addEventListener('click',()=>{if(!busy&&correctionUndo&&body.value===correctionUndo.after){body.value=correctionUndo.before;invalidateReference();correctionUndo=null;correctionIndex=0;correctionNotice='correctionUndone';sync()}});
+  $('reference-input').addEventListener('input',()=>{invalidateReference();syncReference()});
+  $('reference-capture').addEventListener('click',()=>{
+   if(busy||referenceBaseline!==null||!reviewValid(body.value,true))return;
+   referenceBaseline=body.value;invalidateReference();syncReference();
+  });
+  $('reference-run').addEventListener('click',()=>{
+   if(busy||!reviewValid($('reference-input').value,true)||!reviewValid(body.value))return;
+   const reference=$('reference-input').value;
+   referenceResult={before:referenceBaseline===null?null:evaluateReview(reference,referenceBaseline),now:evaluateReview(reference,body.value)};
+   referenceStale=false;syncReference();
+  });
+  $('reference-clear').addEventListener('click',()=>{if(!busy){clearReference();syncReference()}});
   $('search-form').addEventListener('submit',e=>{e.preventDefault();if(busy)return;
    const q=query.value.trim();if(q&&!titleValid(q)){status('invalid',true);return}
    void run(async()=>{await load(q);status()});
@@ -875,6 +944,6 @@
   translate();
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  }
- const api=Object.freeze({mount,bodyValid,titleValid,composeSelection,reviewedSelection,passageWindows,bestPart,evidencePicks,prepareEvidence,serializeEvidence,reviewFile,reviewPdfPages,composeOcrStage,correctionMatches,planCorrection});
+ const api=Object.freeze({mount,bodyValid,titleValid,composeSelection,reviewedSelection,passageWindows,bestPart,evidencePicks,prepareEvidence,serializeEvidence,reviewFile,reviewPdfPages,composeOcrStage,correctionMatches,planCorrection,evaluateReview});
  root.SamithKnowledgeLibrary=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
