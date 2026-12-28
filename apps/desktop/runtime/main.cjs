@@ -10,7 +10,7 @@ const {compileTask}=require('./task-prompt.cjs');
 const {checkedReply}=require('./document-prompt.cjs');
 
 const PAGE='samith://workspace/index.html';
-const ASSETS=new Set(['/index.html','/app.css','/app.js','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
+const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
 const CSP="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
 const smoke=app.commandLine.hasSwitch('samith-smoke-test');
 const fixtureSmoke=smoke&&app.commandLine.hasSwitch('samith-smoke-fixture');
@@ -130,6 +130,7 @@ async function createWindow(){
     win.webContents.on('will-attach-webview',event=>event.preventDefault());
     await win.loadURL(PAGE);
     if(smoke){
+        const officeInputs=fixtureSmoke?require('../tests/office-fixtures.cjs').officeFiles().map(([name,bytes])=>[name,bytes.toString('base64')]):[];
         const result=await win.webContents.executeJavaScript(`(async()=>{
             const state=await window.samithLocal.state(),system=await window.samithLocal.system();
             const initialTheme=document.documentElement.dataset.theme;
@@ -200,6 +201,14 @@ async function createWindow(){
                 const questionDone=await waitFor(()=>stop.hidden&&!prompt.value&&!question.value&&document.getElementById('messages').textContent.includes('Reference check: cited line numbers exist'));
                 const multiState=await window.samithLocal.state();
                 tasksChecked=tasksChecked&&tooMany&&multiLoaded&&comparisonDone&&questionBlocked&&questionReady&&questionDone&&multiState.ok&&multiState.data.conversations.length===7&&multiState.data.conversations[0].messages[0].content.includes('User question: What changed?')&&multiState.data.conversations[0].messages[0].content.includes('L5: {"status":"closed"}');
+                primary.value='compare';primary.dispatchEvent(new Event('change'));
+                const officeInputs=${JSON.stringify(officeInputs)};
+                selectSources(officeInputs.map(([name,encoded])=>[name,Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))]));
+                const officeLoaded=await waitFor(()=>prompt.value.includes('A1: Revenue | B1: 42 | C1: [formula omitted]')&&prompt.value.includes('Milestone')&&!prompt.value.includes('private-')&&!prompt.value.includes('999')&&!send.disabled);
+                send.click();
+                const officeDone=await waitFor(()=>stop.hidden&&!prompt.value&&document.getElementById('messages').textContent.includes('Office fixture result [L2] [L7] [L12]'));
+                const officeState=await window.samithLocal.state();
+                tasksChecked=tasksChecked&&officeLoaded&&officeDone&&officeState.ok&&officeState.data.conversations.length===8&&officeState.data.conversations[0].messages[0].content.includes('L12: Milestone');
                 streamChecked=ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
             }
             return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer,khmerFont};

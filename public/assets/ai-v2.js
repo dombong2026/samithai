@@ -92,6 +92,10 @@
         questionWrap.hidden=!asksQuestion();
         if(questionWrap.hidden)documentQuestion.value='';
         documentQuestion.disabled=busy;
+        const excerpt=docText(prompt.value), labels=taskLabels.document;
+        byId('ai-document-review').hidden=!docMode()||(!excerpt&&!readingDocument&&!documentQuestion.value);
+        byId('ai-document-count').textContent=[...excerpt].length+'/2500 '+labels.characters+' · '+(excerpt?excerpt.split('\n').length:0)+'/80 '+labels.lines;
+        byId('ai-document-clear').disabled=busy;
         const task=selectedTask(), invalidTask=task&&(sameLanguages()||(docMode()?(!!prompt.value.trim()&&!docValid(prompt.value))||questionMissing:[...prompt.value.trim()].length>3600));
         send.disabled = readingDocument || busy || checking || historyLoading || !model.value || !prompt.value.trim() || !!invalidTask;
         taskMode.disabled=busy;taskPrimary.disabled=busy;taskSecondary.disabled=busy;documentFile.disabled=busy||readingDocument;
@@ -269,6 +273,10 @@
         prompt.focus({preventScroll:true});
     }));
     documentQuestion.addEventListener('input',sync);
+    byId('ai-document-clear').addEventListener('click',()=>{
+        if(!docMode()||locked())return;
+        prompt.value='';documentQuestion.value='';resetDocumentRead();sync();prompt.focus();
+    });
     taskPrimary.addEventListener('change',sync);taskSecondary.addEventListener('change',sync);
     prompt.addEventListener('input',()=>{if(docMode())resetDocumentRead();sync();}); model.addEventListener('change',sync);
     documentFile.addEventListener('change',async()=>{
@@ -277,17 +285,8 @@
         const id=++documentReadId;
         readingDocument=true;prompt.value='';notice(documentStatus,taskLabels.document.reading);sync();
         try{
-            if(files.length>3||files.reduce((n,file)=>n+file.size,0)>12000||files.some(file=>!/\.(txt|md|markdown|csv|json)$/i.test(file.name)||!file.size))throw new Error();
-            const sources=[];
-            for(const file of files){
-                const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
-                if(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(raw)||!docValid(raw))throw new Error();
-                sources.push(docText(raw));
-                if(id!==documentReadId||!docMode())return;
-            }
-            const text=sources.length===1?sources[0]:sources.map((source,index)=>'--- Source '+(index+1)+' ---\n'+source).join('\n\n');
-            if(!docValid(text))throw new Error();
-            if(id!==documentReadId||!docMode())return;
+            const text=await globalThis.SamithOfficeText.readSelection(files,()=>id===documentReadId&&docMode());
+            if(id!==documentReadId||!docMode()||!docValid(text))return;
             prompt.value=text;notice(documentStatus,taskLabels.document.loaded);
         }catch{
             if(id===documentReadId&&docMode())notice(documentStatus,taskLabels.document.fileError,true);

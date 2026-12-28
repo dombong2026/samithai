@@ -6,6 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Samith AI</title>
   <link rel="stylesheet" href="app.css">
+  <script defer src="office-text.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -72,12 +73,13 @@
             <p id="task-hint"></p>
           </div>
           <div id="document-panel" class="document-panel" hidden>
-            <label for="document-file" id="document-label">Choose up to 3 text / Markdown / CSV / JSON files</label>
-            <input id="document-file" type="file" multiple accept=".txt,.md,.markdown,.csv,.json,text/plain,text/markdown,text/csv,application/json" aria-describedby="document-status document-privacy">
+            <label for="document-file" id="document-label">Choose up to 3 text or Office files</label>
+            <input id="document-file" type="file" multiple accept=".txt,.md,.markdown,.csv,.json,.docx,.xlsx,.pptx" aria-describedby="document-status document-privacy">
             <div class="document-question" id="document-question-wrap" hidden>
               <label for="document-question" id="document-question-label">Question about the sources</label>
               <input id="document-question" type="text" maxlength="300" autocomplete="off" aria-describedby="task-hint">
             </div>
+            <div class="document-review" id="document-review" hidden><p id="document-count"></p><button class="secondary" id="document-clear" type="button">Clear sources</button></div>
             <p id="document-status" role="status"></p><p id="document-privacy"></p>
           </div>
           <label class="sr-only" for="prompt" data-i18n="message">Message</label>

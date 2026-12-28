@@ -34,7 +34,9 @@ Existing production data and private files remain untouched by source cleanup. A
 | 4 | Writer, Developer, Translator; coherent auth/settings/support/staff UI | Real browser and bilingual manual review |
 | 5A | Documents: bounded TXT/Markdown import, line references, explicit submission and storage limits | Feature, browser and desktop fixture tests; real-model evaluation pending |
 | 5B1 | Multi-source text comparison, document Q&A, raw CSV/JSON, atomic selection of up to three files | Structured prompt, browser and native fixture tests; source labels and privacy boundaries |
-| 5B2 | PDF/Office extraction, retrieval, export and knowledge base | Explicit consent, isolation, bounded parsers, prompt-injection tests; no fake features |
+| 5B2A | Local, text-only OOXML (Word DOCX, Excel XLSX, PowerPoint PPTX) extraction; live excerpt count and clear | Bounds, ZIP consistency, CRC and XML constraints, browser/native fixture tests; no new dependencies |
+| 5B2B | PDF extraction, page references and separately approved OCR; larger document excerpts | Review parser licenses/security, representative corpus, resource isolation and measured limits |
+| 5C | Local knowledge base, retrieval and richer export | Tenant/local isolation, explicit consent, index deletion, documented privacy and model evaluation |
 | 6 | Optional creative/voice/agent capabilities | Only after scoped approval, permission/audit/security review |
 | 7 | Actual hosted inference/gpu capacity, backup/restore, SMTP, legal/privacy, signed native builds and controlled deployment | All release gates; no implicit live activation or production changes |
 

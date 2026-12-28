@@ -181,8 +181,8 @@ const taskLabels={
     }
   }
 };
-taskLabels.en.document={"label":"AI Documents","primaryLabel":"Analysis","secondaryLabel":"Answer language","placeholder":"Paste text or choose up to three UTF-8 text, Markdown, CSV or JSON files…","primary":{"summarize":"Summarize","key_points":"Key findings","actions":"Decisions & action items","compare":"Compare sources","ask":"Ask a question"},"secondary":{"en":"English","km":"Khmer"},"file":"Choose up to 3 text / Markdown / CSV / JSON files","help":"Combined limit: 2,500 characters and 80 lines. References identify numbered excerpt lines, not factual verification.","webPrivacy":"Files are read in your browser. Run sends the reviewed excerpt and any question to the hosted engine and saves them in your private conversation.","desktopPrivacy":"Only selected files are read. Run sends the reviewed excerpt and any question to local Ollama and saves them on this computer.","reading":"Reading selected files…","loaded":"Text loaded. Review it, then run analysis.","fileError":"Select 1–3 nonempty UTF-8 TXT, Markdown, CSV or JSON files. Combined limit: 12,000 bytes, 2,500 characters and 80 lines, including source labels.","invalid":"Enter a nonempty text excerpt of at most 2,500 characters and 80 lines.","questionLabel":"Question about the sources","questionPlaceholder":"What would you like to know?","questionInvalid":"Enter one question of at most 300 characters."};
-taskLabels.km.document={"label":"AI ឯកសារ","primaryLabel":"ការវិភាគ","secondaryLabel":"ភាសាចម្លើយ","placeholder":"បញ្ចូលអត្ថបទ ឬជ្រើសឯកសារ UTF-8 អត្ថបទ Markdown CSV ឬ JSON រហូតដល់ ៣…","primary":{"summarize":"សង្ខេប","key_points":"ចំណុចសំខាន់ៗ","actions":"សេចក្ដីសម្រេច និងកិច្ចការ","compare":"ប្រៀបធៀបប្រភព","ask":"សួរសំណួរ"},"secondary":{"en":"អង់គ្លេស","km":"ខ្មែរ"},"file":"ជ្រើសឯកសារអត្ថបទ / Markdown / CSV / JSON រហូតដល់ ៣","help":"សរុបមិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។ ឯកសារយោងបង្ហាញលេខបន្ទាត់ មិនមែនការបញ្ជាក់ការពិតទេ។","webPrivacy":"ឯកសារត្រូវបានអានក្នុងកម្មវិធីរុករក។ ការដំណើរការផ្ញើអត្ថបទដែលបានពិនិត្យ និងសំណួរទៅម៉ាស៊ីន AI ហើយរក្សាទុកក្នុងការសន្ទនាឯកជន។","desktopPrivacy":"អានតែឯកសារដែលបានជ្រើស។ ការដំណើរការផ្ញើអត្ថបទដែលបានពិនិត្យ និងសំណួរទៅ Ollama ក្នុងម៉ាស៊ីន ហើយរក្សាទុកក្នុងកុំព្យូទ័រនេះ។","reading":"កំពុងអានឯកសារ…","loaded":"បានបញ្ចូលអត្ថបទ។ សូមពិនិត្យ រួចដំណើរការវិភាគ។","fileError":"ជ្រើសឯកសារ UTF-8 TXT, Markdown, CSV ឬ JSON មិនទទេ ១–៣។ សរុបមិនលើស ១២,០០០ បៃ ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់ រួមទាំងស្លាកប្រភព។","invalid":"បញ្ចូលអត្ថបទមិនទទេ មិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។","questionLabel":"សំណួរអំពីប្រភព","questionPlaceholder":"តើអ្នកចង់ដឹងអ្វី?","questionInvalid":"បញ្ចូលសំណួរមួយ មិនលើស ៣០០ តួអក្សរ។"};
+taskLabels.en.document={"label":"AI Documents","primaryLabel":"Analysis","secondaryLabel":"Answer language","placeholder":"Paste text or choose up to three text or Office files…","primary":{"summarize":"Summarize","key_points":"Key findings","actions":"Decisions & action items","compare":"Compare sources","ask":"Ask a question"},"secondary":{"en":"English","km":"Khmer"},"file":"Choose up to 3 files (TXT, MD, CSV, JSON, DOCX, XLSX, PPTX)","help":"Combined limit: 2,500 characters and 80 lines. References identify numbered excerpt lines, not factual verification.","webPrivacy":"Files are read in your browser. Run sends the reviewed excerpt and any question to the hosted engine and saves them in your private conversation.","desktopPrivacy":"Only selected files are read. Run sends the reviewed excerpt and any question to local Ollama and saves them on this computer.","reading":"Reading selected files…","loaded":"Text loaded. Review the extracted text before running analysis.","fileError":"Choose 1–3 supported, nonempty files: TXT/MD/CSV/JSON or DOCX/XLSX/PPTX. Combined limits: 2 MiB files, 12,000 bytes of plain-text files, 2,500 extracted characters and 80 lines. Unsupported, damaged, encrypted or large Office documents are rejected.","invalid":"Enter a nonempty text excerpt of at most 2,500 characters and 80 lines.","questionLabel":"Question about the sources","questionPlaceholder":"What would you like to know?","questionInvalid":"Enter one question of at most 300 characters.","clear":"Clear sources","characters":"characters","lines":"lines"};
+taskLabels.km.document={"label":"AI ឯកសារ","primaryLabel":"ការវិភាគ","secondaryLabel":"ភាសាចម្លើយ","placeholder":"បញ្ចូលអត្ថបទ ឬជ្រើសឯកសារអត្ថបទ ឬ Office រហូតដល់ ៣…","primary":{"summarize":"សង្ខេប","key_points":"ចំណុចសំខាន់ៗ","actions":"សេចក្ដីសម្រេច និងកិច្ចការ","compare":"ប្រៀបធៀបប្រភព","ask":"សួរសំណួរ"},"secondary":{"en":"អង់គ្លេស","km":"ខ្មែរ"},"file":"ជ្រើសឯកសាររហូតដល់ ៣ (TXT, MD, CSV, JSON, DOCX, XLSX, PPTX)","help":"សរុបមិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។ ឯកសារយោងបង្ហាញលេខបន្ទាត់ មិនមែនការបញ្ជាក់ការពិតទេ។","webPrivacy":"ឯកសារត្រូវបានអានក្នុងកម្មវិធីរុករក។ ការដំណើរការផ្ញើអត្ថបទដែលបានពិនិត្យ និងសំណួរទៅម៉ាស៊ីន AI ហើយរក្សាទុកក្នុងការសន្ទនាឯកជន។","desktopPrivacy":"អានតែឯកសារដែលបានជ្រើស។ ការដំណើរការផ្ញើអត្ថបទដែលបានពិនិត្យ និងសំណួរទៅ Ollama ក្នុងម៉ាស៊ីន ហើយរក្សាទុកក្នុងកុំព្យូទ័រនេះ។","reading":"កំពុងអានឯកសារ…","loaded":"បានបញ្ចូលអត្ថបទ។ សូមពិនិត្យអត្ថបទដែលបានស្រង់ចេញ មុនដំណើរការវិភាគ។","fileError":"ជ្រើសឯកសារមិនទទេ ១–៣៖ TXT/MD/CSV/JSON ឬ DOCX/XLSX/PPTX។ ទំហំសរុបមិនលើស ២ MiB ឯកសារអត្ថបទ ១២,០០០ បៃ អត្ថបទស្រង់ចេញ ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។ មិនទទួលឯកសារខូច អ៊ិនគ្រីប ឬធំពេកទេ។","invalid":"បញ្ចូលអត្ថបទមិនទទេ មិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។","questionLabel":"សំណួរអំពីប្រភព","questionPlaceholder":"តើអ្នកចង់ដឹងអ្វី?","questionInvalid":"បញ្ចូលសំណួរមួយ មិនលើស ៣០០ តួអក្សរ។","clear":"សម្អាតប្រភព","characters":"តួអក្សរ","lines":"បន្ទាត់"};
 Object.assign(copy.en,{export:'Export text',exported:'Conversation exported.',copy:'Copy',copied:'Copied'});
 Object.assign(copy.km,{export:'នាំចេញជាអត្ថបទ',exported:'បាននាំចេញការសន្ទនា។',copy:'ចម្លង',copied:'បានចម្លង'});
 const getPref=(key)=>{try{return localStorage.getItem(key)}catch{return null}};
@@ -228,6 +228,10 @@ function renderTask(reset=false){
 function resetTask(){$('task-mode').value='assistant';renderTask();}
 $('task-mode').addEventListener('change',()=>renderTask(true));
 $('document-question').addEventListener('input',sync);
+$('document-clear').addEventListener('click',()=>{
+ if(!docMode()||working||!storage)return;
+ $('prompt').value='';$('document-question').value='';resetDocumentRead();sync();$('prompt').focus();
+});
 $('task-primary').addEventListener('change',sync);$('task-secondary').addEventListener('change',sync);
 const narrow=matchMedia('(max-width:700px)');
 const collapse=v=>{$('workspace').dataset.collapsed=String(v);$('sidebar-toggle').setAttribute('aria-expanded',String(!v));};
@@ -247,6 +251,10 @@ function sync(){
  $('document-question-wrap').hidden=!asksQuestion();
  if($('document-question-wrap').hidden)$('document-question').value='';
  $('document-question').disabled=working||!storage;
+ const excerpt=docText($('prompt').value),labels=taskLabels[lang].document;
+ $('document-review').hidden=!docMode()||(!excerpt&&!readingDocument&&!$('document-question').value);
+ $('document-count').textContent=[...excerpt].length+'/2500 '+labels.characters+' · '+(excerpt?excerpt.split('\n').length:0)+'/80 '+labels.lines;
+ $('document-clear').textContent=labels.clear;$('document-clear').disabled=working||!storage;
  const invalidTask=chosenTask()&&(sameLanguages()||(docMode()?(!!$('prompt').value.trim()&&!docValid($('prompt').value))||questionMissing:[...$('prompt').value.trim()].length>3600));
  $('send').disabled=readingDocument||working||loading||!storage||!selectedModel||!$('prompt').value.trim()||!!invalidTask;
  for(const id of ['task-mode','task-primary','task-secondary'])$(id).disabled=working||!storage;
@@ -410,17 +418,8 @@ $('document-file').addEventListener('change',async()=>{
  if(!files.length||!docMode()||working||!storage)return;
  const id=++documentReadId;readingDocument=true;$('prompt').value='';documentNotice(taskLabels[lang].document.reading);sync();
  try{
-   if(files.length>3||files.reduce((n,file)=>n+file.size,0)>12000||files.some(file=>!/\.(txt|md|markdown|csv|json)$/i.test(file.name)||!file.size))throw new Error();
-   const sources=[];
-   for(const file of files){
-     const raw=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
-     if(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(raw)||!docValid(raw))throw new Error();
-     sources.push(docText(raw));
-     if(id!==documentReadId||!docMode())return;
-   }
-   const text=sources.length===1?sources[0]:sources.map((source,index)=>'--- Source '+(index+1)+' ---\n'+source).join('\n\n');
-   if(!docValid(text))throw new Error();
-   if(id!==documentReadId||!docMode())return;
+   const text=await globalThis.SamithOfficeText.readSelection(files,()=>id===documentReadId&&docMode());
+   if(id!==documentReadId||!docMode()||!docValid(text))return;
    $('prompt').value=text;documentNotice(taskLabels[lang].document.loaded);
  }catch{
    if(id===documentReadId&&docMode())documentNotice(taskLabels[lang].document.fileError,true);
