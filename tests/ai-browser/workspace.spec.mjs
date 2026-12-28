@@ -721,6 +721,9 @@ test('admin portal honors role navigation in both themes and small viewports', a
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator('#panel-menu')).toHaveAttribute('aria-expanded','false');
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await expect.poll(()=>page.locator('.panel-directory-filter input').evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(200);
+  await expect.poll(()=>page.locator('.panel-directory .panel-table').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await expect.poll(()=>page.locator('.panel-directory tbody select').first().evaluate(el=>{const box=el.getBoundingClientRect();return box.left>=0&&box.right<=innerWidth+1})).toBe(true);
   await page.screenshot({path:test.info().outputPath('premium-admin-mobile-preview.png')});
   await page.locator('#panel-menu').click();
   await page.locator('#panel-sidebar a[href$="/dashboard/developers"]').click();
