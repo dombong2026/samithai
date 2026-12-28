@@ -7,15 +7,95 @@
 <link rel="stylesheet" href="{{ asset('assets/ai-panel.css') }}?v={{ filemtime(public_path('assets/ai-panel.css')) }}">
 <script defer src="{{ asset('assets/ai-panel.js') }}?v={{ filemtime(public_path('assets/ai-panel.js')) }}"></script></head>
 <body class="ai-body panel-body">
+@php
+    $panelContext = request()->routeIs('dashboard', 'dashboard.*') || (request()->routeIs('support.show') && auth()->user()?->isAdmin())
+        ? 'admin' : (request()->routeIs('developer', 'developer.*') ? 'developer' : 'account');
+@endphp
+@auth
+<div class="panel-shell" data-panel-context="{{ $panelContext }}">
+    <aside id="panel-sidebar" class="panel-sidebar" aria-label="{{ __('ai.navigation') }}">
+        <a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><x-nav-icon name="spark"/></span>Samith AI</a>
+        <nav class="panel-sections" aria-label="{{ __('ui.nav_sections') }}">
+            @if($panelContext === 'admin')
+                <section class="panel-group">
+                    <h2>{{ __('ui.nav_people') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard','dashboard.users')) aria-current="page" @endif><x-nav-icon name="account"/> {{ __('ui.users') }}</a>
+                </section>
+                @if(\Illuminate\Support\Facades\Route::has('dashboard.developers'))
+                    <section class="panel-group">
+                        <h2>{{ __('ui.nav_developers') }}</h2>
+                        <a class="panel-nav-link" href="{{ route('dashboard.developers') }}" @if(request()->routeIs('dashboard.developers')) aria-current="page" @endif><x-nav-icon name="key"/> {{ __('developer.admin') }}</a>
+                    </section>
+                @endif
+                <section class="panel-group">
+                    <h2>{{ __('ui.nav_support') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('dashboard.support') }}" @if(request()->routeIs('dashboard.support','support.show')) aria-current="page" @endif><x-nav-icon name="support"/> {{ __('ui.tickets') }}</a>
+                </section>
+            @elseif($panelContext === 'developer')
+                <section class="panel-group">
+                    <h2>{{ __('ui.nav_access') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('developer') }}#developer-access"><x-nav-icon name="account"/> {{ __('developer.access') }}</a>
+                </section>
+                <section class="panel-group">
+                    <h2>{{ __('ui.nav_keys') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('developer') }}#developer-keys"><x-nav-icon name="key"/> {{ __('developer.keys') }}</a>
+                    <a class="panel-nav-link" href="{{ route('developer') }}#developer-create-key"><x-nav-icon name="plus"/> {{ __('developer.create') }}</a>
+                </section>
+                <section class="panel-group">
+                    <h2>{{ __('ui.nav_api') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('developer') }}#developer-quickstart"><x-nav-icon name="pages"/> {{ __('developer.quickstart') }}</a>
+                </section>
+            @else
+                <section class="panel-group">
+                    <h2>{{ __('ui.nav_profile') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('account.settings') }}#account-profile"><x-nav-icon name="account"/> {{ __('ui.profile_details') }}</a>
+                    <a class="panel-nav-link" href="{{ route('verification.notice') }}" @if(request()->routeIs('verification.notice')) aria-current="page" @endif><x-nav-icon name="policies"/> {{ __('ui.verify') }}</a>
+                </section>
+                <section class="panel-group">
+                    <h2>{{ __('ui.nav_security') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('account.settings') }}#account-security"><x-nav-icon name="key"/> {{ __('ui.change_password') }}</a>
+                </section>
+                <section class="panel-group">
+                    <h2>{{ __('ui.nav_support') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('account.support') }}" @if(request()->routeIs('account.support','support.show')) aria-current="page" @endif><x-nav-icon name="support"/> {{ __('ui.tickets') }}</a>
+                </section>
+            @endif
+        </nav>
+        <nav class="panel-group panel-switch" aria-label="{{ __('ui.nav_switch') }}">
+            <h2>{{ __('ui.nav_switch') }}</h2>
+            <a class="panel-nav-link" href="{{ route('home') }}"><x-nav-icon name="spark"/> {{ __('ui.home') }}</a>
+            @if($panelContext !== 'account')<a class="panel-nav-link" href="{{ route('account') }}"><x-nav-icon name="account"/> {{ __('ui.settings') }}</a>@endif
+            @if($panelContext !== 'developer' && \Illuminate\Support\Facades\Route::has('developer'))<a class="panel-nav-link" href="{{ route('developer') }}"><x-nav-icon name="key"/> {{ __('developer.title') }}</a>@endif
+            @if($panelContext !== 'admin' && auth()->user()->isAdmin())<a class="panel-nav-link" href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>@endif
+        </nav>
+    </aside>
+    <div class="panel-workspace">
+    <header class="panel-topbar">
+        <button id="panel-menu" type="button" class="ai-icon-button" aria-controls="panel-sidebar" aria-expanded="true" aria-label="{{ __('ai.toggle_sidebar') }}"><x-nav-icon name="sidebar"/></button>
+        <strong class="panel-context">{{ __('ui.'.$panelContext.'_area') }}</strong>
+        <div class="panel-nav">
+            <span class="panel-user">{{ auth()->user()->name }}</span>
+            <details class="ai-entry-locales"><summary><x-nav-icon name="language"/> {{ config('samith.locales.'.app()->getLocale(),'English') }}</summary><div>@foreach(config('samith.locales') as $code=>$name)<a href="{{ route('language.switch',$code) }}" lang="{{ $code }}">{{ $name }}</a>@endforeach</div></details>
+<button type="button" class="ai-icon-button" id="panel-theme" aria-label="{{ __('ai.toggle_theme') }}" aria-pressed="false"><span class="ai-moon"><x-nav-icon name="moon"/></span><span class="ai-sun"><x-nav-icon name="sun"/></span></button>
+@auth<form action="{{ route('logout') }}" method="post">@csrf<button type="submit" class="ai-secondary">{{ __('ui.logout') }}</button></form>@endauth
+        </div>
+    </header>
+@else
 <header class="panel-header"><a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><x-nav-icon name="spark"/></span>Samith AI</a>
 <div class="panel-nav"><a href="{{ route('home') }}">{{ __('ui.home') }}</a>
 <details class="ai-entry-locales"><summary><x-nav-icon name="language"/> {{ config('samith.locales.'.app()->getLocale(),'English') }}</summary><div>@foreach(config('samith.locales') as $code=>$name)<a href="{{ route('language.switch',$code) }}" lang="{{ $code }}">{{ $name }}</a>@endforeach</div></details>
-<button type="button" class="ai-icon-button" id="panel-theme" aria-label="{{ __('ai.toggle_theme') }}" aria-pressed="false"><x-nav-icon name="moon"/></button>
-@auth<form action="{{ route('logout') }}" method="post">@csrf<button type="submit" class="ai-secondary">{{ __('ui.logout') }}</button></form>@endauth</div></header>
+<button type="button" class="ai-icon-button" id="panel-theme" aria-label="{{ __('ai.toggle_theme') }}" aria-pressed="false"><span class="ai-moon"><x-nav-icon name="moon"/></span><span class="ai-sun"><x-nav-icon name="sun"/></span></button>
+</div></header>
+@endauth
 <main class="panel-main @yield('width','panel-narrow')">
 <h1>@yield('title')</h1>
 @if(session('success'))<p class="panel-notice" role="status">{{ session('success') }}</p>@endif
 @if($errors->any())<div class="panel-notice panel-error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 @yield('content')
 </main><footer class="panel-footer">Samith AI v0.0.1 · <a href="https://tonsamith.com" rel="noopener">Ton Samith</a></footer>
+
+@auth
+    </div>
+</div>
+@endauth
 </body></html>

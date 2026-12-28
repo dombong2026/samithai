@@ -146,6 +146,25 @@ final class AiConversationTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_khmer_guidance_is_server_owned_and_not_saved_as_a_message(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $id = $this->createChat()['id'];
+        $source = 'Please write a story in Khmer';
+        $this->fakeStream($this->frames('សួស្តី'));
+        $events = $this->events($this->postJson(route('ai.conversations.turn', $id),
+            array_replace($this->turnInput(), ['prompt' => $source])));
+        Http::assertSent(static fn (Request $request) => $request->url() === self::CHAT
+            && $request['messages'][0]['role'] === 'system'
+            && str_contains($request['messages'][0]['content'], 'idiomatic standard Khmer')
+            && $request['messages'][1] === ['role' => 'user', 'content' => $source]);
+        $this->assertSame('done', end($events)['type']);
+        $this->getJson(route('ai.conversations.show', $id))->assertOk()
+            ->assertJsonCount(2, 'conversation.messages')
+            ->assertJsonPath('conversation.messages.0.role', 'user')
+            ->assertJsonPath('conversation.messages.0.content', $source);
+    }
+
     public function test_streams_complete_turn_and_persists_only_server_owned_context(): void
     {
         $this->actingAs(User::factory()->create());

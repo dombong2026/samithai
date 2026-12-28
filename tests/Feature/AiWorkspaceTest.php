@@ -57,7 +57,7 @@ class AiWorkspaceTest extends TestCase
         $this->withSession(['samith_locale' => 'en'])->get(route('ai.workspace'))
             ->assertOk()->assertSee('What would you like to work on?')
             ->assertSee('ai-v2.css')->assertSee('ai-v2.js')
-            ->assertSee('Hosted AI')->assertHeader('Cache-Control', 'no-store, private');
+            ->assertDontSee('Hosted AI')->assertSee('Messages are processed on this server')->assertHeader('Cache-Control', 'no-store, private');
         $this->withSession(['samith_locale' => 'km'])->get(route('ai.workspace'))
             ->assertOk()->assertSee('តើអ្នកចង់ធ្វើអ្វីថ្ងៃនេះ?');
     }

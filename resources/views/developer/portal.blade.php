@@ -2,7 +2,6 @@
 @section('title', __('developer.title'))
 @section('width', 'panel-wide developer-portal')
 @section('content')
-<p><a href="{{ route('account') }}">{{ __('ui.settings') }}</a> · <a href="{{ route('home') }}">{{ __('ui.home') }}</a></p>
 @if($issued !== null)
 <section class="panel-card" role="status">
     <h2>{{ __('developer.issued') }}</h2>
@@ -12,8 +11,8 @@
     <p><a href="{{ route('developer') }}">{{ __('developer.done') }}</a></p>
 </section>
 @endif
-<div class="panel-grid">
-    <section class="panel-card">
+<div class="panel-stack">
+    <section class="panel-card" id="developer-access">
         <h2>{{ __('developer.access') }}</h2>
         <p>{{ __('developer.status') }}: <strong>{{ __('developer.state_'.($account?->status ?? 'none')) }}</strong></p>
         @if(!$enabled)<p class="panel-notice">{{ __('developer.disabled_service') }}</p>@endif
@@ -29,7 +28,7 @@
             <p>{{ __('developer.disabled_note') }}</p>
         @endif
     </section>
-    <section class="panel-card">
+    <section class="panel-card" id="developer-create-key">
         <h2>{{ __('developer.create') }}</h2>
         <p>{{ __('developer.key_policy') }}</p>
         @if($enabled && $account?->status === 'approved' && $issued === null)
@@ -51,7 +50,7 @@
         @endif
     </section>
 </div>
-<section class="panel-card">
+<section class="panel-card" id="developer-keys">
     <h2>{{ __('developer.keys') }}</h2>
     @if($tokens->isEmpty())
         <p>{{ __('developer.no_keys') }}</p>
@@ -82,7 +81,7 @@
     </table></div>
     @endif
 </section>
-<section class="panel-card">
+<section class="panel-card" id="developer-quickstart">
     <h2>{{ __('developer.quickstart') }}</h2>
     <p>{{ __('developer.api_note') }}</p>
     <p><code>GET {{ url('/api/v1/models') }}</code></p>

@@ -38,6 +38,14 @@ const server=http.createServer((req,res)=>{
             if(body.messages.length!==1||!prompt.startsWith(expected)){res.writeHead(400);res.end();return;}
             res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame('Task fixture result',true));return;
         }
+        if(prompt==='Scroll quality fixture' || prompt==='Continue scroll fixture'){
+            const paragraph='ភាសាខ្មែរ៖ ការរៀនសូត្រជួយឱ្យយើងរីកចម្រើន។ A clear paragraph with enough text to wrap across the conversation.';
+            const long=Array.from({length:20},(_,i)=>'Paragraph '+(i+1)+': '+paragraph).join('\n\n');
+            res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-store'});
+            res.write(frame('## Reading the response\n\n**Important:** '+long.slice(0,1400)));
+            const timer=setTimeout(()=>res.end(frame(long.slice(1400)+'\n\nEnd of response.',true)),1300);
+            res.on('close',()=>clearTimeout(timer));return;
+        }
         const cancel=prompt==='Cancel fixture turn';
         res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-store'});
         res.write(frame(cancel?'Unfinished fixture':'<img src=x onerror=alert(1)> '));

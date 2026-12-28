@@ -9,6 +9,34 @@
     const model = byId('ai-model'), refresh = byId('ai-refresh'), status = byId('ai-model-status');
     const form = byId('ai-form'), prompt = byId('ai-prompt'), send = byId('ai-send'), fresh = byId('ai-new-chat'), stop = byId('ai-stop');
     const welcome = byId('ai-welcome'), log = byId('ai-messages'), chatStatus = byId('ai-chat-status');
+    const transcript = byId('ai-transcript'), jumpLatest = byId('ai-jump-latest');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let followTail = true, followFrame = 0;
+    const distanceFromLatest = () => Math.max(0, transcript.scrollHeight - transcript.clientHeight - transcript.scrollTop);
+    const updateJump = () => { jumpLatest.hidden = log.hidden || distanceFromLatest() < 80; };
+    function followLatest(force = false) {
+        if (force) followTail = true;
+        if (followFrame) cancelAnimationFrame(followFrame);
+        followFrame = requestAnimationFrame(() => {
+            followFrame = 0;
+            if (followTail || force) transcript.scrollTop = transcript.scrollHeight;
+            updateJump();
+        });
+    }
+    transcript.addEventListener('scroll', () => {
+        followTail = distanceFromLatest() < 80;
+        updateJump();
+    }, { passive: true });
+    jumpLatest.addEventListener('click', () => {
+        followTail = true;
+        transcript.scrollTo({ top: transcript.scrollHeight, behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => followLatest()).observe(transcript);
+    function sizePrompt() {
+        prompt.style.height = 'auto';
+        prompt.style.height = Math.min(prompt.scrollHeight, 180) + 'px';
+    }
+    addEventListener('resize', sizePrompt, { passive: true });
     const history = byId('ai-history-list'), historyStatus = byId('ai-history-status'), search = byId('ai-history-search');
     const historyRefresh = byId('ai-history-refresh'), bar = byId('ai-conversation-bar');
     const rename = byId('ai-rename'), remove = byId('ai-delete'), exportChat = byId('ai-export'), exportFormat=byId('ai-export-format');
@@ -48,6 +76,7 @@
         prompt.placeholder=mode==='assistant'?assistantPlaceholder:options.placeholder;
         sendLabel.textContent=mode==='assistant'?assistantSend:taskLabels.run;
         send.setAttribute('aria-label',sendLabel.textContent);
+        send.title=sendLabel.textContent;
         if(mode!=='assistant'){
             const previousPrimary=reset?'':taskPrimary.value, previousSecondary=reset?'':taskSecondary.value;
             byId('ai-task-primary-label').textContent=options.primaryLabel;
@@ -88,9 +117,11 @@
     const notice = (element, value, error = false) => {
         element.textContent = value;
         element.dataset.error = String(error);
+        if (element === status) element.dataset.ready = String(value === copy.ready && !error);
     };
     const sync = () => {
         const busy = locked();
+        sizePrompt();
         const questionMissing=asksQuestion()&&!questionValid();
         questionWrap.hidden=!asksQuestion();
         if(questionWrap.hidden)documentQuestion.value='';
@@ -162,7 +193,73 @@
         try { if(active) sessionStorage.setItem('samith-ai-v2-active',active.id);
               else sessionStorage.removeItem('samith-ai-v2-active'); } catch {}
     };
-    function render(list, pending = false) {
+    // A deliberately small, DOM-only formatting subset. No innerHTML, link
+    // activation, external assets, executable content, or live Markdown parser.
+    function inlineText(target, value) {
+        const pattern = /(\x60[^\x60\n]+\x60|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
+        let from = 0;
+        for (const match of value.matchAll(pattern)) {
+            target.append(document.createTextNode(value.slice(from, match.index)));
+            const token = match[0];
+            const element = document.createElement(token.startsWith('\x60') ? 'code' : token.startsWith('**') ? 'strong' : 'em');
+            element.textContent = token.startsWith('**') ? token.slice(2, -2) : token.slice(1, -1);
+            target.append(element);
+            from = match.index + token.length;
+        }
+        target.append(document.createTextNode(value.slice(from)));
+    }
+    function appendMessageBody(article, value, formatted) {
+        const paragraph = text => {
+            const node = document.createElement('p');
+            node.className = 'ai-message-text';
+            if (formatted) inlineText(node, text);
+            else node.textContent = text;
+            article.append(node);
+        };
+        // Only explicitly recognized block markers split the paragraph; plain
+        // messages and source/evidence responses retain whitespace and text.
+        if (!formatted || !/^(?:#{1,4}\s+|[-*]\s+|\d{1,3}\.\s+|\x60{3})/m.test(value)) {
+            paragraph(value); return;
+        }
+        const lines = value.replace(/\r\n?/g, '\n').split('\n');
+        let buffer = [], index = 0;
+        const flush = () => { if (buffer.length) { paragraph(buffer.join('\n')); buffer = []; } };
+        while (index < lines.length) {
+            const line = lines[index];
+            if (/^\x60{3}/.test(line)) {
+                flush(); const codeLines = []; index++;
+                while (index < lines.length && !/^\x60{3}\s*$/.test(lines[index])) codeLines.push(lines[index++]);
+                if (index < lines.length) index++;
+                const pre = document.createElement('pre'), code = document.createElement('code');
+                code.textContent = codeLines.join('\n'); pre.append(code); article.append(pre);
+                continue;
+            }
+            const heading = /^(#{1,4})\s+(.+)$/.exec(line);
+            if (heading) {
+                flush(); const node = document.createElement('h'+Math.min(5, heading[1].length + 2));
+                inlineText(node, heading[2]); article.append(node); index++; continue;
+            }
+            const bullet = /^[-*]\s+(.+)$/.exec(line);
+            const ordered = /^(\d{1,3})\.\s+(.+)$/.exec(line);
+            if (bullet || ordered) {
+                flush(); const list = document.createElement(ordered ? 'ol' : 'ul');
+                if (ordered) list.start = Number(ordered[1]);
+                const rule = ordered ? /^(\d{1,3})\.\s+(.+)$/ : /^[-*]\s+(.+)$/;
+                while (index < lines.length) {
+                    const item = rule.exec(lines[index]); if (!item) break;
+                    const li = document.createElement('li');
+                    if (ordered) li.value = Number(item[1]);
+                    inlineText(li, item[ordered ? 2 : 1]); list.append(li); index++;
+                }
+                article.append(list); continue;
+            }
+            buffer.push(line); index++;
+        }
+        flush();
+    }
+    function render(list, pending = false, forceLatest = false) {
+        const previousTop = transcript.scrollTop;
+        if (forceLatest) followTail = true;
         globalThis.SamithConversationExport.updateReportFormats(exportFormat,active?.messages??[]);
         welcome.hidden = list.length > 0;
         log.hidden = list.length === 0;
@@ -170,12 +267,17 @@
         for (const [index,message] of list.entries()) {
             const article = document.createElement('article');
             article.className = 'ai-message'; article.dataset.role = message.role;
-            const label = document.createElement('strong'), content = document.createElement('p');
+            const label = document.createElement('strong');
+            label.className = 'ai-message-author';
             label.textContent = message.role === 'user' ? copy.user : copy.assistant;
-            content.textContent = message.content; // Never interpret model/user HTML.
             const partial = pending && index >= (active?.messages.length ?? 0);
+            article.dataset.khmer = String(/\p{Script=Khmer}/u.test(message.content));
             if (partial) article.dataset.pending = 'true';
-            article.append(label,content);
+            article.append(label);
+            // Document evidence remains literal so line references and export
+            // semantics stay intact. Never interpret model or user HTML.
+            const documentReply = message.role === 'assistant' && /BEGIN (?:NUMBERED|SOURCE)/.test(list[index - 1]?.content ?? '');
+            appendMessageBody(article, message.content, message.role === 'assistant' && !partial && !documentReply);
             if (!partial) {
                 const evidence=globalThis.SamithConversationExport.evidenceDetails(document,active?.messages??[],index,copy);
                 if(evidence)article.append(evidence);
@@ -196,7 +298,9 @@
             }
             log.append(article);
         }
-        if (list.length) log.lastElementChild?.scrollIntoView({block:'nearest'});
+        if (!followTail && !forceLatest) transcript.scrollTop = previousTop;
+        if (list.length) followLatest(forceLatest);
+        else { followTail = true; transcript.scrollTop = 0; updateJump(); }
     }
     function renderHistory() {
         history.replaceChildren();
@@ -212,12 +316,13 @@
         if(!historyLoading && historyStatus.dataset.error!=='true')notice(historyStatus,found.length?'':query?copy.noResults:copy.historyEmpty);
         sync();
     }
-    function adopt(chat) {
+    function adopt(chat, forceLatest = false) {
         if(!validChat(chat))throw new Error(copy.error);
+        const changed = active?.id !== chat.id;
         active=chat;
         const {messages,...summary}=chat;
         chats=[summary,...chats.filter(item=>item.id!==chat.id)];
-        displayTitle();render(active.messages);renderHistory();remember();
+        displayTitle();render(active.messages, false, forceLatest || changed);renderHistory();remember();
     }
     async function loadHistory(restore=false) {
         if (historyLoading || checking || locked()) return;
@@ -239,7 +344,7 @@
         if(locked()||historyLoading||checking)return;
         mutating=true;sync();notice(chatStatus,'');
         try {
-            const data=await json(endpoint(id));adopt(data.conversation);
+            const data=await json(endpoint(id));adopt(data.conversation, true);
             prompt.value='';resetTask();
             if(active.last_model && Array.from(model.options).some(option=>option.value===active.last_model))model.value=active.last_model;
             if(mobile.matches)collapse(true);
@@ -333,6 +438,15 @@
     });
     taskPrimary.addEventListener('change',sync);taskSecondary.addEventListener('change',sync);
     prompt.addEventListener('input',()=>{if(docMode())resetDocumentRead();sync();}); model.addEventListener('change',sync);
+    prompt.addEventListener('keydown', event => {
+        // Respect Khmer/other input method composition, and preserve multiline
+        // writing/documents. Shift+Enter inserts a newline.
+        if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229 || event.shiftKey) return;
+        if (event.ctrlKey || event.metaKey || (!mobile.matches && taskMode.value === 'assistant' && !event.altKey)) {
+            event.preventDefault();
+            if (!send.disabled) form.requestSubmit(send);
+        }
+    });
     documentFile.addEventListener('change',async()=>{
         const files=Array.from(documentFile.files||[]);
         if(!files.length||!docMode()||locked())return;
@@ -433,7 +547,7 @@
             const id=active.id, revision=active.revision;
             operation=crypto.randomUUID();cancelling=false;sync();
             const pending=[...active.messages,{role:'user',content:text}];
-            render(pending,true);
+            render(pending,true,true);
             const response=await request(endpoint(id)+'/turn','POST',{model:chosen,prompt:text,revision,operation,...(task?{task}:{})});
             if(!response.ok){
                 const data=await response.json().catch(()=>null);
@@ -446,7 +560,12 @@
                     partial+=event.content;if([...partial].length>4000)throw new Error(copy.error);
                     // Append the untrusted text only; no HTML parsing.
                     if(log.lastElementChild?.dataset.role!=='assistant'||log.lastElementChild?.dataset.pending!=='true')render([...pending,{role:'assistant',content:partial}],true);
-                    else{log.lastElementChild.querySelector('p').textContent=partial;log.lastElementChild.scrollIntoView({block:'nearest'});}
+                    else {
+                        const latest=log.lastElementChild;
+                        latest.querySelector('.ai-message-text').textContent=partial;
+                        latest.dataset.khmer=String(/\p{Script=Khmer}/u.test(partial));
+                        followLatest();
+                    }
                 }else if(event.type==='done'){
                     if(event.conversation.id!==id||event.conversation.revision!==revision+1)throw new Error(copy.error);
                     adopt(event.conversation);completed=true;
@@ -458,7 +577,9 @@
         }catch(error){
             await reconcile();notice(chatStatus,operation?copy.interrupted:(error.message||copy.error),true);
         }finally{
-            generating=false;operation=null;cancelling=false;render(active?.messages??[]);sync();prompt.focus({preventScroll:true});
+            generating=false;operation=null;cancelling=false;
+            if (!completed) render(active?.messages??[]);
+            sync();prompt.focus({preventScroll:true});
         }
     });
     const knowledgeEndpoint=id=>{

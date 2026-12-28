@@ -31,7 +31,7 @@ jobs:
           php artisan key:generate --force
           php artisan migrate --force
       - name: Focused Laravel workspace contract tests (release audit remains mandatory separately)
-        run: php artisan test --filter='AiWorkspaceTest|AiConversationTest|AiKnowledgeTest|AiSemanticSearchTest|AiKnowledgeIndexTest'
+        run: php artisan test --filter='AiWorkspaceTest|AiConversationTest|AiKnowledgeTest|AiSemanticSearchTest|AiKnowledgeIndexTest|PanelNavigationTest'
       - name: Check independent workspace JavaScript
         run: |
           node --check public/assets/ai-v2.js
@@ -44,6 +44,7 @@ jobs:
           npx playwright install chromium --with-deps
       - name: Test preview desktop and mobile UX through real loopback HTTP fixture
         run: |
+          SAMITH_BROWSER_FIXTURE=1 php tests/ai-browser/seed-panel-admin.php
           node tests/ai-browser/fixture-ollama.cjs > "$RUNNER_TEMP/samith-fixture.log" 2>&1 &
           fixture=$!
           (

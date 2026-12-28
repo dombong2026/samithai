@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'nav_tools' => 'AI tools',
+    'nav_knowledge' => 'Knowledge',
+    'nav_account' => 'Your account',
+    'nav_help' => 'Help & privacy',
+    'transcript' => 'Conversation',
+    'jump_latest' => 'Jump to latest message',
     'open_workspace' => 'Open AI workspace',
     'workspace' => 'AI workspace',
     'navigation' => 'Workspace navigation',
@@ -27,7 +33,7 @@ return [
     'loading_models' => 'Checking models…',
     'ready' => 'Ready',
     'no_models' => 'No approved models are installed. Contact the server operator.',
-    'unavailable' => 'Hosted AI is temporarily unavailable.',
+    'unavailable' => 'The AI service is temporarily unavailable.',
     'model_unavailable' => 'This model is not available. Refresh the model list.',
     'busy' => 'The AI server is busy. Please try again shortly.',
     'invalid' => 'The conversation is too long or invalid. Start a new chat.',
@@ -38,7 +44,7 @@ return [
     'working' => 'Generating a response…',
     'you' => 'You',
     'reply' => 'Samith AI',
-    'privacy' => 'Hosted inference sends messages to this server. Completed conversations are stored privately in your account. Avoid sensitive information; you can export or delete chats.',
+    'privacy' => 'Messages are processed on this server and saved privately in your account. AI can make mistakes. Avoid sensitive information; you can export or delete chats.',
     'error' => 'Could not complete the request. Try again.',
     'session_expired' => 'Your session may have expired. Refresh and sign in again.',
     'length' => 'Keep each message under 4,000 characters. Long conversations require a new chat.',
