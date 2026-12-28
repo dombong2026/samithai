@@ -56,8 +56,28 @@ export async function reviewImage(page){
   page.once('dialog',d=>d.accept());await k('delete').click();await expect(k('list button')).toHaveCount(0);
   await k('image-review').locator('summary').click();
   const load=async lang=>{
+   // A save may still be finishing or a previous same-sized bitmap may be
+   // visible. Wait for the picker and verify the actual new synthetic pixels,
+   // not only width/height, before selecting a recognition language.
+   await expect(k('image-input')).toBeEnabled();
+   const signature=await page.evaluate(async encoded=>{
+    const raw=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+    const bitmap=await createImageBitmap(new Blob([raw],{type:'image/png'}));
+    const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+    const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0);bitmap.close();
+    const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    let dark=0;for(let i=0;i<rgba.length;i+=4)if(rgba[i]<128)dark++;
+    return dark;
+   },fixtures[lang]);
    await k('image-input').setInputFiles({name:'synthetic-'+lang+'.png',mimeType:'image/png',buffer:Buffer.from(fixtures[lang],'base64')});
-   await expect(k('image-input')).toBeEnabled();await expect(k('image-size')).toHaveText('1000 × 340 px');
+   await page.waitForFunction(expected=>{
+    const canvas=document.querySelector('#knowledge-image-canvas');
+    if(document.querySelector('#knowledge-image-input').disabled||canvas.width!==1000||canvas.height!==340)return false;
+    const rgba=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let dark=0;for(let i=0;i<rgba.length;i+=4)if(rgba[i]<128)dark++;
+    return dark===expected;
+   },signature,{timeout:15000});
+   await expect(k('ocr-result')).toBeHidden();
    await k('ocr-language').selectOption(lang);
   };
   // Verify the actual policy headers, not a page-wide WASM exception.
