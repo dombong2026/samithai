@@ -79,6 +79,11 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.screenshot({path:test.info().outputPath('private-search-preview.png')});
   await page.locator('#ai-search-results button').click();
   await expect(page.locator('#ai-search-dialog')).toBeHidden();
+  // The search result selects the same active chat asynchronously. Its old
+  // message text can match before the GET finishes and the mobile sidebar closes.
+  // Wait for the mutation to finish and the actual mobile nav state before reopening.
+  await expect(page.locator('#ai-export')).toBeEnabled();
+  if((await page.evaluate(()=>innerWidth))<768)await expect(page.locator('#ai-menu')).toHaveAttribute('aria-expanded','false');
   await expect(page.locator('[data-role="assistant"] p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
 
   // Explicit private library CRUD and draft reuse; no model request or automatic turn.
