@@ -57,3 +57,8 @@ preview, line navigation, selected/all replacement and one-step undo.
 A source-only consented text-evaluation command compares manually supplied
 reference, recognition and corrected excerpts using aggregate error metrics.
 No automatic spelling correction or real-document quality claim.
+
+Phase 5C3H8: optional local image-quality indicators for a whole preview
+or selected OCR area. Compare sampled luminance before and after contrast
+or inversion; inspect actionable hints and successful recognition elapsed
+time. These are not text-detection, confidence or document accuracy scores.

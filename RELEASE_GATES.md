@@ -100,3 +100,13 @@ accepts explicitly consented bounded UTF-8 text only, emits aggregate
 metrics without source text or paths, and does not equate whitespace
 tokens with Khmer linguistic words. Obtain physical-device, consented
 real-document and human Khmer acceptance before broader accuracy claims.
+
+Image diagnostic pilot: verify sample dimensions at most 384 × 384,
+selected source crop only (no overlay), raw/adjusted luminance,
+uniform/low-contrast/dark heuristics and cleanup after rotation, file/page/
+region changes or clear. No automatic adjustment, OCR, persistence or
+network request. Successful recognition duration is a local elapsed-time
+observation, not a quality score. Inspect bilingual responsive layouts and
+run both independently bundled synthetic benchmarks. Real printed/
+photographed document accuracy, native-reader review and total process
+memory/latency on actual physical devices and hosted Web remain gates.

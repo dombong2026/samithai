@@ -114,3 +114,9 @@ enter exact text and a replacement, navigate matching lines, replace
 one/all explicitly, or undo the last tool correction. Save is separate.
 The optional developer-only evaluation command is not a runtime feature;
 see docs/ai/OCR_FEASIBILITY.md.
+
+Phase 5C3H8 needs no extra runtime dependency, model data, permissions or
+service. In image/scanned PDF review choose **Check image quality**
+for the whole image or applied selection. Measurements are local and
+temporary. Adjust contrast/inversion only if useful; check again after
+changing settings. The existing OCR operation and storage limits are unchanged.

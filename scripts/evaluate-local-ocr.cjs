@@ -77,20 +77,30 @@ async function benchmark(target){
     const info=SamithImageReview.inspect(mime==='image/jpeg'?'fixture.jpg':'fixture.png',bytes);
     const bitmap=await createImageBitmap(new Blob([info.bytes],{type:mime})),review=document.createElement('canvas');
     SamithImageReview.draw(review,bitmap,rotate?1:0);bitmap.close();
-    const width=review.width,height=review.height,start=performance.now();
+    const width=review.width,height=review.height;
+    let start=null,quality=null,qualityMs=null;
     try{
      const selectedRegion=region==='left'?{x:0,y:0,width:1000,height:500}:region==='right'?{x:1200,y:0,width:1000,height:500}:region==='first-line'?{x:0,y:0,width:1000,height:100}:null;
-     const op=SamithOcr.start(review,language,variant==='low-contrast-jpeg',profile,variant==='negative-jpeg',selectedRegion);
-     const text=await op.promise;return {text,width,height,bytes:bytes.length,ms:Math.round(performance.now()-start)};
-    }catch(e){return {error:e.code??'unknown',width,height,bytes:bytes.length,ms:Math.round(performance.now()-start)}}
+     const contrast=variant==='low-contrast-jpeg',invert=variant==='negative-jpeg',qualityStart=performance.now();
+     quality=SamithOcr.assess(review,contrast,invert,selectedRegion);qualityMs=Math.round(performance.now()-qualityStart);start=performance.now();
+     const op=SamithOcr.start(review,language,contrast,profile,invert,selectedRegion);
+
+     const text=await op.promise;return {text,width,height,bytes:bytes.length,ms:Math.round(performance.now()-start),quality,qualityMs};
+    }catch(e){return {error:e.code??'unknown',width,height,bytes:bytes.length,ms:start===null?null:Math.round(performance.now()-start),quality,qualityMs}}
     finally{canvas.width=1;canvas.height=1;review.width=1;review.height=1}
    },{source:fixtures[language],language,variant,profile,region});
    const reference=normalize(entry.expected),actual=normalize(result.text??''),edits=distance(actual,reference),count=[...reference].length;
-   const report={language,variant,profile,region:region??null,width:result.width,height:result.height,bytes:result.bytes,ms:result.ms,expectedCodePoints:count,edits,cer:Math.round(edits/count*10000)/10000,exact:actual===reference,error:result.error??null};
+   const report={language,variant,profile,region:region??null,width:result.width,height:result.height,bytes:result.bytes,ms:result.ms,qualityMs:result.qualityMs??null,quality:result.quality??null,expectedCodePoints:count,edits,cer:Math.round(edits/count*10000)/10000,exact:actual===reference,error:result.error??null};
    // Only aggregate metrics from original synthetic data, never extracted strings.
    console.log(JSON.stringify(report));results.push(report);
   }
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);assert.deepEqual(denied,[]);
+  for(const report of results){
+   assert.ok(report.quality,'Diagnostic unavailable for bounded synthetic fixture');
+   assert.ok(report.quality.sampleWidth<=384&&report.quality.sampleHeight<=384);
+   if(report.variant==='negative-jpeg')assert.ok(report.quality.adjusted.median>report.quality.original.median,'Negative fixture adjustment regressed');
+   if(report.variant==='low-contrast-jpeg')assert.ok(report.quality.adjusted.range>report.quality.original.range,'Low contrast fixture adjustment regressed');
+  }
   // Benchmark values are observations, not passing grades for all variants.
   // Basic local recognition must work in both languages; preserve the existing pilot baseline.
   for(const language of ['eng','khm']){const clean=results.find(r=>r.language===language&&r.variant==='clean');assert.equal(clean.error,null);assert.ok(clean.cer<=0.1,'Clean synthetic baseline regressed')}

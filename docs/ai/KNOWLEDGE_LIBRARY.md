@@ -512,3 +512,31 @@ UI state; no inference, storage or network request occurs from correction.
 Review corrections against the document and explicitly save the text
 only when ready. The correction tool works independently on every
 platform; the underlying OCR accuracy is unchanged.
+
+## Phase 5C3H8: image-quality indicators
+
+Choose **Check image quality** in the local image/scanned PDF reviewer.
+The check measures the applied selected area, or the full oriented image
+if no area is selected. It creates a temporary canvas with each side no
+greater than 384 pixels, downsamples just the source rectangle, computes
+luminance before/after the selected contrast and inversion, then clears
+the temporary canvas. The overlay is never sampled.
+
+- Contrast span (98th minus 2nd luminance percentile) and median brightness
+  are in 0–255 units. Compare the original and adjusted values.
+- The check may suggest inspecting low contrast, a mostly dark sample,
+  a small selection or very little variation. These are fixed approximate
+  heuristics, not blur detection, text detection, OCR confidence or calibrated
+  accuracy. Sparse/faint text can be missed; always inspect the document.
+- Contrast, inversion, rotation, area application/clear, file/page changes
+  and preview clear invalidate old metrics. Zoom alone does not change
+  source pixels. While editing an area the check is disabled; cancelling
+  restores the previous applied area's existing metrics. Check again after
+  changing adjustments. No settings are changed automatically.
+- Successful explicit OCR displays elapsed milliseconds on this device.
+  This includes renderer pixel preparation and the one-shot worker, not
+  scan decoding or upload. Changing OCR settings or cancelling clears the
+  timing, not the staged/loaded text. The timing is not an accuracy score.
+
+The original image and all saved data stay unchanged. The check uses no
+OCR worker, network/IPC, persistence, source upload or model request.

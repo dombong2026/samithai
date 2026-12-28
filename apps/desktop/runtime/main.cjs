@@ -411,11 +411,16 @@ async function createWindow(){
                 negFiles.items.add(new File([negBlob],'negative-line.jpg',{type:'image/jpeg'}));negCanvas.width=1;negCanvas.height=1;
                 k('image-input').files=negFiles.files;k('image-input').dispatchEvent(new Event('change',{bubbles:true}));
                 const negReady=await waitFor(()=>!k('image-input').disabled&&k('image-canvas').width===100);
-                k('image-rotate').click();k('image-invert').click();
+                k('image-rotate').click();k('quality-check').click();
+                const originalMedian=Number(k('quality-original-median').textContent);
+                const qualityOriginal=!k('quality-panel').hidden&&originalMedian<96&&k('quality-scope').textContent.includes('1000 × 100 px');
+                k('image-invert').click();const qualityReset=k('quality-panel').hidden;
+                k('quality-check').click();const qualityInverted=Number(k('quality-adjusted-median').textContent)>160;
+
                 k('ocr-profile').value='line';k('ocr-profile').dispatchEvent(new Event('change',{bubbles:true}));
                 k('ocr-language').value='eng';k('ocr-language').dispatchEvent(new Event('change',{bubbles:true}));k('ocr-start').click();
                 const negRecognized=await waitFor(()=>k('ocr-status').textContent.includes('Recognition complete')||k('ocr-status').dataset.error==='true',800);
-                ocrChecked=ocrChecked&&negReady&&negRecognized&&k('image-canvas').width===1000&&k('image-invert').getAttribute('aria-pressed')==='true'&&k('ocr-preview').textContent==='Synthetic document review';
+                ocrChecked=ocrChecked&&negReady&&qualityOriginal&&qualityReset&&qualityInverted&&negRecognized&&!k('quality-panel').hidden&&k('ocr-duration').textContent.includes(' ms')&&k('image-canvas').width===1000&&k('image-invert').getAttribute('aria-pressed')==='true'&&k('ocr-preview').textContent==='Synthetic document review';
                 k('ocr-profile').value='page';k('ocr-profile').dispatchEvent(new Event('change',{bubbles:true}));
                 ocrChecked=ocrChecked&&k('ocr-result').hidden;
                 const ocrAfter=await window.samithLocal.knowledgeList('');
@@ -469,11 +474,13 @@ async function createWindow(){
                 const invalidRegion=!k('region-error').hidden&&k('region-apply').disabled&&k('ocr-start').disabled;
                 k('region-height').value='200';k('region-height').dispatchEvent(new Event('input',{bubbles:true}));k('region-apply').click();
                 const regionSelected=k('region-status').textContent==='Selected area · 2000 × 200 px (0, 0)';
+                k('quality-check').click();const regionQuality=k('quality-scope').textContent==='Selected area · 2000 × 200 px · Sample 384 × 38';
+
                 k('ocr-language').value='eng';k('ocr-language').dispatchEvent(new Event('change',{bubbles:true}));
                 k('ocr-profile').value='line';k('ocr-profile').dispatchEvent(new Event('change',{bubbles:true}));k('ocr-start').click();
                 const regionRecognized=await waitFor(()=>k('ocr-status').textContent.includes('Recognition complete')||k('ocr-status').dataset.error==='true',800);
-                scanChecked=scanChecked&&colorReady&&invalidRegion&&regionSelected&&regionRecognized&&k('ocr-preview').textContent==='Synthetic document review';
-                k('region-clear').click();scanChecked=scanChecked&&k('region-status').hidden&&k('ocr-result').hidden;
+                scanChecked=scanChecked&&colorReady&&invalidRegion&&regionSelected&&regionQuality&&regionRecognized&&k('ocr-preview').textContent==='Synthetic document review';
+                k('region-clear').click();scanChecked=scanChecked&&k('region-status').hidden&&k('ocr-result').hidden&&k('quality-panel').hidden&&k('quality-original-range').textContent==='';
                 k('image-clear').click();scanChecked=scanChecked&&k('scan-controls').hidden&&k('image-canvas').width===1;
                 const scanAfter=await window.samithLocal.knowledgeList('');
                 scanChecked=scanChecked&&scanAfter.ok&&scanAfter.data.sources.length===3;

@@ -96,11 +96,20 @@ export async function reviewImage(page){
   await k('image-input').setInputFiles({name:'negative-line.jpg',mimeType:'image/jpeg',buffer:negativeLine});
   await expect(k('image-size')).toHaveText('100 × 1000 px');
   await k('image-rotate').click();await expect(k('image-size')).toHaveText('1000 × 100 px');
-  await k('image-invert').click();await expect(k('image-invert')).toHaveAttribute('aria-pressed','true');
+  await expect(k('quality-check')).toBeEnabled();await k('quality-check').click();
+  await expect(k('quality-scope')).toHaveText('Full image · 1000 × 100 px · Sample 384 × 38');
+  const rawMedian=Number(await k('quality-original-median').textContent());expect(rawMedian).toBeLessThan(96);
+  await expect(k('quality-adjusted-median')).toHaveText(String(rawMedian));
+  await k('image-invert').click();await expect(k('quality-panel')).toBeHidden();
+  await k('quality-check').click();expect(Number(await k('quality-adjusted-median').textContent())).toBeGreaterThan(160);
+  await k('quality-panel').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('negative-quality-review.png')});
+  await expect(k('quality-panel')).toBeVisible();await expect(k('image-invert')).toHaveAttribute('aria-pressed','true');
   await k('ocr-profile').selectOption('line');await k('ocr-language').selectOption('eng');await k('ocr-start').click();
   await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
   await expect(k('ocr-preview')).toHaveText('Synthetic document review');
-  await k('ocr-profile').selectOption('page');await expect(k('ocr-result')).toBeHidden();
+  await expect(k('ocr-duration')).toHaveText(/Recognition time \(device\): \d+ ms/);
+  await expect(k('quality-panel')).toBeVisible();
+  await k('ocr-profile').selectOption('page');await expect(k('ocr-duration')).toHaveText('');await expect(k('ocr-result')).toBeHidden();
   expect(writes).toHaveLength(1);expect(inference).toHaveLength(0);
   await load('eng');await expect(k('ocr-profile')).toHaveValue('block');await expect(k('image-invert')).toHaveAttribute('aria-pressed','false');
   await k('ocr-start').click();
@@ -207,7 +216,8 @@ export async function reviewImage(page){
   await k('region-height').fill('10');await expect(k('region-error')).toBeVisible();await expect(k('region-apply')).toBeDisabled();
   await k('region-height').fill('200');await k('region-apply').click();
   await expect(k('region-status')).toHaveText('Selected area · 2000 × 200 px (0, 0)');
-  await k('region-select').click();await k('region-height').fill('300');await k('region-cancel').click();
+  await k('quality-check').click();await expect(k('quality-scope')).toHaveText('Selected area · 2000 × 200 px · Sample 384 × 38');
+  await k('region-select').click();await expect(k('quality-check')).toBeDisabled();await expect(k('quality-panel')).toBeHidden();await k('region-height').fill('300');await k('region-cancel').click();
   await expect(k('region-status')).toHaveText('Selected area · 2000 × 200 px (0, 0)');
   await k('ocr-language').selectOption('eng');await k('ocr-profile').selectOption('line');await k('ocr-start').click();
   await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
@@ -218,7 +228,7 @@ export async function reviewImage(page){
   await k('stage-list').locator('[data-stage-action="remove"]').click();await expect(k('stage-panel')).toBeHidden();
 
   await k('region-status').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-region-preview.png')});
-  await k('region-clear').click();await expect(k('region-status')).toBeHidden();await expect(k('ocr-result')).toBeHidden();
+  await k('region-clear').click();await expect(k('region-status')).toBeHidden();await expect(k('ocr-result')).toBeHidden();await expect(k('quality-panel')).toBeHidden();await expect(k('quality-original-range')).toHaveText('');
   await k('image-clear').click();await expect(k('scan-controls')).toBeHidden();await expect(k('ocr-result')).toBeHidden();
   await expect(k('title')).toHaveValue('Combined OCR review · 2');expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
   // Discard the unsaved scan draft, then reopen the saved source for deletion.

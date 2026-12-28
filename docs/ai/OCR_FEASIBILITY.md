@@ -334,3 +334,41 @@ Run outside production with network disconnected. The tool is not bundled
 as a product UI or invoked automatically. Real printed/photographed
 references, native-reader review and physical-host memory/latency are
 still required; no private documents were accessed in this phase.
+
+## Phase 5C3H8 — bounded sampled luminance and elapsed time
+
+An explicit check creates at most 147,456 sampled pixels (384 × 384),
+reads only that small temporary RGBA canvas, and computes histograms using
+the existing OCR luminance transform. It resets the temporary canvas even
+on failure. The source preview and original-file bounds, worker deadline
+and 256 MiB WASM cap are unchanged. This bounds the diagnostic pixel
+buffers, not total renderer, decoder or GPU process memory.
+
+The 17 original synthetic benchmark cases per Web and desktop bundle now
+include sampled diagnostic values, sample dimensions and separate diagnostic
+elapsed milliseconds. Actual local Chromium 158.0.8127.0, Linux x64, run
+concurrently for the two bundles: all 34 cases completed without errors.
+Observed diagnostic times 1–48 ms; recognition 308–1,114 ms. A second
+full 34-case validation with explicit diagnostic bounds/trend assertions
+passed; diagnostic times 1–15 ms and recognition 398–1,217 ms. These are
+single-environment observations, not a physical-host SLA. Both bundles
+produced identical sampled values on the original fixtures:
+
+| Synthetic image | Original span | Adjusted span | Original median | Adjusted median |
+| --- | ---: | ---: | ---: | ---: |
+| English negative JPEG | 233 | 233 | 17 | 238 |
+| Khmer negative JPEG | 228 | 228 | 17 | 238 |
+| English low-contrast JPEG | 43 | 78 | 190 | 240 |
+| Khmer low-contrast JPEG | 40 | 72 | 190 | 240 |
+
+Negative images used inversion; low-contrast images used High contrast.
+The Khmer block recognition error remained one code point on these
+synthetic variants. These measurements show pixel transforms, not improved
+real-document accuracy. Sparse text may fall outside the percentile span.
+The actual renderer was also exercised with a rotated negative line,
+two separately selected low-contrast/blank areas, clear/cancel invalidation,
+and desktop dark/mobile Khmer light layouts; no external requests or
+writes. Existing original source fixtures only. Consented real printed/
+photographed samples, native-language reference review, physical devices,
+total process memory under concurrent workloads, and hosted Web acceptance
+remain outstanding.
