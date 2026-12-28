@@ -1,21 +1,14 @@
 import {test,expect} from '@playwright/test';
 
-test('larger text file review remains local until one section is explicitly saved',async({page})=>{
-  await page.goto('/register');
-  await page.locator('#name').fill('File Review Test');
-  await page.locator('#email').fill('file-review-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'@example.test');
-  await page.locator('#password').fill('SecurePass12345');
-  await page.locator('#password_confirmation').fill('SecurePass12345');
-  await page.getByRole('button',{name:'Create account'}).click();
-  await expect(page).toHaveURL(/\/$/);
-  await page.goto('/account/ai');
-  await expect(page.locator('#ai-model')).toHaveValue('test:local');
+// Reuse the isolated document-test account; do not exceed production signup throttling.
+export async function reviewLargerTextFile(page){
   const k=id=>page.locator('#knowledge-'+id);
   const writes=[],inference=[];
-  page.on('request',r=>{
+  const track=r=>{
     if(r.method()==='POST'&&r.url().endsWith('/knowledge'))writes.push(r.postDataJSON());
     if(r.method()==='POST'&&/\/(semantic|index|index-search|turn)$/.test(r.url()))inference.push(r.url());
-  });
+  };
+  page.on('request',track);
   const open=async()=>{
     if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
     await k('open').click();
@@ -69,4 +62,10 @@ test('larger text file review remains local until one section is explicitly save
   await expect(k('list button')).toHaveText('Reviewed middle section');
   await expect(k('body')).toHaveValue('');
   expect(writes).toHaveLength(1);expect(inference).toHaveLength(0);
-});
+  page.off('request',track);
+  await k('list button').click();
+  page.once('dialog',d=>d.accept());await k('delete').click();
+  await expect(k('list button')).toHaveCount(0);
+  await k('close').click();
+  if((await page.evaluate(()=>innerWidth))<768&&await page.locator('#ai-menu').getAttribute('aria-expanded')==='true')await page.locator('#ai-menu').click();
+}
