@@ -446,6 +446,17 @@ async function createWindow(){
                 const stageOrder=k('stage-list').children[0]?.textContent.includes('Scanned PDF page 2');
                 k('stage-load').click();
                 scanChecked=scanChecked&&stageReady&&stageOrder&&k('stage-panel').hidden&&k('title').value==='Combined OCR review · 2'&&k('body').value===stagedScanTexts.reverse().join('\\n\\n');
+                const reviewOriginal=k('body').value;k('correction').open=true;
+                k('correction-find').value='review';k('correction-find').dispatchEvent(new Event('input',{bubbles:true}));
+                k('correction-replace').value='assessment';k('correction-replace').dispatchEvent(new Event('input',{bubbles:true}));
+                const correctionReady=k('correction-position').textContent.includes('Match 1 of 2')&&k('correction-preview').querySelector('mark')?.textContent==='review';
+                k('correction-all').click();const reviewCorrected=k('body').value===reviewOriginal.split('review').join('assessment');
+                k('correction-undo').click();const reviewUndo=k('body').value===reviewOriginal;
+                k('correction-find').value='សូមអរគុណ';k('correction-find').dispatchEvent(new Event('input',{bubbles:true}));
+                k('correction-replace').value='សួស្តី';k('correction-replace').dispatchEvent(new Event('input',{bubbles:true}));
+                k('correction-one').click();const reviewKhmer=k('body').value===reviewOriginal.replace('សូមអរគុណ','សួស្តី');
+                k('correction-undo').click();scanChecked=scanChecked&&correctionReady&&reviewCorrected&&reviewUndo&&reviewKhmer&&k('body').value===reviewOriginal;
+
                 k('title').value='';k('body').value='';k('title').dispatchEvent(new Event('input'));
 
                 k('scan-prev').click();scanChecked=(await waitFor(()=>k('image-status').textContent.includes('Scan page ready'),320))&&scanChecked;

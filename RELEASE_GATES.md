@@ -89,3 +89,14 @@ non-destructive. Loading a combined draft consumes the temporary queue,
 not the user's saved sources. Confirm no automatic storage, model call,
 source-file transfer, extra workers or widened permissions. Real-document
 quality and physical-host resource acceptance remain separate gates.
+
+Correction and evaluation pilot: verify literal, case-sensitive Unicode
+matching (no regex or normalization), line preview, selected/all exact
+replacement, blank replacement, one-step undo and invalidation by manual
+edits or new source/save. Reject results outside existing draft limits
+atomically; Enter in correction inputs must not submit the source form.
+Verify no inference, extra storage or network call. Developer evaluation
+accepts explicitly consented bounded UTF-8 text only, emits aggregate
+metrics without source text or paths, and does not equate whitespace
+tokens with Khmer linguistic words. Obtain physical-device, consented
+real-document and human Khmer acceptance before broader accuracy claims.

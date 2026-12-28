@@ -107,3 +107,10 @@ worker permissions. In image/scanned PDF review, recognize each area or
 page manually, choose **Stage section**, arrange the temporary queue,
 and choose **Load combined draft**. Correct the draft before explicitly
 saving. The queue is local to the current review and is not persisted.
+
+Phase 5C3H7 requires no added packages, storage, model downloads or
+permissions. In a reviewed text draft, open **Find and correct text**,
+enter exact text and a replacement, navigate matching lines, replace
+one/all explicitly, or undo the last tool correction. Save is separate.
+The optional developer-only evaluation command is not a runtime feature;
+see docs/ai/OCR_FEASIBILITY.md.

@@ -296,3 +296,41 @@ and mobile Khmer light review layouts were inspected. This verifies
 review behavior, not improved recognition accuracy. Real printed,
 photographed and handwriting samples, consent, human language review
 and physical-device total process memory/latency remain outstanding.
+
+## Phase 5C3H7 — local correction and consented excerpt evaluation
+
+The reviewed-text editor supports explicit literal correction and
+one-step undo, with exact matching and existing draft limits. Independent
+local Chromium tests exercised synthetic English and Khmer OCR results:
+selected/all replacement, Khmer literal correction, undo, a case-sensitive
+miss and invalidation on manual editing. Desktop dark and Khmer mobile
+light layouts were inspected. This is human correction assistance, not
+an improved OCR engine, automated proofreading or real-document result.
+
+For an offline, developer-only quality comparison, prepare regular
+UTF-8 text files outside the repository: a human-verified reference,
+the original OCR output, and optionally a human-corrected output. Use only
+original or otherwise authorized documents with explicit permission and
+exclude personal or sensitive documents from shared fixtures/commits.
+Each excerpt is capped at 20,000 input bytes, 2,500 normalized Unicode
+code points and 80 lines; a reference must be nonempty.
+
+```sh
+node scripts/evaluate-ocr-review.cjs --consented eng /path/to/reference.txt /path/to/recognized.txt /path/to/corrected.txt
+# Use khm for Khmer; omit corrected.txt for an OCR-only comparison.
+```
+
+The command compares NFC/LF/trim-normalized strings and reports only
+aggregate exact-match status, code-point edit distance/error rate,
+whitespace-token edit distance/error rate and whole-line sequence edit
+distance/error rate. Whitespace-delimited tokens are not linguistic Khmer
+words; line edits conflate content and order differences, so inspect actual
+reading order separately. Error rates can exceed 1 for insertions.
+The fixture-only CLI test with one substitution in a 37-code-point
+English reference reported 1/37 (0.027) before correction and 0/37 after;
+this is synthetic validation, not an OCR accuracy or improvement claim.
+No document text, filenames or hashes are printed, stored or sent.
+Run outside production with network disconnected. The tool is not bundled
+as a product UI or invoked automatically. Real printed/photographed
+references, native-reader review and physical-host memory/latency are
+still required; no private documents were accessed in this phase.

@@ -169,6 +169,29 @@ export async function reviewImage(page){
   page.once('dialog',d=>d.accept());await k('stage-load').click();
   await expect(k('stage-panel')).toBeHidden();await expect(k('title')).toHaveValue('Combined OCR review · 2');
   await expect(k('body')).toHaveValue(pageTwoText+'\n\n'+pageOneText);
+  // Correct literal text in the combined draft, without saving or altering the scan.
+  const combinedText=pageTwoText+'\n\n'+pageOneText;
+  await k('correction').locator('summary').click();
+  await k('correction-find').fill('review');await k('correction-replace').fill('assessment');
+  await expect(k('correction-position')).toContainText('Match 1 of 2');
+  await expect(k('correction-preview').locator('mark')).toHaveText('review');
+  await k('correction-replace').press('Enter');expect(writes).toHaveLength(2);
+  await k('correction-find').press('Enter');await expect(k('correction-position')).toContainText('Match 2 of 2');
+  await k('correction-prev').click();await expect(k('correction-position')).toContainText('Match 1 of 2');
+  await k('correction-next').click();await expect(k('correction-position')).toContainText('Match 2 of 2');
+  await k('correction-one').click();
+  const lastReview=combinedText.lastIndexOf('review');
+  await expect(k('body')).toHaveValue(combinedText.slice(0,lastReview)+'assessment'+combinedText.slice(lastReview+6));
+  await k('correction-undo').click();await expect(k('body')).toHaveValue(combinedText);
+  await k('correction-all').click();await expect(k('body')).toHaveValue(combinedText.split('review').join('assessment'));
+  await k('correction-undo').click();await expect(k('body')).toHaveValue(combinedText);
+  await k('correction-find').fill('សូមអរគុណ');await k('correction-replace').fill('សួស្តី');
+  await expect(k('correction-preview').locator('mark')).toHaveText('សូមអរគុណ');
+  await k('correction-one').click();await expect(k('body')).toHaveValue(combinedText.replace('សូមអរគុណ','សួស្តី'));
+  await k('correction-undo').click();await expect(k('body')).toHaveValue(combinedText);
+  await k('correction-position').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-correction.png')});
+  await k('correction').locator('summary').click();
+
   expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
 
   await k('scan-prev').click();await expect(k('image-status')).toContainText('Scan page ready',{timeout:15000});

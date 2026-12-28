@@ -51,3 +51,9 @@ Phase 5C3H6: temporarily stage separately recognized sections from one
 image or supported scanned PDF, arrange reading order, remove unwanted
 sections, and explicitly load one editable combined draft. The existing
 source limits still apply; no automatic batch recognition or file storage.
+
+Phase 5C3H7: local exact-match correction of reviewed drafts with match
+preview, line navigation, selected/all replacement and one-step undo.
+A source-only consented text-evaluation command compares manually supplied
+reference, recognition and corrected excerpts using aggregate error metrics.
+No automatic spelling correction or real-document quality claim.

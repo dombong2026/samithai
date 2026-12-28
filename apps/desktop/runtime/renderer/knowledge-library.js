@@ -74,6 +74,29 @@
   if(!bodyValid(text))fail('stageLimit');
   return {text,chars:[...text].length,lines:text.split('\n').length};
  }
+ // Literal, case-sensitive Unicode search. Textarea selection offsets are UTF-16;
+ // limits are code points. No regular expressions, case folding, normalization or AI.
+ function correctionToken(value,allowEmpty=false){
+  return typeof value==='string'&&(allowEmpty||value.length>0)&&[...value].length<=160&&!/[\x00-\x1f\x7f]/.test(value)&&!/[\uD800-\uDFFF]/u.test(value);
+ }
+ function correctionMatches(text,needle){
+  if(typeof text!=='string'||text.length>5000||!bodyValid(text)||!correctionToken(needle))return [];
+  const matches=[];
+  for(let start=0;(start=text.indexOf(needle,start))!==-1;start+=needle.length)matches.push(start);
+  return matches;
+ }
+ function planCorrection(text,needle,replacement,occurrence=null){
+  const fail=code=>{throw Object.assign(Error('Invalid text correction'),{code})};
+  if(!correctionToken(needle)||!correctionToken(replacement,true)||needle===replacement)fail('correctionInvalid');
+  const matches=correctionMatches(text,needle);
+  if(!matches.length||!(occurrence===null||Number.isInteger(occurrence)&&occurrence>=0&&occurrence<matches.length))fail('correctionInvalid');
+  const chosen=occurrence===null?matches:[matches[occurrence]];
+  let result='',cursor=0;
+  for(const start of chosen){result+=text.slice(cursor,start)+replacement;cursor=start+needle.length}
+  result+=text.slice(cursor);
+  if(result.length>5000||!bodyValid(result))fail('correctionLimit');
+  return {text:result,count:chosen.length};
+ }
  const summaryValid=s=>s&&typeof s.id==='string'&&idPattern.test(s.id)&&titleValid(s.title)&&Number.isInteger(s.revision)&&s.revision>=0&&s.revision<=1000000;
  const detailValid=s=>summaryValid(s)&&bodyValid(s.body);
  const invalid=()=>Object.assign(Error('Invalid evidence selection'),{code:'invalid'});
@@ -92,6 +115,8 @@
  Object.assign(words.en,{ocrLanguage:'OCR language',ocrEnglish:'English',ocrKhmer:'Khmer',ocrHelp:'Choose a layout and adjust the preview if needed. OCR runs locally; verify every line before saving.',ocrStart:'Recognize text',ocrCancel:'Cancel OCR',ocrLoad:'Load text for review',ocrWorking:'Recognizing text locally…',ocrReady:'Recognition complete. Review and correct the text before saving.',ocrEmpty:'No text recognized. Try a clearer image or manual transcription.',ocrLimit:'Recognition exceeded the review limit. Try a smaller image.',ocrTimeout:'OCR timed out. Try a smaller or clearer image.',ocrCancelled:'OCR cancelled.',ocrFailed:'Local OCR unavailable or failed. Manual transcription is still available.',ocrSource:'Recognized image',ocrDraft:'OCR text loaded as an unsaved source. Correct it before saving.',ocrSection:'Recognized section',ocrPreview:'Unverified OCR text'});
  Object.assign(words.km,{ocrLanguage:'ភាសា OCR',ocrEnglish:'អង់គ្លេស',ocrKhmer:'ខ្មែរ',ocrHelp:'ជ្រើសប្លង់ និងកែរូបភាពបើចាំបាច់។ OCR ដំណើរការលើឧបករណ៍នេះ។ ផ្ទៀងផ្ទាត់គ្រប់បន្ទាត់មុនរក្សាទុក។',ocrStart:'ស្គាល់អត្ថបទ',ocrCancel:'បោះបង់ OCR',ocrLoad:'បញ្ចូលអត្ថបទដើម្បីពិនិត្យ',ocrWorking:'កំពុងស្គាល់អត្ថបទលើឧបករណ៍…',ocrReady:'បានស្គាល់អត្ថបទ។ ពិនិត្យ និងកែតម្រូវមុនរក្សាទុក។',ocrEmpty:'រកមិនឃើញអត្ថបទ។ សាករូបភាពច្បាស់ជាងនេះ ឬចម្លងដោយដៃ។',ocrLimit:'លទ្ធផលលើសដែនកំណត់។ សាករូបភាពតូចជាងនេះ។',ocrTimeout:'OCR អស់ពេល។ សាករូបភាពតូច ឬច្បាស់ជាងនេះ។',ocrCancelled:'បានបោះបង់ OCR។',ocrFailed:'OCR មិនអាចដំណើរការ។ អ្នកនៅតែអាចចម្លងអត្ថបទដោយដៃ។',ocrSource:'អត្ថបទស្គាល់ពីរូបភាព',ocrDraft:'បានបញ្ចូលអត្ថបទ OCR ជាប្រភពមិនទាន់រក្សាទុក។ កែតម្រូវមុនរក្សាទុក។',ocrSection:'ផ្នែកអត្ថបទដែលស្គាល់',ocrPreview:'អត្ថបទ OCR មិនទាន់ផ្ទៀងផ្ទាត់'});
 
+ Object.assign(words.en,{correctionHeading:'Find and correct text',correctionHelp:'Exact, case-sensitive matching in this draft. No automatic spelling changes; verify each correction against the document.',correctionFind:'Find exact text',correctionReplace:'Replace with (blank removes text)',correctionOne:'Replace selected',correctionAll:'Replace all',correctionUndo:'Undo last correction',correctionNoMatch:'No matching text.',correctionMatch:'Match',correctionAtLine:'Line',correctionLimit:'Replacement must leave a valid draft within 2,500 characters and 80 lines.',correctionInvalid:'Use different find and replacement text, up to 160 characters each.',correctionApplied:'Corrections applied to this draft:',correctionUndone:'Last correction undone.'});
+ Object.assign(words.km,{correctionHeading:'ស្វែងរក និងកែអត្ថបទ',correctionHelp:'ស្វែងរកអត្ថបទដូចគ្នាទាំងស្រុងក្នុងសេចក្តីព្រាង។ មិនកែអក្ខរាវិរុទ្ធដោយស្វ័យប្រវត្តិទេ។ ផ្ទៀងផ្ទាត់រាល់ការកែជាមួយឯកសារដើម។',correctionFind:'ស្វែងរកអត្ថបទជាក់លាក់',correctionReplace:'ជំនួសដោយ (ទទេដើម្បីលុប)',correctionOne:'ជំនួសផ្នែកដែលជ្រើស',correctionAll:'ជំនួសទាំងអស់',correctionUndo:'មិនធ្វើការកែចុងក្រោយវិញ',correctionNoMatch:'រកមិនឃើញអត្ថបទ។',correctionMatch:'លទ្ធផល',correctionAtLine:'បន្ទាត់',correctionLimit:'ការជំនួសត្រូវរក្សាសេចក្តីព្រាងត្រឹម ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។',correctionInvalid:'ប្រើអត្ថបទស្វែងរក និងជំនួសខុសគ្នា មិនលើស ១៦០ តួអក្សរនីមួយៗ។',correctionApplied:'បានកែសេចក្តីព្រាង៖',correctionUndone:'បានមិនធ្វើការកែចុងក្រោយវិញ។'});
  Object.assign(words.en,{stageAdd:'Stage section',stageHeading:'Staged OCR sections',stageHelp:'Arrange sections in reading order, then load them into one editable draft. Temporary: changing the file, clearing the preview or closing the library discards staged sections.',stageLoad:'Load combined draft',stageClear:'Clear staged sections',stageUp:'Move up',stageDown:'Move down',stageRemove:'Remove section',stageLimit:'Up to 6 sections, 2,500 characters and 80 lines in one draft.',stageDuplicate:'This section is already staged. Remove it first to replace it.',stageInvalid:'This section cannot be staged.',stageDiscard:'Discard the staged OCR sections?',stageTitle:'Combined OCR review',stageReady:'Combined OCR text loaded as an unsaved draft. Correct it before saving.',stageArea:'Area',stageRotation:'Rotation'});
  Object.assign(words.km,{stageAdd:'រៀបចំផ្នែក',stageHeading:'ផ្នែក OCR ដែលបានរៀបចំ',stageHelp:'តម្រៀបផ្នែកតាមលំដាប់អាន រួចបញ្ចូលជាសេចក្តីព្រាងមួយដែលអាចកែបាន។ ប្តូរឯកសារ សម្អាតការមើលជាមុន ឬបិទបណ្ណាល័យនឹងលុបផ្នែកបណ្តោះអាសន្នទាំងនេះ។',stageLoad:'បញ្ចូលសេចក្តីព្រាងរួម',stageClear:'សម្អាតផ្នែកដែលរៀបចំ',stageUp:'ផ្លាស់ឡើង',stageDown:'ផ្លាស់ចុះ',stageRemove:'ដកផ្នែក',stageLimit:'រហូតដល់ ៦ ផ្នែក ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់ក្នុងសេចក្តីព្រាងមួយ។',stageDuplicate:'ផ្នែកនេះបានរៀបចំរួចហើយ។ ដកចេញមុនពេលជំនួស។',stageInvalid:'មិនអាចរៀបចំផ្នែកនេះបានទេ។',stageDiscard:'បោះបង់ផ្នែក OCR ដែលបានរៀបចំ?',stageTitle:'ការពិនិត្យ OCR រួម',stageReady:'បានបញ្ចូលអត្ថបទ OCR រួមជាសេចក្តីព្រាងមិនទាន់រក្សាទុក។ កែតម្រូវមុនរក្សាទុក។',stageArea:'តំបន់',stageRotation:'ការបង្វិល'});
  Object.assign(words.en,{regionSelect:'Select area',regionEdit:'Change area',regionClear:'Full image',regionHelp:'Drag on the preview or enter pixel coordinates.',regionX:'Left (px)',regionY:'Top (px)',regionW:'Width (px)',regionH:'Height (px)',regionApply:'Use area',regionCancel:'Cancel selection',regionInvalid:'Choose at least 16 × 16 px inside the image.',regionActive:'Selected area'});
@@ -231,6 +256,7 @@
   let imageBitmap=null,imageReadId=0,imageInFlight=false,imageNotice='',imageError=false,imageRotation=0,imageContrast=false,imageInvert=false,imageZoom=false;
   let imageRegion=null,regionEditing=false,regionDrag=null;
   let stagedOcr=[],renderedStage=null,renderedStageLang='';
+  let correctionIndex=0,correctionUndo=null,correctionNotice='',correctionCount=0;
   const regionKeys=['x','y','width','height'];
   let scanBytes=null,scanPages=0,scanPage=1,scanOperation=null;
   let ocrOperation=null,ocrSections=[],ocrPart=0,ocrNotice='',ocrError=false;
@@ -381,6 +407,44 @@
    [...list.children].forEach((row,index)=>{for(const button of row.querySelectorAll('button'))button.disabled=locked||(button.dataset.stageAction==='up'&&index===0)||(button.dataset.stageAction==='down'&&index===stagedOcr.length-1)});
    $('stage-clear').disabled=locked||!stagedOcr.length;$('stage-load').disabled=locked||!stagedOcr.length;
   }
+  function clearCorrection(){
+   correctionIndex=0;correctionUndo=null;correctionNotice='';correctionCount=0;
+   $('correction-find').value='';$('correction-replace').value='';$('correction').open=false;
+  }
+  function syncCorrection(){
+   const needle=$('correction-find').value,replacement=$('correction-replace').value,matches=correctionMatches(body.value,needle);
+   correctionIndex=Math.max(0,Math.min(correctionIndex,matches.length-1));
+   const found=matches[correctionIndex],preview=$('correction-preview');
+   const valid=bodyValid(body.value)&&body.value.length<=5000;
+   $('correction').hidden=!body.value;
+   $('correction-find').disabled=busy||!valid;$('correction-replace').disabled=busy||!valid;
+   $('correction-prev').disabled=busy||correctionIndex<=0||!matches.length;
+   $('correction-next').disabled=busy||correctionIndex>=matches.length-1||!matches.length;
+   $('correction-position').textContent=!needle?'':!matches.length?t('correctionNoMatch'):t('correctionMatch')+' '+(correctionIndex+1)+' '+t('indexPartOf')+' '+matches.length+' · '+t('correctionAtLine')+' '+(body.value.slice(0,found).split('\n').length);
+   preview.hidden=!matches.length;preview.replaceChildren();
+   if(matches.length){
+    const start=body.value.lastIndexOf('\n',found-1)+1,end=body.value.indexOf('\n',found+needle.length);
+    const mark=document.createElement('mark');mark.textContent=needle;
+    preview.append(document.createTextNode(body.value.slice(start,found)),mark,document.createTextNode(body.value.slice(found+needle.length,end<0?undefined:end)));
+   }
+   let one=null,all=null,reason='';
+   if(matches.length){
+    try{one=planCorrection(body.value,needle,replacement,correctionIndex)}catch(e){reason=e.code}
+    try{all=planCorrection(body.value,needle,replacement)}catch(e){reason=e.code}
+   }
+   $('correction-one').disabled=busy||!one;$('correction-all').disabled=busy||!all;
+   $('correction-undo').disabled=busy||!correctionUndo||body.value!==correctionUndo.after;
+   $('correction-status').textContent=reason?t(reason):correctionNotice?t(correctionNotice)+(correctionNotice==='correctionApplied'?' '+correctionCount:''):'';
+   $('correction-status').dataset.error=String(!!reason);
+  }
+  function applyCorrection(all){
+   if(busy)return;
+   try{
+    const plan=planCorrection(body.value,$('correction-find').value,$('correction-replace').value,all?null:correctionIndex);
+    correctionUndo={before:body.value,after:plan.text};body.value=plan.text;
+    correctionNotice='correctionApplied';correctionCount=plan.count;sync();
+   }catch{sync()}
+  }
   function sync(){
    const text=normalized(body.value);$('count').textContent=[...text].length+'/2500 '+t('characters')+' · '+(text?text.split('\n').length:0)+'/80 '+t('lines');
    for(const el of [title,body,query,$('find'),$('new'),$('close')])el.disabled=busy;
@@ -449,7 +513,7 @@
    $('ocr-prev').disabled=busy||!recognized||ocrPart<=0;
    $('ocr-next').disabled=busy||!recognized||ocrPart>=ocrSections.length-1;
    $('ocr-load').disabled=busy||!recognized;
-   syncStage();
+   syncStage();syncCorrection();
    $('copy').disabled=busy||!readDraft();
    $('save').disabled=busy||!titleValid(title.value)||!bodyValid(body.value)||(current&&clean());
    $('use').disabled=busy||!current||!clean();
@@ -489,8 +553,8 @@
    }
    renderBasket();sync();
   }
-  function adopt(source){if(!detailValid(source))throw Error('invalid response');current=source;currentPart=bestPart(current,items,indexMode);title.value=source.title;body.value=source.body;render()}
-  function reset(text=''){current=null;currentPart=1;title.value='';body.value=text;status();render();title.focus()}
+  function adopt(source){if(!detailValid(source))throw Error('invalid response');clearCorrection();current=source;currentPart=bestPart(current,items,indexMode);title.value=source.title;body.value=source.body;render()}
+  function reset(text=''){clearCorrection();current=null;currentPart=1;title.value='';body.value=text;status();render();title.focus()}
   async function load(q=''){
    const data=await transport.list(q);
    if(!Array.isArray(data.sources)||data.sources.length>50||!data.sources.every(summaryValid))throw Error('invalid response');
@@ -514,12 +578,12 @@
   }
   open.addEventListener('click',()=>{
    if(!canOpen()||dialog.open)return;
-   clearImage();clearFile();current=null;items=[];selected=[];indexed=[];indexKnown=false;title.value='';body.value='';query.value='';status();basketStatus();clearSemantic();translate();render();
+   clearImage();clearFile();clearCorrection();current=null;items=[];selected=[];indexed=[];indexKnown=false;title.value='';body.value='';query.value='';status();basketStatus();clearSemantic();translate();render();
    dialog.showModal();void run(async()=>{await load();await refreshIndex();status()});
   });
   $('close').addEventListener('click',close);
   dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
-  dialog.addEventListener('close',()=>{if(dialog.open)return;clearImage();clearFile();current=null;items=[];selected=[];title.value='';body.value='';query.value='';$('list').replaceChildren();status();basketStatus();clearSemantic();renderBasket();});
+  dialog.addEventListener('close',()=>{if(dialog.open)return;clearImage();clearFile();clearCorrection();current=null;items=[];selected=[];title.value='';body.value='';query.value='';$('list').replaceChildren();status();basketStatus();clearSemantic();renderBasket();});
   $('image-input').addEventListener('change',async()=>{
    const file=$('image-input').files?.[0];$('image-input').value='';
    if(!file||busy||imageInFlight||!dialog.open||!confirmStageDiscard())return;
@@ -661,7 +725,17 @@
   });
   $('new').addEventListener('click',()=>{if(!busy&&confirmDiscard())reset()});
   $('copy').addEventListener('click',()=>{const text=readDraft();if(!busy&&text&&bodyValid(text)&&confirmDiscard())reset(text)});
-  title.addEventListener('input',sync);body.addEventListener('input',sync);query.addEventListener('input',sync);
+  title.addEventListener('input',sync);body.addEventListener('input',()=>{correctionIndex=0;correctionUndo=null;correctionNotice='';sync()});query.addEventListener('input',sync);
+  for(const id of ['correction-find','correction-replace']){
+   $(id).addEventListener('input',()=>{if(id==='correction-find')correctionIndex=0;correctionNotice='';syncCorrection()});
+   // Search inputs inside the source editor must not implicitly submit/save it.
+   $(id).addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();if(!busy&&id==='correction-find'){const matches=correctionMatches(body.value,$(id).value);if(matches.length){correctionIndex=(correctionIndex+1)%matches.length;syncCorrection()}}}});
+  }
+  $('correction-prev').addEventListener('click',()=>{if(!busy&&correctionIndex>0){correctionIndex--;syncCorrection()}});
+  $('correction-next').addEventListener('click',()=>{if(!busy){correctionIndex++;syncCorrection()}});
+  $('correction-one').addEventListener('click',()=>applyCorrection(false));
+  $('correction-all').addEventListener('click',()=>applyCorrection(true));
+  $('correction-undo').addEventListener('click',()=>{if(!busy&&correctionUndo&&body.value===correctionUndo.after){body.value=correctionUndo.before;correctionUndo=null;correctionIndex=0;correctionNotice='correctionUndone';sync()}});
   $('search-form').addEventListener('submit',e=>{e.preventDefault();if(busy)return;
    const q=query.value.trim();if(q&&!titleValid(q)){status('invalid',true);return}
    void run(async()=>{await load(q);status()});
@@ -775,6 +849,6 @@
   translate();
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  }
- const api=Object.freeze({mount,bodyValid,titleValid,composeSelection,reviewedSelection,passageWindows,bestPart,evidencePicks,prepareEvidence,serializeEvidence,reviewFile,reviewPdfPages,composeOcrStage});
+ const api=Object.freeze({mount,bodyValid,titleValid,composeSelection,reviewedSelection,passageWindows,bestPart,evidencePicks,prepareEvidence,serializeEvidence,reviewFile,reviewPdfPages,composeOcrStage,correctionMatches,planCorrection});
  root.SamithKnowledgeLibrary=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
