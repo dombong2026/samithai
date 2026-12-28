@@ -445,11 +445,11 @@ async function createWindow(){
                 k('region-height').value='10';k('region-height').dispatchEvent(new Event('input',{bubbles:true}));
                 const invalidRegion=!k('region-error').hidden&&k('region-apply').disabled&&k('ocr-start').disabled;
                 k('region-height').value='200';k('region-height').dispatchEvent(new Event('input',{bubbles:true}));k('region-apply').click();
-                const selected=k('region-status').textContent==='Selected area · 2000 × 200 px (0, 0)';
+                const regionSelected=k('region-status').textContent==='Selected area · 2000 × 200 px (0, 0)';
                 k('ocr-language').value='eng';k('ocr-language').dispatchEvent(new Event('change',{bubbles:true}));
                 k('ocr-profile').value='line';k('ocr-profile').dispatchEvent(new Event('change',{bubbles:true}));k('ocr-start').click();
                 const regionRecognized=await waitFor(()=>k('ocr-status').textContent.includes('Recognition complete')||k('ocr-status').dataset.error==='true',800);
-                scanChecked=scanChecked&&colorReady&&invalidRegion&&selected&&regionRecognized&&k('ocr-preview').textContent==='Synthetic document review';
+                scanChecked=scanChecked&&colorReady&&invalidRegion&&regionSelected&&regionRecognized&&k('ocr-preview').textContent==='Synthetic document review';
                 k('region-clear').click();scanChecked=scanChecked&&k('region-status').hidden&&k('ocr-result').hidden;
                 k('image-clear').click();scanChecked=scanChecked&&k('scan-controls').hidden&&k('image-canvas').width===1;
                 const scanAfter=await window.samithLocal.knowledgeList('');
