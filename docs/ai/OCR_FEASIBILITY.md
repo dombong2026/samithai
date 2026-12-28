@@ -251,3 +251,32 @@ negative single-line workflow; Web CI uses the actual Laravel UI. Real
 printed and photographed documents with consent and human Khmer review,
 diverse typefaces/noise/handwriting/layouts, RSS/peak memory and latency
 under concurrent device workloads remain release gates.
+
+## Phase 5C3H5 — selected-area pilot
+
+The source rectangle is validated against the current oriented canvas and
+only that bounded pixel rectangle is copied to the existing disposable OCR
+worker. The selection overlay is a separate UI layer; it is never
+rasterized into the OCR input. There is no change to model data, worker
+permissions, timeouts, source limits or storage.
+
+Repeated the actual local Chromium benchmark independently for Web and
+desktop: 17 synthetic cases per bundle (34 total), with zero external
+requests. The three new cases matched their NFC-normalized references
+exactly in both bundles:
+
+| Selected synthetic area | Web edits / code points | Desktop edits / code points |
+|---|---:|---:|
+| English left column | 0 / 65 | 0 / 65 |
+| English right column | 0 / 65 | 0 / 65 |
+| Khmer first line | 0 / 14 | 0 / 14 |
+
+The benchmark also retains the prior imperfect full-page/column cases.
+Local interactive Chromium review separately exercised adjacent English
+and Khmer blocks, selecting only the intended column, and a rotated RGB
+JPEG scan where the selected English line matched exactly. Coordinate
+entry, reverse drag, cancel, zoom, rotation reset, review-only draft and
+no external requests were checked. These are original controlled
+synthetic fixtures, not real-document accuracy or physical-device
+acceptance. Khmer full-block recognition still needs human review.
+The new automated Web and native fixture flows must pass on CI.

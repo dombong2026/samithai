@@ -50,10 +50,12 @@ async function benchmark(target){
   }
   cases.push({language:'eng',variant:'two-columns',profile:'block',expected:expected.eng+'\n\n'+expected.eng});
   cases.push({language:'eng',variant:'two-columns',profile:'page',expected:expected.eng+'\n\n'+expected.eng});
+  for(const region of ['left','right'])cases.push({language:'eng',variant:'two-columns',profile:'block',region,expected:expected.eng});
+  cases.push({language:'khm',variant:'clean',profile:'line',region:'first-line',expected:expected.khm.split('\n')[0]});
   const results=[];
   for(const entry of cases){
-   const {language,variant,profile}=entry;
-   const result=await page.evaluate(async ({source,language,variant,profile})=>{
+   const {language,variant,profile,region}=entry;
+   const result=await page.evaluate(async ({source,language,variant,profile,region})=>{
     // All images derive solely from the checked-in original synthetic 1-bit fixtures.
     const raw=Uint8Array.from(atob(source),c=>c.charCodeAt(0)),base=await createImageBitmap(new Blob([raw],{type:'image/png'}));
     const canvas=document.createElement('canvas');canvas.width=base.width;canvas.height=base.height;
@@ -77,13 +79,14 @@ async function benchmark(target){
     SamithImageReview.draw(review,bitmap,rotate?1:0);bitmap.close();
     const width=review.width,height=review.height,start=performance.now();
     try{
-     const op=SamithOcr.start(review,language,variant==='low-contrast-jpeg',profile,variant==='negative-jpeg');
+     const selectedRegion=region==='left'?{x:0,y:0,width:1000,height:500}:region==='right'?{x:1200,y:0,width:1000,height:500}:region==='first-line'?{x:0,y:0,width:1000,height:100}:null;
+     const op=SamithOcr.start(review,language,variant==='low-contrast-jpeg',profile,variant==='negative-jpeg',selectedRegion);
      const text=await op.promise;return {text,width,height,bytes:bytes.length,ms:Math.round(performance.now()-start)};
     }catch(e){return {error:e.code??'unknown',width,height,bytes:bytes.length,ms:Math.round(performance.now()-start)}}
     finally{canvas.width=1;canvas.height=1;review.width=1;review.height=1}
-   },{source:fixtures[language],language,variant,profile});
+   },{source:fixtures[language],language,variant,profile,region});
    const reference=normalize(entry.expected),actual=normalize(result.text??''),edits=distance(actual,reference),count=[...reference].length;
-   const report={language,variant,profile,width:result.width,height:result.height,bytes:result.bytes,ms:result.ms,expectedCodePoints:count,edits,cer:Math.round(edits/count*10000)/10000,exact:actual===reference,error:result.error??null};
+   const report={language,variant,profile,region:region??null,width:result.width,height:result.height,bytes:result.bytes,ms:result.ms,expectedCodePoints:count,edits,cer:Math.round(edits/count*10000)/10000,exact:actual===reference,error:result.error??null};
    // Only aggregate metrics from original synthetic data, never extracted strings.
    console.log(JSON.stringify(report));results.push(report);
   }

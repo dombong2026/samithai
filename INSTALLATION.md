@@ -95,3 +95,9 @@ Phase 5C3H4 requires no additional package, migration, traineddata, permission
 or runtime service. The separately prepared Web and native bundles contain
 the same fixed recognition-layout options. The synthetic benchmark is a
 source-only developer tool, not a required installation step.
+
+Phase 5C3H5 uses the same independently installed Web/native runtime and
+worker assets; no additional service, package, migration, permissions or
+model download is required for region selection. Choose **Select area** in
+image/scanned PDF review, drag or enter pixel coordinates, apply, and
+recognize locally. Full image restores the previous whole-image workflow.

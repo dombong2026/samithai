@@ -71,3 +71,11 @@ real-document accuracy. Automatic page reading order and Khmer block
 recognition remain imperfect; measure real printed/photographed documents
 and total-process resource use on each physical OS/actual hosted Web
 browser before any broader OCR claims or activation.
+
+Selected-region pilot: verify pointer and keyboard selection, integer bounds
+(minimum 16 × 16 pixels), exact selected pixels rather than the visual overlay,
+region invalidation on page change/rotation/clear, rejection of invalid
+coordinates, draft preservation, and actual recognition on a rotated RGB
+JPEG PDF. Compare column and line benchmark results without claiming general
+accuracy improvement. Review real documents and total resource consumption
+on physical devices and hosted Web before production release.

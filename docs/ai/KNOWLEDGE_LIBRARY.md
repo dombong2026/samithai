@@ -429,3 +429,30 @@ by these actions. Review every result, particularly Khmer combining marks,
 names and numbers. No handwriting or layout fidelity claim; use manual
 transcription or a locally cropped source for difficult columns. No original
 image upload or automatic model request. Existing limits are unchanged.
+
+## Phase 5C3H5: selected-area recognition
+
+1. Open an image or supported simple scanned PDF. Rotate to the intended
+   orientation first and adjust contrast/inversion if necessary.
+2. Choose **Select area**. Drag a rectangle on the preview, or enter left,
+   top, width and height in pixels (all integer coordinates relative to the
+   currently oriented image, at least 16 × 16 pixels and fully inside it).
+   The dashed outline shows the proposed selection. Choose **Use area** to
+   apply, or **Cancel selection** to retain the previous selection.
+3. Choose English or Khmer and block, page or single-line mode as appropriate.
+   **Recognize text** sends only those source pixels to the existing local
+   OCR worker; the selection outline is not part of the input.
+4. Review the text and explicitly load the desired section as an editable
+   draft (with a selected-area label). Save only after verifying it.
+   **Change area** selects a different region; **Full image** restores
+   whole-image recognition. Both invalidate previous recognition when applied,
+   but do not replace an already loaded draft. Recognition is disabled while
+   selection is being edited. Changing zoom, contrast or inversion retains
+   the selected area; rotating, changing page/file or closing/clearing review
+   resets it. No automatic aggregation, source upload or model call.
+5. Simple RGB JPEG image-only PDF pages with rotation are covered by an
+   original synthetic regression fixture; complex or unsupported PDFs still
+   fail closed. Existing limits and worker privileges are unchanged.
+
+This experimental tool does not guarantee handwriting, multicolumn reading
+order or exact Khmer transcription. See OCR_FEASIBILITY.md and RELEASE_GATES.md.

@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
-const {inspect,dimensions,MAX_BYTES}=require('../runtime/renderer/image-review.js');
+const {inspect,dimensions,region,regionFromPoints,MAX_BYTES}=require('../runtime/renderer/image-review.js');
 function chunk(type,data=Buffer.alloc(0)){
  const bytes=Buffer.concat([Buffer.from(type),data]),result=Buffer.alloc(bytes.length+8);result.writeUInt32BE(data.length);bytes.copy(result,4);
  let crc=0xffffffff;for(const b of bytes){crc^=b;for(let i=0;i<8;i++)crc=crc&1?0xedb88320^(crc>>>1):crc>>>1}
@@ -43,4 +43,19 @@ test('developer OCR evaluation counts Unicode code-point edits, not UTF-16 units
  assert.equal(distance('កម្ពជា','កម្ពុជា'),1);
  assert.equal(distance('A😀B','AB'),1);
  assert.equal(distance('exact','exact'),0);
+});
+
+
+test('selected region validates integer pixel coordinates inside the bounded image',()=>{
+ const good={x:10,y:20,width:100,height:60};
+ assert.deepEqual(region(good,300,200),good);
+ assert.notEqual(region(good,300,200),good);
+ for(const bad of [null,{...good,x:-1},{...good,width:15},{...good,x:250},{...good,height:181},{...good,y:0.5},{...good,width:'100'},{...good,extra:true},{...good,x:Infinity}])assert.throws(()=>region(bad,300,200),{code:'imageInvalid'});
+ assert.throws(()=>region(good,4096,4096),{code:'imageLimit'});
+});
+test('pointer rectangles are orientation-independent and clamp dragged endpoints to the image',()=>{
+ assert.deepEqual(regionFromPoints({x:200.3,y:100.1},{x:10.9,y:20.4},300,200),{x:10,y:20,width:191,height:81});
+ assert.deepEqual(regionFromPoints({x:-10,y:-20},{x:330,y:250},300,200),{x:0,y:0,width:300,height:200});
+ assert.equal(regionFromPoints({x:0,y:0},{x:15,y:30},300,200),null);
+ assert.equal(regionFromPoints({x:NaN,y:0},{x:40,y:40},300,200),null);
 });

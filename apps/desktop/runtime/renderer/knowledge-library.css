@@ -52,7 +52,18 @@
 #knowledge-image-status:empty{display:none}
 .knowledge-image-viewport{min-width:0;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:9px;background:#fff;padding:6px}
 .knowledge-image-viewport:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-.knowledge-image-viewport canvas{display:block;max-width:100%;height:auto;margin:auto;background:#fff}
+.knowledge-image-stage{position:relative;width:fit-content;max-width:100%;margin:auto}
+.knowledge-image-viewport canvas{display:block;max-width:100%;height:auto;background:#fff}
+.knowledge-image-viewport.image-actual .knowledge-image-stage{max-width:none;width:max-content;margin:0}
+.knowledge-region-overlay{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.knowledge-region-overlay[hidden]{display:none!important}
+.knowledge-region-overlay.region-editing{pointer-events:auto;touch-action:none;cursor:crosshair}
+.knowledge-region-box{fill:#276341;fill-opacity:.12;stroke:#278c4f;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.knowledge-region-editor{border:1px solid var(--line);border-radius:9px;padding:10px}
+.knowledge-region-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.knowledge-region-fields label{display:grid;gap:4px;min-width:0}
+.knowledge-region-fields input{font-variant-numeric:tabular-nums}
+#knowledge-region-status[hidden],#knowledge-region-clear[hidden],#knowledge-region-error[hidden]{display:none!important}
 .knowledge-image-viewport.image-actual canvas{max-width:none;margin:0}
 .knowledge-image-viewport.image-contrast canvas{filter:grayscale(1) contrast(1.8)}
 .knowledge-image-viewport.image-invert canvas{filter:grayscale(1) invert(1)}

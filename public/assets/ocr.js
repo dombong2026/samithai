@@ -15,11 +15,14 @@
   }
   return pixels;
  }
- function start(canvas,language,contrast=false,profile='block',invert=false){
+ function start(canvas,language,contrast=false,profile='block',invert=false,selectedRegion=null){
   if(!profiles.includes(profile)||typeof invert!=='boolean'||typeof contrast!=='boolean'||!['eng','khm'].includes(language)||!workerUrl||workerUrl.protocol!==locationUrl.protocol||workerUrl.host!==locationUrl.host||typeof Worker!=='function')throw failure('ocrFailed');
-  const width=canvas.width,height=canvas.height;
-  root.SamithImageReview.dimensions(width,height);
-  const pixels=grayscale(canvas.getContext('2d').getImageData(0,0,width,height).data,width,height,contrast,invert);
+  const fullWidth=canvas.width,fullHeight=canvas.height;
+  root.SamithImageReview.dimensions(fullWidth,fullHeight);
+  const {x,y,width,height}=selectedRegion===null?{x:0,y:0,width:fullWidth,height:fullHeight}:root.SamithImageReview.region(selectedRegion,fullWidth,fullHeight);
+  // Read only the applied area of the pristine image canvas; the selection
+  // outline is a separate SVG overlay and never enters the OCR worker.
+  const pixels=grayscale(canvas.getContext('2d').getImageData(x,y,width,height).data,width,height,contrast,invert);
   const worker=new Worker(workerUrl),timeout=30000;
   let cancel=()=>{};
   const promise=new Promise((resolve,reject)=>{

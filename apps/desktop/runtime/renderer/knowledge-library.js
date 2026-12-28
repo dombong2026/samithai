@@ -70,6 +70,8 @@
  Object.assign(words.en,{ocrLanguage:'OCR language',ocrEnglish:'English',ocrKhmer:'Khmer',ocrHelp:'Choose a layout and adjust the preview if needed. OCR runs locally; verify every line before saving.',ocrStart:'Recognize text',ocrCancel:'Cancel OCR',ocrLoad:'Load text for review',ocrWorking:'Recognizing text locally…',ocrReady:'Recognition complete. Review and correct the text before saving.',ocrEmpty:'No text recognized. Try a clearer image or manual transcription.',ocrLimit:'Recognition exceeded the review limit. Try a smaller image.',ocrTimeout:'OCR timed out. Try a smaller or clearer image.',ocrCancelled:'OCR cancelled.',ocrFailed:'Local OCR unavailable or failed. Manual transcription is still available.',ocrSource:'Recognized image',ocrDraft:'OCR text loaded as an unsaved source. Correct it before saving.',ocrSection:'Recognized section',ocrPreview:'Unverified OCR text'});
  Object.assign(words.km,{ocrLanguage:'ភាសា OCR',ocrEnglish:'អង់គ្លេស',ocrKhmer:'ខ្មែរ',ocrHelp:'ជ្រើសប្លង់ និងកែរូបភាពបើចាំបាច់។ OCR ដំណើរការលើឧបករណ៍នេះ។ ផ្ទៀងផ្ទាត់គ្រប់បន្ទាត់មុនរក្សាទុក។',ocrStart:'ស្គាល់អត្ថបទ',ocrCancel:'បោះបង់ OCR',ocrLoad:'បញ្ចូលអត្ថបទដើម្បីពិនិត្យ',ocrWorking:'កំពុងស្គាល់អត្ថបទលើឧបករណ៍…',ocrReady:'បានស្គាល់អត្ថបទ។ ពិនិត្យ និងកែតម្រូវមុនរក្សាទុក។',ocrEmpty:'រកមិនឃើញអត្ថបទ។ សាករូបភាពច្បាស់ជាងនេះ ឬចម្លងដោយដៃ។',ocrLimit:'លទ្ធផលលើសដែនកំណត់។ សាករូបភាពតូចជាងនេះ។',ocrTimeout:'OCR អស់ពេល។ សាករូបភាពតូច ឬច្បាស់ជាងនេះ។',ocrCancelled:'បានបោះបង់ OCR។',ocrFailed:'OCR មិនអាចដំណើរការ។ អ្នកនៅតែអាចចម្លងអត្ថបទដោយដៃ។',ocrSource:'អត្ថបទស្គាល់ពីរូបភាព',ocrDraft:'បានបញ្ចូលអត្ថបទ OCR ជាប្រភពមិនទាន់រក្សាទុក។ កែតម្រូវមុនរក្សាទុក។',ocrSection:'ផ្នែកអត្ថបទដែលស្គាល់',ocrPreview:'អត្ថបទ OCR មិនទាន់ផ្ទៀងផ្ទាត់'});
 
+ Object.assign(words.en,{regionSelect:'Select area',regionEdit:'Change area',regionClear:'Full image',regionHelp:'Drag on the preview or enter pixel coordinates.',regionX:'Left (px)',regionY:'Top (px)',regionW:'Width (px)',regionH:'Height (px)',regionApply:'Use area',regionCancel:'Cancel selection',regionInvalid:'Choose at least 16 × 16 px inside the image.',regionActive:'Selected area'});
+ Object.assign(words.km,{regionSelect:'ជ្រើសតំបន់',regionEdit:'ប្តូរតំបន់',regionClear:'រូបភាពទាំងមូល',regionHelp:'អូសលើរូបភាព ឬបញ្ចូលទីតាំងភីកសែល។',regionX:'ឆ្វេង (px)',regionY:'លើ (px)',regionW:'ទទឹង (px)',regionH:'កម្ពស់ (px)',regionApply:'ប្រើតំបន់',regionCancel:'បោះបង់ការជ្រើស',regionInvalid:'ជ្រើសតំបន់យ៉ាងតិច ១៦ × ១៦ px ក្នុងរូបភាព។',regionActive:'តំបន់ដែលបានជ្រើស'});
  Object.assign(words.en,{imageInvert:'Invert colors',ocrProfile:'Text layout',ocrBlock:'Uniform text block',ocrPage:'Automatic page layout (experimental)',ocrLine:'Single line'});
  Object.assign(words.km,{imageInvert:'បញ្ច្រាសពណ៌',ocrProfile:'ប្លង់អត្ថបទ',ocrBlock:'ប្លុកអត្ថបទតែមួយ',ocrPage:'ប្លង់ទំព័រស្វ័យប្រវត្តិ (សាកល្បង)',ocrLine:'បន្ទាត់តែមួយ'});
  Object.assign(words.en,{
@@ -203,6 +205,8 @@
   const $=id=>document.getElementById('knowledge-'+id),dialog=$('dialog'),open=$('open'),title=$('title'),body=$('body'),query=$('search');
   let current=null,items=[],selected=[],busy=false,semanticQuery=null,semanticExamined=0,indexMode=false,indexStale=0,indexed=[],indexKnown=false,currentPart=1,fileSections=[],filePart=0,fileReadId=0,fileReading=false,fileNotice='',fileError=false;
   let imageBitmap=null,imageReadId=0,imageInFlight=false,imageNotice='',imageError=false,imageRotation=0,imageContrast=false,imageInvert=false,imageZoom=false;
+  let imageRegion=null,regionEditing=false,regionDrag=null;
+  const regionKeys=['x','y','width','height'];
   let scanBytes=null,scanPages=0,scanPage=1,scanOperation=null;
   let ocrOperation=null,ocrSections=[],ocrPart=0,ocrNotice='',ocrError=false;
   const t=k=>(words[document.documentElement.lang==='km'?'km':'en'][k]||words.en[k]||k);
@@ -214,7 +218,51 @@
   function clearOcr(notice=''){
    const previous=ocrOperation;ocrOperation=null;previous?.cancel();ocrSections=[];ocrPart=0;ocrNotice=notice;ocrError=false;
   }
+  function stopRegionDrag(){
+   const drag=regionDrag;regionDrag=null;
+   if(drag&&$('region-overlay').hasPointerCapture(drag.id)){try{$('region-overlay').releasePointerCapture(drag.id)}catch{}}
+  }
+  function clearRegion(){
+   stopRegionDrag();imageRegion=null;regionEditing=false;
+   for(const key of regionKeys)$('region-'+key).value='';
+  }
+  function regionFields(rect){
+   for(const key of regionKeys)$('region-'+key).value=rect?String(rect[key]):'';
+  }
+  function candidateRegion(){
+   if(!regionEditing||!imageBitmap)return null;
+   const raw=Object.fromEntries(regionKeys.map(key=>[key,$('region-'+key).value]));
+   if(Object.values(raw).some(v=>!/^\d{1,4}$/.test(v)))return null;
+   const rect=Object.fromEntries(regionKeys.map(key=>[key,Number(raw[key])]));
+   try{return root.SamithImageReview.region(rect,$('image-canvas').width,$('image-canvas').height)}catch{return null}
+  }
+  function syncRegion(){
+   const locked=busy||!imageBitmap||!!ocrOperation,canvas=$('image-canvas'),overlay=$('region-overlay'),box=$('region-box');
+   const candidate=candidateRegion(),rect=regionEditing?candidate:imageRegion;
+   $('region-select').disabled=locked||regionEditing;
+   $('region-select').textContent=t(imageRegion?'regionEdit':'regionSelect');
+   $('region-select').setAttribute('aria-expanded',String(regionEditing));
+   $('region-clear').hidden=!imageRegion||regionEditing;$('region-clear').disabled=locked;
+   $('region-editor').hidden=!regionEditing;
+   $('region-error').hidden=!regionEditing||!!candidate;
+   $('region-apply').disabled=locked||!candidate;
+   $('region-cancel').disabled=locked;
+   for(const key of regionKeys)$('region-'+key).disabled=locked||!regionEditing;
+   $('region-status').hidden=!imageRegion||regionEditing;
+   $('region-status').textContent=imageRegion?t('regionActive')+' · '+imageRegion.width+' × '+imageRegion.height+' px ('+imageRegion.x+', '+imageRegion.y+')':'';
+   overlay.toggleAttribute('hidden',!imageBitmap||(!rect&&!regionEditing));
+   overlay.classList.toggle('region-editing',regionEditing&&!locked);
+   overlay.setAttribute('viewBox','0 0 '+canvas.width+' '+canvas.height);
+   // SVG is a visual overlay only; the original canvas remains untouched.
+   for(const key of regionKeys)box.setAttribute(key,String(rect?.[key]??0));
+  }
+  function imagePoint(event){
+   const bounds=$('region-overlay').getBoundingClientRect(),canvas=$('image-canvas');
+   if(!bounds.width||!bounds.height)return null;
+   return {x:(event.clientX-bounds.left)*canvas.width/bounds.width,y:(event.clientY-bounds.top)*canvas.height/bounds.height};
+  }
   function clearImage(){
+   clearRegion();
    const prior=scanOperation;scanOperation=null;prior?.cancel();scanBytes=null;scanPages=0;scanPage=1;
    clearOcr();$('ocr-language').value=document.documentElement.lang==='km'?'khm':'eng';$('ocr-profile').value='block';
    imageReadId++;imageBitmap?.close();imageBitmap=null;imageRotation=0;imageContrast=false;imageInvert=false;imageZoom=false;imageNotice='';imageError=false;
@@ -225,7 +273,7 @@
   function drawImage(){root.SamithImageReview.draw($('image-canvas'),imageBitmap,imageRotation)}
   async function loadScanPage(number){
    if(!scanBytes||!dialog.open||scanOperation||ocrOperation)return;
-   scanPage=number;clearOcr();imageBitmap?.close();imageBitmap=null;imageRotation=0;imageContrast=false;imageInvert=false;imageZoom=false;
+   scanPage=number;clearOcr();clearRegion();imageBitmap?.close();imageBitmap=null;imageRotation=0;imageContrast=false;imageInvert=false;imageZoom=false;
    $('image-canvas').width=1;$('image-canvas').height=1;imageNotice='scanRendering';imageError=false;
    let operation=null;
    try{
@@ -303,7 +351,8 @@
    $('scan-prev').disabled=busy||!!scanOperation||!!ocrOperation||scanPage<=1;
    $('scan-next').disabled=busy||!!scanOperation||!!ocrOperation||scanPage>=scanPages;
    $('image-controls').hidden=!imageBitmap;
-   for(const id of ['image-rotate','image-contrast','image-invert','image-draft','ocr-language','ocr-profile','ocr-start'])$(id).disabled=busy||!imageBitmap||!!ocrOperation;
+   syncRegion();
+   for(const id of ['image-rotate','image-contrast','image-invert','image-draft','ocr-language','ocr-profile','ocr-start'])$(id).disabled=busy||!imageBitmap||!!ocrOperation||(regionEditing&&id==='ocr-start');
    $('image-zoom').disabled=busy||!imageBitmap;
    $('image-contrast').setAttribute('aria-pressed',String(imageContrast));
    $('image-invert').setAttribute('aria-pressed',String(imageInvert));
@@ -426,10 +475,45 @@
   $('scan-prev').addEventListener('click',()=>{if(!busy&&scanPage>1)loadScanPage(scanPage-1)});
   $('scan-next').addEventListener('click',()=>{if(!busy&&scanPage<scanPages)loadScanPage(scanPage+1)});
   $('image-clear').addEventListener('click',()=>{if(!busy){clearImage();sync()}});
-  $('image-rotate').addEventListener('click',()=>{if(!busy&&imageBitmap&&!ocrOperation){clearOcr();imageRotation=(imageRotation+1)%4;drawImage();sync()}});
+  $('image-rotate').addEventListener('click',()=>{if(!busy&&imageBitmap&&!ocrOperation){clearOcr();clearRegion();imageRotation=(imageRotation+1)%4;drawImage();sync()}});
   $('image-contrast').addEventListener('click',()=>{if(!busy&&imageBitmap&&!ocrOperation){clearOcr();imageContrast=!imageContrast;sync()}});
   $('image-invert').addEventListener('click',()=>{if(!busy&&imageBitmap&&!ocrOperation){clearOcr();imageInvert=!imageInvert;sync()}});
   $('image-zoom').addEventListener('click',()=>{if(!busy&&imageBitmap){imageZoom=!imageZoom;sync()}});
+  $('region-select').addEventListener('click',event=>{
+   if(busy||!imageBitmap||ocrOperation||regionEditing)return;
+   clearOcr();regionEditing=true;
+   const canvas=$('image-canvas');regionFields(imageRegion??{x:0,y:0,width:canvas.width,height:canvas.height});sync();if(event.detail===0)$('region-x').focus();
+  });
+  $('region-clear').addEventListener('click',()=>{if(!busy&&imageBitmap&&!ocrOperation){clearOcr();clearRegion();sync()}});
+  $('region-cancel').addEventListener('click',()=>{if(!busy&&regionEditing&&!ocrOperation){stopRegionDrag();regionEditing=false;sync();$('region-select').focus()}});
+  $('region-apply').addEventListener('click',()=>{
+   const rect=candidateRegion();if(busy||!rect||ocrOperation)return;
+   stopRegionDrag();imageRegion=rect;regionEditing=false;clearOcr();sync();$('region-select').focus();
+  });
+  for(const key of regionKeys)$('region-'+key).addEventListener('input',()=>{if(regionEditing&&!busy){stopRegionDrag();syncRegion()}});
+  const overlay=$('region-overlay');
+  overlay.addEventListener('pointerdown',event=>{
+   if(!regionEditing||busy||!imageBitmap||ocrOperation||regionDrag||event.button!==0||event.isPrimary===false)return;
+   const point=imagePoint(event);if(!point)return;
+   event.preventDefault();
+   regionDrag={id:event.pointerId,point,prior:Object.fromEntries(regionKeys.map(key=>[key,$('region-'+key).value]))};
+   try{overlay.setPointerCapture(event.pointerId)}catch{regionDrag=null}
+  });
+  function moveRegion(event){
+   if(!regionDrag||event.pointerId!==regionDrag.id||!regionEditing||busy||!imageBitmap)return;
+   const point=imagePoint(event);if(!point)return;
+   const canvas=$('image-canvas'),rect=root.SamithImageReview.regionFromPoints(regionDrag.point,point,canvas.width,canvas.height);
+   regionFields(rect);syncRegion();
+  }
+  overlay.addEventListener('pointermove',moveRegion);
+  overlay.addEventListener('pointerup',event=>{if(regionDrag?.id===event.pointerId){moveRegion(event);stopRegionDrag();syncRegion()}});
+  function cancelRegionDrag(event){
+   if(regionDrag?.id!==event.pointerId)return;
+   const prior=regionDrag.prior;stopRegionDrag();
+   for(const key of regionKeys)$('region-'+key).value=prior[key];syncRegion();
+  }
+  overlay.addEventListener('pointercancel',cancelRegionDrag);
+  overlay.addEventListener('lostpointercapture',cancelRegionDrag);
   $('image-draft').addEventListener('click',()=>{
    if(busy||!imageBitmap||ocrOperation||!confirmDiscard())return;
    reset();title.value=scanBytes?t('scanPage')+' '+scanPage+' · '+t('imageTitle'):t('imageTitle');status('imageDraftReady');sync();body.focus();
@@ -437,10 +521,10 @@
   for(const id of ['ocr-language','ocr-profile'])$(id).addEventListener('change',()=>{clearOcr();sync()});
   $('ocr-cancel').addEventListener('click',()=>{if(ocrOperation){clearOcr('ocrCancelled');sync()}});
   $('ocr-start').addEventListener('click',async()=>{
-   if(busy||!imageBitmap||ocrOperation||!dialog.open)return;
+   if(busy||!imageBitmap||ocrOperation||regionEditing||!dialog.open)return;
    clearOcr();let operation=null;
    try{
-    operation=root.SamithOcr.start($('image-canvas'),$('ocr-language').value,imageContrast,$('ocr-profile').value,imageInvert);
+    operation=root.SamithOcr.start($('image-canvas'),$('ocr-language').value,imageContrast,$('ocr-profile').value,imageInvert,imageRegion);
     ocrOperation=operation;ocrNotice='ocrWorking';sync();
     const text=await operation.promise;
     if(ocrOperation!==operation||!dialog.open)return;
@@ -455,7 +539,7 @@
   $('ocr-next').addEventListener('click',()=>{if(!busy&&ocrPart<ocrSections.length-1){ocrPart++;sync()}});
   $('ocr-load').addEventListener('click',()=>{
    const section=ocrSections[ocrPart];if(busy||!section||!confirmDiscard())return;
-   reset(section.text);title.value=(scanBytes?t('scanPage')+' '+scanPage:t('ocrSource'))+' · '+(ocrPart+1)+'/'+ocrSections.length;status('ocrDraft');sync();body.focus();
+   reset(section.text);title.value=(scanBytes?t('scanPage')+' '+scanPage:t('ocrSource'))+(imageRegion?' · '+t('regionActive'):'')+' · '+(ocrPart+1)+'/'+ocrSections.length;status('ocrDraft');sync();body.focus();
   });
   $('file-input').addEventListener('change',async()=>{
    const file=$('file-input').files?.[0];$('file-input').value='';

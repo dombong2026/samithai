@@ -41,3 +41,8 @@ recognition modes; invert colors for negative documents alongside rotation and
 contrast. Added a developer-only benchmark of the actual bundled local OCR
 engine, with synthetic English/Khmer JPEG, rotated, low-contrast and multicolumn
 cases. See [OCR evaluation](docs/ai/OCR_FEASIBILITY.md) for measured limitations.
+
+Phase 5C3H5: select a bounded area in the current image or simple scanned
+PDF using a drag rectangle or accessible pixel coordinates. Recognize just
+the selected region, with explicit review and save. The existing scan
+decoder is also exercised with an original rotated RGB JPEG PDF fixture.

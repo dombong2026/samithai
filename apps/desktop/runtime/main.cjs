@@ -185,6 +185,7 @@ async function createWindow(){
         const pdfInputs=fixtureSmoke?require('../tests/pdf-fixtures.cjs').pdf().toString('base64'):'';
         const ocrInputs=fixtureSmoke?require('../tests/ocr-fixtures.cjs'):{};
         const scanInput=fixtureSmoke?require('../tests/scan-fixtures.cjs').scanPdf().toString('base64'):'';
+        const colorScanInput=fixtureSmoke?require('../tests/scan-fixtures.cjs').colorScanPdf().toString('base64'):'';
         const pdfReviewInput=fixtureSmoke?require('../tests/pdf-fixtures.cjs').reviewPdf().toString('base64'):'';
         const officeInputs=fixtureSmoke?require('../tests/office-fixtures.cjs').officeFiles().map(([name,bytes])=>[name,bytes.toString('base64')]):[];
         const result=await win.webContents.executeJavaScript(`(async()=>{
@@ -436,6 +437,20 @@ async function createWindow(){
                 }
                 scanChecked=scanChecked&&k('image-canvas').width===1&&k('scan-position').textContent==='Scanned PDF page 3 of 3';
                 k('scan-prev').click();scanChecked=(await waitFor(()=>k('image-status').textContent.includes('Scan page ready'),320))&&scanChecked;
+                const colorBytes=Uint8Array.from(atob(${JSON.stringify(colorScanInput)}),c=>c.charCodeAt(0)),colorFiles=new DataTransfer();
+                colorFiles.items.add(new File([colorBytes],'color-scan.pdf',{type:'application/pdf'}));
+                k('image-input').files=colorFiles.files;k('image-input').dispatchEvent(new Event('change',{bubbles:true}));
+                const colorReady=await waitFor(()=>k('scan-position').textContent==='Scanned PDF page 1 of 1'&&k('image-canvas').width===680&&k('image-canvas').height===2000,320);
+                k('image-rotate').click();k('region-select').click();
+                k('region-height').value='10';k('region-height').dispatchEvent(new Event('input',{bubbles:true}));
+                const invalidRegion=!k('region-error').hidden&&k('region-apply').disabled&&k('ocr-start').disabled;
+                k('region-height').value='200';k('region-height').dispatchEvent(new Event('input',{bubbles:true}));k('region-apply').click();
+                const selected=k('region-status').textContent==='Selected area · 2000 × 200 px (0, 0)';
+                k('ocr-language').value='eng';k('ocr-language').dispatchEvent(new Event('change',{bubbles:true}));
+                k('ocr-profile').value='line';k('ocr-profile').dispatchEvent(new Event('change',{bubbles:true}));k('ocr-start').click();
+                const regionRecognized=await waitFor(()=>k('ocr-status').textContent.includes('Recognition complete')||k('ocr-status').dataset.error==='true',800);
+                scanChecked=scanChecked&&colorReady&&invalidRegion&&selected&&regionRecognized&&k('ocr-preview').textContent==='Synthetic document review';
+                k('region-clear').click();scanChecked=scanChecked&&k('region-status').hidden&&k('ocr-result').hidden;
                 k('image-clear').click();scanChecked=scanChecked&&k('scan-controls').hidden&&k('image-canvas').width===1;
                 const scanAfter=await window.samithLocal.knowledgeList('');
                 scanChecked=scanChecked&&scanAfter.ok&&scanAfter.data.sources.length===3;

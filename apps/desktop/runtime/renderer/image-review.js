@@ -107,6 +107,23 @@
   ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(rotation*Math.PI/2);
   ctx.drawImage(bitmap,-bitmap.width/2,-bitmap.height/2);
  }
- const api=Object.freeze({MAX_BYTES,inspect,dimensions,draw});
+ // Coordinates are integer pixels of the current rotated preview, never CSS
+ // coordinates or a source-file path. Crop must remain inside the full image.
+ function region(rect,width,height){
+  dimensions(width,height);
+  if(!rect||Object.keys(rect).sort().join(',')!=='height,width,x,y')fail('imageInvalid');
+  const {x,y,width:w,height:h}=rect;
+  if(![x,y,w,h].every(Number.isSafeInteger)||x<0||y<0||w<16||h<16||x+w>width||y+h>height)fail('imageInvalid');
+  return {x,y,width:w,height:h};
+ }
+ function regionFromPoints(a,b,width,height){
+  dimensions(width,height);
+  if(![a?.x,a?.y,b?.x,b?.y].every(Number.isFinite))return null;
+  const clamp=(n,max)=>Math.min(Math.max(n,0),max);
+  const x=Math.floor(clamp(Math.min(a.x,b.x),width)),y=Math.floor(clamp(Math.min(a.y,b.y),height));
+  const right=Math.ceil(clamp(Math.max(a.x,b.x),width)),bottom=Math.ceil(clamp(Math.max(a.y,b.y),height));
+  try{return region({x,y,width:right-x,height:bottom-y},width,height)}catch{return null}
+ }
+ const api=Object.freeze({MAX_BYTES,inspect,dimensions,draw,region,regionFromPoints});
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SamithImageReview=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

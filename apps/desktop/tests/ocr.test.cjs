@@ -49,3 +49,23 @@ test('worker rejects unknown or non-string layouts before importing the core',as
   assert.equal(imports,0);assert.equal(closed,true);assert.equal(messages[0].kind,'error');
  }
 });
+
+
+test('OCR reads only selected source pixels, never the rest of the image or the overlay',async()=>{
+ const vm=require('node:vm');
+ const source=fs.readFileSync(path.join(__dirname,'../runtime/renderer/ocr.js'),'utf8');
+ const imageApi=require('../runtime/renderer/image-review.js');
+ let read=null,message=null,terminated=false;
+ class Worker{
+  postMessage(data){message=data;this.onmessage({data:{kind:'result',text:'Region fixture'}})}
+  terminate(){terminated=true}
+ }
+ const sandbox={document:{currentScript:{src:'https://local.test/assets/ocr.js'}},location:{href:'https://local.test/'},URL,Worker,Uint8Array,Uint8ClampedArray,setTimeout,clearTimeout,SamithImageReview:imageApi};
+ vm.runInNewContext(source,sandbox);
+ const canvas={width:100,height:80,getContext:()=>({getImageData:(...args)=>{read=args;return {data:new Uint8ClampedArray(args[2]*args[3]*4).fill(255)}}})};
+ const rect={x:10,y:20,width:40,height:30};
+ const op=sandbox.SamithOcr.start(canvas,'eng',false,'line',false,rect);
+ assert.equal(await op.promise,'Region fixture');assert.deepEqual(read,[10,20,40,30]);
+ assert.equal(message.width,40);assert.equal(message.height,30);assert.equal(message.pixels.byteLength,1200);assert.equal(terminated,true);
+ assert.throws(()=>sandbox.SamithOcr.start(canvas,'eng',false,'line',false,{...rect,x:70}),{code:'imageInvalid'});
+});

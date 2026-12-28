@@ -259,7 +259,12 @@
                     <div id="knowledge-image-controls" class="knowledge-file-content" hidden>
                         <p id="knowledge-image-size" class="knowledge-caption"></p>
                         <div id="knowledge-image-viewport" class="knowledge-image-viewport" tabindex="0">
-                            <canvas id="knowledge-image-canvas" width="1" height="1" role="img" aria-label="Local image preview"></canvas>
+                            <div id="knowledge-image-stage" class="knowledge-image-stage">
+                                <canvas id="knowledge-image-canvas" width="1" height="1" role="img" aria-label="Local image preview"></canvas>
+                                <svg id="knowledge-region-overlay" class="knowledge-region-overlay" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false" hidden>
+                                    <rect id="knowledge-region-box" class="knowledge-region-box" x="0" y="0" width="0" height="0"></rect>
+                                </svg>
+                            </div>
                         </div>
                         <div class="knowledge-actions">
                             <button type="button" id="knowledge-image-rotate" class="knowledge-button" data-knowledge-label="imageRotate">Rotate 90°</button>
@@ -267,6 +272,25 @@
                             <button type="button" id="knowledge-image-invert" class="knowledge-button" data-knowledge-label="imageInvert" aria-pressed="false">Invert colors</button>
                             <button type="button" id="knowledge-image-zoom" class="knowledge-button" data-knowledge-label="imageZoom" aria-pressed="false">Actual size</button>
                             <button type="button" id="knowledge-image-draft" class="knowledge-button" data-knowledge-label="imageDraft">Start transcription</button>
+                        </div>
+                        <div class="knowledge-actions">
+                            <button type="button" id="knowledge-region-select" class="knowledge-button" data-knowledge-label="regionSelect" aria-expanded="false" aria-controls="knowledge-region-editor">Select area</button>
+                            <button type="button" id="knowledge-region-clear" class="knowledge-button" data-knowledge-label="regionClear" hidden>Full image</button>
+                        </div>
+                        <p id="knowledge-region-status" class="knowledge-caption" role="status" hidden></p>
+                        <div id="knowledge-region-editor" class="knowledge-file-content knowledge-region-editor" hidden>
+                            <p class="knowledge-caption" data-knowledge-label="regionHelp">Drag on the preview or enter pixel coordinates.</p>
+                            <div class="knowledge-region-fields">
+                                <label><span data-knowledge-label="regionX">Left (px)</span><input id="knowledge-region-x" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+                                <label><span data-knowledge-label="regionY">Top (px)</span><input id="knowledge-region-y" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+                                <label><span data-knowledge-label="regionW">Width (px)</span><input id="knowledge-region-width" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+                                <label><span data-knowledge-label="regionH">Height (px)</span><input id="knowledge-region-height" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+                            </div>
+                            <p id="knowledge-region-error" class="knowledge-caption" data-error="true" role="status" hidden data-knowledge-label="regionInvalid">Choose at least 16 × 16 px inside the image.</p>
+                            <div class="knowledge-actions">
+                                <button type="button" id="knowledge-region-apply" class="knowledge-button knowledge-primary" data-knowledge-label="regionApply">Use area</button>
+                                <button type="button" id="knowledge-region-cancel" class="knowledge-button" data-knowledge-label="regionCancel">Cancel selection</button>
+                            </div>
                         </div>
                         <div class="knowledge-ocr-panel">
                             <label for="knowledge-ocr-language" data-knowledge-label="ocrLanguage">OCR language</label>
