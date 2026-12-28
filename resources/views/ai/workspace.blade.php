@@ -292,6 +292,21 @@
                                 <button type="button" id="knowledge-region-cancel" class="knowledge-button" data-knowledge-label="regionCancel">Cancel selection</button>
                             </div>
                         </div>
+                        <button type="button" id="knowledge-quality-check" class="knowledge-button" data-knowledge-label="qualityCheck">Check image quality</button>
+                        <p id="knowledge-quality-status" class="knowledge-caption" role="status" data-error="true"></p>
+                        <section id="knowledge-quality-panel" class="knowledge-quality-panel" aria-labelledby="knowledge-quality-heading" hidden>
+                            <h3 id="knowledge-quality-heading" data-knowledge-label="qualityHeading">Image quality indicators</h3>
+                            <p class="knowledge-caption" data-knowledge-label="qualityHelp">Sampled luminance, not a text-detection or OCR accuracy score. Values range from 0 (dark) to 255 (light).</p>
+                            <p id="knowledge-quality-scope" class="knowledge-caption" role="status"></p>
+                            <table class="knowledge-quality-table">
+                                <thead><tr><th scope="col"></th><th scope="col" data-knowledge-label="qualityOriginal">Original</th><th scope="col" data-knowledge-label="qualityAdjusted">With adjustments</th></tr></thead>
+                                <tbody>
+                                    <tr><th scope="row" data-knowledge-label="qualityRange">Contrast span</th><td id="knowledge-quality-original-range"></td><td id="knowledge-quality-adjusted-range"></td></tr>
+                                    <tr><th scope="row" data-knowledge-label="qualityMedian">Median brightness</th><td id="knowledge-quality-original-median"></td><td id="knowledge-quality-adjusted-median"></td></tr>
+                                </tbody>
+                            </table>
+                            <ul id="knowledge-quality-hints"></ul>
+                        </section>
                         <div class="knowledge-ocr-panel">
                             <label for="knowledge-ocr-language" data-knowledge-label="ocrLanguage">OCR language</label>
                             <select id="knowledge-ocr-language" class="knowledge-button">
@@ -310,17 +325,30 @@
                                 <button type="button" id="knowledge-ocr-cancel" class="knowledge-button" data-knowledge-label="ocrCancel" hidden>Cancel OCR</button>
                             </div>
                             <p id="knowledge-ocr-status" class="knowledge-caption" role="status"></p>
+                            <p id="knowledge-ocr-duration" class="knowledge-caption"></p>
                             <div id="knowledge-ocr-result" class="knowledge-file-content" hidden>
                                 <p id="knowledge-ocr-position" class="knowledge-caption" role="status"></p>
                                 <pre id="knowledge-ocr-preview" class="knowledge-preview" tabindex="0"></pre>
                                 <div class="knowledge-actions">
                                     <button type="button" id="knowledge-ocr-prev" class="knowledge-button" data-knowledge-label="previous">Previous</button>
                                     <button type="button" id="knowledge-ocr-next" class="knowledge-button" data-knowledge-label="next">Next</button>
+                                    <button type="button" id="knowledge-ocr-stage" class="knowledge-button" data-knowledge-label="stageAdd">Stage section</button>
                                     <button type="button" id="knowledge-ocr-load" class="knowledge-button knowledge-primary" data-knowledge-label="ocrLoad">Load text for review</button>
                                 </div>
+                                <p id="knowledge-stage-add-status" class="knowledge-caption" role="status"></p>
                             </div>
                         </div>
                     </div>
+                    <section id="knowledge-stage-panel" class="knowledge-stage-panel" aria-labelledby="knowledge-stage-heading" hidden>
+                        <h3 id="knowledge-stage-heading" tabindex="-1" data-knowledge-label="stageHeading">Staged OCR sections</h3>
+                        <p class="knowledge-caption" data-knowledge-label="stageHelp">Arrange sections in reading order, then load them into one editable draft. Temporary: changing the file, clearing the preview or closing the library discards staged sections.</p>
+                        <p id="knowledge-stage-count" class="knowledge-caption" role="status"></p>
+                        <ol id="knowledge-stage-list"></ol>
+                        <div class="knowledge-actions">
+                            <button type="button" id="knowledge-stage-load" class="knowledge-button knowledge-primary" data-knowledge-label="stageLoad">Load combined draft</button>
+                            <button type="button" id="knowledge-stage-clear" class="knowledge-button" data-knowledge-label="stageClear">Clear staged sections</button>
+                        </div>
+                    </section>
                 </div>
             </details>
             <label for="knowledge-title" data-knowledge-label="title">Source title</label>
@@ -328,6 +356,26 @@
             <label for="knowledge-body" data-knowledge-label="body">Reviewed text</label>
             <textarea id="knowledge-body" rows="7" maxlength="5000" required aria-describedby="knowledge-count knowledge-privacy"></textarea>
             <p id="knowledge-count" class="knowledge-caption"></p>
+            <details id="knowledge-correction" class="knowledge-file-review knowledge-correction" hidden>
+                <summary data-knowledge-label="correctionHeading">Find and correct text</summary>
+                <div class="knowledge-file-content">
+                    <p class="knowledge-caption" data-knowledge-label="correctionHelp">Exact, case-sensitive matching in this draft. No automatic spelling changes; verify each correction against the document.</p>
+                    <label for="knowledge-correction-find" data-knowledge-label="correctionFind">Find exact text</label>
+                    <input id="knowledge-correction-find" type="text" maxlength="320" autocomplete="off" spellcheck="false">
+                    <label for="knowledge-correction-replace" data-knowledge-label="correctionReplace">Replace with (blank removes text)</label>
+                    <input id="knowledge-correction-replace" type="text" maxlength="320" autocomplete="off" spellcheck="false">
+                    <p id="knowledge-correction-position" class="knowledge-caption" role="status"></p>
+                    <pre id="knowledge-correction-preview" class="knowledge-preview" tabindex="0" hidden></pre>
+                    <div class="knowledge-actions">
+                        <button type="button" id="knowledge-correction-prev" class="knowledge-button" data-knowledge-label="previous">Previous</button>
+                        <button type="button" id="knowledge-correction-next" class="knowledge-button" data-knowledge-label="next">Next</button>
+                        <button type="button" id="knowledge-correction-one" class="knowledge-button" data-knowledge-label="correctionOne">Replace selected</button>
+                        <button type="button" id="knowledge-correction-all" class="knowledge-button" data-knowledge-label="correctionAll">Replace all</button>
+                        <button type="button" id="knowledge-correction-undo" class="knowledge-button" data-knowledge-label="correctionUndo">Undo last correction</button>
+                    </div>
+                    <p id="knowledge-correction-status" class="knowledge-caption" role="status"></p>
+                </div>
+            </details>
             <div class="knowledge-actions">
                 <button type="submit" id="knowledge-save" class="knowledge-button knowledge-primary" data-knowledge-label="save">Save source</button>
                 <button type="button" id="knowledge-use" class="knowledge-button" data-knowledge-label="use">Use as document draft</button>

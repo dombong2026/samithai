@@ -96,11 +96,20 @@ export async function reviewImage(page){
   await k('image-input').setInputFiles({name:'negative-line.jpg',mimeType:'image/jpeg',buffer:negativeLine});
   await expect(k('image-size')).toHaveText('100 × 1000 px');
   await k('image-rotate').click();await expect(k('image-size')).toHaveText('1000 × 100 px');
-  await k('image-invert').click();await expect(k('image-invert')).toHaveAttribute('aria-pressed','true');
+  await expect(k('quality-check')).toBeEnabled();await k('quality-check').click();
+  await expect(k('quality-scope')).toHaveText('Full image · 1000 × 100 px · Sample 384 × 38');
+  const rawMedian=Number(await k('quality-original-median').textContent());expect(rawMedian).toBeLessThan(96);
+  await expect(k('quality-adjusted-median')).toHaveText(String(rawMedian));
+  await k('image-invert').click();await expect(k('quality-panel')).toBeHidden();
+  await k('quality-check').click();expect(Number(await k('quality-adjusted-median').textContent())).toBeGreaterThan(160);
+  await k('quality-panel').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('negative-quality-review.png')});
+  await expect(k('quality-panel')).toBeVisible();await expect(k('image-invert')).toHaveAttribute('aria-pressed','true');
   await k('ocr-profile').selectOption('line');await k('ocr-language').selectOption('eng');await k('ocr-start').click();
   await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
   await expect(k('ocr-preview')).toHaveText('Synthetic document review');
-  await k('ocr-profile').selectOption('page');await expect(k('ocr-result')).toBeHidden();
+  await expect(k('ocr-duration')).toHaveText(/Recognition time \(device\): \d+ ms/);
+  await expect(k('quality-panel')).toBeVisible();
+  await k('ocr-profile').selectOption('page');await expect(k('ocr-duration')).toHaveText('');await expect(k('ocr-result')).toBeHidden();
   expect(writes).toHaveLength(1);expect(inference).toHaveLength(0);
   await load('eng');await expect(k('ocr-profile')).toHaveValue('block');await expect(k('image-invert')).toHaveAttribute('aria-pressed','false');
   await k('ocr-start').click();
@@ -141,6 +150,10 @@ export async function reviewImage(page){
   await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
   await expect(k('ocr-preview')).toContainText('Synthetic document review');
   await k('ocr-preview').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-english-preview.png')});
+  const pageOneText=await k('ocr-preview').textContent();
+  await expect(k('ocr-stage')).toBeEnabled();await k('ocr-stage').click();
+  await expect(k('stage-list').locator('li')).toHaveCount(1);await expect(k('ocr-stage')).toBeDisabled();
+  await expect(k('stage-add-status')).toContainText('already staged');
   await k('scan-next').click();
   await expect(k('scan-position')).toHaveText('Scanned PDF page 2 of 3');
   await expect(k('image-status')).toContainText('Scan page ready',{timeout:15000});
@@ -149,10 +162,47 @@ export async function reviewImage(page){
   await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
   await expect(k('ocr-preview')).toContainText('សូមអរគុណ');
   await k('ocr-preview').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-khmer-preview.png')});
+  const pageTwoText=await k('ocr-preview').textContent();
+  await k('ocr-stage').click();await expect(k('stage-list').locator('li')).toHaveCount(2);
   await k('ocr-load').click();await expect(k('title')).toHaveValue('Scanned PDF page 2 · 1/1');
   expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
   await k('scan-next').click();await expect(k('image-status')).toContainText('not a supported simple image scan',{timeout:15000});
   await expect(k('image-canvas')).toHaveAttribute('width','1');await expect(k('scan-next')).toBeDisabled();
+  // The queue survives even an unsupported page; reorder explicitly, then load a single draft.
+  await expect(k('stage-panel')).toBeVisible();
+  await k('stage-list').locator('[data-stage-action="up"]').nth(1).click();
+  await expect(k('stage-list').locator('li').first()).toContainText('Scanned PDF page 2');
+  await expect(k('stage-count')).toContainText('2/6');
+  await k('stage-panel').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-staged-review.png')});
+  page.once('dialog',d=>d.dismiss());await k('stage-load').click();await expect(k('stage-list').locator('li')).toHaveCount(2);
+  page.once('dialog',d=>d.accept());await k('stage-load').click();
+  await expect(k('stage-panel')).toBeHidden();await expect(k('title')).toHaveValue('Combined OCR review · 2');
+  await expect(k('body')).toHaveValue(pageTwoText+'\n\n'+pageOneText);
+  // Correct literal text in the combined draft, without saving or altering the scan.
+  const combinedText=pageTwoText+'\n\n'+pageOneText;
+  await k('correction').locator('summary').click();
+  await k('correction-find').fill('review');await k('correction-replace').fill('assessment');
+  await expect(k('correction-position')).toContainText('Match 1 of 2');
+  await expect(k('correction-preview').locator('mark')).toHaveText('review');
+  await k('correction-replace').press('Enter');expect(writes).toHaveLength(2);
+  await k('correction-find').press('Enter');await expect(k('correction-position')).toContainText('Match 2 of 2');
+  await k('correction-prev').click();await expect(k('correction-position')).toContainText('Match 1 of 2');
+  await k('correction-next').click();await expect(k('correction-position')).toContainText('Match 2 of 2');
+  await k('correction-one').click();
+  const lastReview=combinedText.lastIndexOf('review');
+  await expect(k('body')).toHaveValue(combinedText.slice(0,lastReview)+'assessment'+combinedText.slice(lastReview+6));
+  await k('correction-undo').click();await expect(k('body')).toHaveValue(combinedText);
+  await k('correction-all').click();await expect(k('body')).toHaveValue(combinedText.split('review').join('assessment'));
+  await k('correction-undo').click();await expect(k('body')).toHaveValue(combinedText);
+  await k('correction-find').fill('សូមអរគុណ');await k('correction-replace').fill('សួស្តី');
+  await expect(k('correction-preview').locator('mark')).toHaveText('សូមអរគុណ');
+  await k('correction-one').click();await expect(k('body')).toHaveValue(combinedText.replace('សូមអរគុណ','សួស្តី'));
+  await k('correction-undo').click();await expect(k('body')).toHaveValue(combinedText);
+  await k('correction-position').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-correction.png')});
+  await k('correction').locator('summary').click();
+
+  expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
+
   await k('scan-prev').click();await expect(k('image-status')).toContainText('Scan page ready',{timeout:15000});
   const cancelled=await page.evaluate(async bytes=>{const op=SamithScanPdf.start(new Uint8Array(bytes),1);op.cancel();return op.promise.catch(error=>error.code)},Array.from(scans.scanPdf()));
   expect(cancelled).toBe('pdfCancelled');
@@ -166,16 +216,21 @@ export async function reviewImage(page){
   await k('region-height').fill('10');await expect(k('region-error')).toBeVisible();await expect(k('region-apply')).toBeDisabled();
   await k('region-height').fill('200');await k('region-apply').click();
   await expect(k('region-status')).toHaveText('Selected area · 2000 × 200 px (0, 0)');
-  await k('region-select').click();await k('region-height').fill('300');await k('region-cancel').click();
+  await k('quality-check').click();await expect(k('quality-scope')).toHaveText('Selected area · 2000 × 200 px · Sample 384 × 38');
+  await k('region-select').click();await expect(k('quality-check')).toBeDisabled();await expect(k('quality-panel')).toBeHidden();await k('region-height').fill('300');await k('region-cancel').click();
   await expect(k('region-status')).toHaveText('Selected area · 2000 × 200 px (0, 0)');
   await k('ocr-language').selectOption('eng');await k('ocr-profile').selectOption('line');await k('ocr-start').click();
   await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
   await expect(k('ocr-preview')).toHaveText('Synthetic document review');
-  await expect(k('title')).toHaveValue('Scanned PDF page 2 · 1/1');
+  await expect(k('title')).toHaveValue('Combined OCR review · 2');
+  await k('ocr-stage').click();await expect(k('stage-list').locator('li')).toHaveCount(1);
+  page.once('dialog',d=>d.dismiss());await k('stage-clear').click();await expect(k('stage-panel')).toBeVisible();
+  await k('stage-list').locator('[data-stage-action="remove"]').click();await expect(k('stage-panel')).toBeHidden();
+
   await k('region-status').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-region-preview.png')});
-  await k('region-clear').click();await expect(k('region-status')).toBeHidden();await expect(k('ocr-result')).toBeHidden();
+  await k('region-clear').click();await expect(k('region-status')).toBeHidden();await expect(k('ocr-result')).toBeHidden();await expect(k('quality-panel')).toBeHidden();await expect(k('quality-original-range')).toHaveText('');
   await k('image-clear').click();await expect(k('scan-controls')).toBeHidden();await expect(k('ocr-result')).toBeHidden();
-  await expect(k('title')).toHaveValue('Scanned PDF page 2 · 1/1');expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
+  await expect(k('title')).toHaveValue('Combined OCR review · 2');expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
   // Discard the unsaved scan draft, then reopen the saved source for deletion.
   page.once('dialog',d=>d.accept());await k('list button').first().click();await expect(k('delete')).toBeEnabled();
   // Clear already reset and closed the preview; do not click its hidden button again.

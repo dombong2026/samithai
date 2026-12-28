@@ -79,3 +79,34 @@ coordinates, draft preservation, and actual recognition on a rotated RGB
 JPEG PDF. Compare column and line benchmark results without claiming general
 accuracy improvement. Review real documents and total resource consumption
 on physical devices and hosted Web before production release.
+
+Multi-region review pilot: verify explicit staging only, duplicate
+rejection, six-section / 2,500-character / 80-line combined limits (including
+blank-line separators), manual ordering, removal and confirmed discard.
+Retain staged text across scan-page changes, but never carry it into a
+different original file. Cancelled discard or draft replacement must be
+non-destructive. Loading a combined draft consumes the temporary queue,
+not the user's saved sources. Confirm no automatic storage, model call,
+source-file transfer, extra workers or widened permissions. Real-document
+quality and physical-host resource acceptance remain separate gates.
+
+Correction and evaluation pilot: verify literal, case-sensitive Unicode
+matching (no regex or normalization), line preview, selected/all exact
+replacement, blank replacement, one-step undo and invalidation by manual
+edits or new source/save. Reject results outside existing draft limits
+atomically; Enter in correction inputs must not submit the source form.
+Verify no inference, extra storage or network call. Developer evaluation
+accepts explicitly consented bounded UTF-8 text only, emits aggregate
+metrics without source text or paths, and does not equate whitespace
+tokens with Khmer linguistic words. Obtain physical-device, consented
+real-document and human Khmer acceptance before broader accuracy claims.
+
+Image diagnostic pilot: verify sample dimensions at most 384 × 384,
+selected source crop only (no overlay), raw/adjusted luminance,
+uniform/low-contrast/dark heuristics and cleanup after rotation, file/page/
+region changes or clear. No automatic adjustment, OCR, persistence or
+network request. Successful recognition duration is a local elapsed-time
+observation, not a quality score. Inspect bilingual responsive layouts and
+run both independently bundled synthetic benchmarks. Real printed/
+photographed document accuracy, native-reader review and total process
+memory/latency on actual physical devices and hosted Web remain gates.

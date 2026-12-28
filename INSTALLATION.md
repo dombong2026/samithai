@@ -101,3 +101,22 @@ worker assets; no additional service, package, migration, permissions or
 model download is required for region selection. Choose **Select area** in
 image/scanned PDF review, drag or enter pixel coordinates, apply, and
 recognize locally. Full image restores the previous whole-image workflow.
+
+Phase 5C3H6 needs no new packages, services, migrations, model data or
+worker permissions. In image/scanned PDF review, recognize each area or
+page manually, choose **Stage section**, arrange the temporary queue,
+and choose **Load combined draft**. Correct the draft before explicitly
+saving. The queue is local to the current review and is not persisted.
+
+Phase 5C3H7 requires no added packages, storage, model downloads or
+permissions. In a reviewed text draft, open **Find and correct text**,
+enter exact text and a replacement, navigate matching lines, replace
+one/all explicitly, or undo the last tool correction. Save is separate.
+The optional developer-only evaluation command is not a runtime feature;
+see docs/ai/OCR_FEASIBILITY.md.
+
+Phase 5C3H8 needs no extra runtime dependency, model data, permissions or
+service. In image/scanned PDF review choose **Check image quality**
+for the whole image or applied selection. Measurements are local and
+temporary. Adjust contrast/inversion only if useful; check again after
+changing settings. The existing OCR operation and storage limits are unchanged.

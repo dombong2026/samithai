@@ -74,3 +74,27 @@
 .knowledge-ocr-panel select{width:100%}
 .knowledge-ocr-panel [hidden]{display:none!important}
 #knowledge-ocr-status:empty{display:none}
+
+.knowledge-stage-panel{display:grid;gap:10px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--surface)}
+.knowledge-stage-panel[hidden],#knowledge-stage-add-status:empty{display:none!important}
+.knowledge-stage-panel h3{font-size:14px;margin:0}
+#knowledge-stage-list{display:grid;gap:10px;padding-inline-start:24px;margin:0;min-width:0}
+.knowledge-stage-item{min-width:0;border-bottom:1px solid var(--line);padding-bottom:10px}
+.knowledge-stage-item:last-child{border-bottom:0;padding-bottom:0}
+.knowledge-stage-item .knowledge-caption{overflow-wrap:anywhere;margin:0 0 5px}
+.knowledge-stage-item .knowledge-preview{max-height:96px;margin-bottom:7px}
+.knowledge-stage-item::marker{color:var(--muted);font-weight:650;font-size:12px}
+.knowledge-stage-panel h3:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:3px}
+
+.knowledge-correction[hidden],#knowledge-correction-preview[hidden],#knowledge-correction-position:empty,#knowledge-correction-status:empty{display:none!important}
+.knowledge-correction mark{background:var(--active);color:var(--ink);outline:1px solid var(--primary);border-radius:2px}
+.knowledge-correction input{min-height:44px}
+
+.knowledge-quality-panel{display:grid;gap:8px;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px;background:var(--surface)}
+.knowledge-quality-panel[hidden],#knowledge-quality-status:empty,#knowledge-ocr-duration:empty{display:none!important}
+.knowledge-quality-panel h3{font-size:14px;margin:0}
+.knowledge-quality-table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.4;table-layout:fixed}
+.knowledge-quality-table th,.knowledge-quality-table td{border-bottom:1px solid var(--line);padding:7px 4px;text-align:start;overflow-wrap:anywhere}
+.knowledge-quality-table th:first-child{width:44%}
+.knowledge-quality-table td{font-variant-numeric:tabular-nums;font-weight:650}
+#knowledge-quality-hints{margin:0;padding-inline-start:18px;font-size:12px;line-height:1.6;color:var(--muted)}

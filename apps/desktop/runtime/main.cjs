@@ -411,11 +411,16 @@ async function createWindow(){
                 negFiles.items.add(new File([negBlob],'negative-line.jpg',{type:'image/jpeg'}));negCanvas.width=1;negCanvas.height=1;
                 k('image-input').files=negFiles.files;k('image-input').dispatchEvent(new Event('change',{bubbles:true}));
                 const negReady=await waitFor(()=>!k('image-input').disabled&&k('image-canvas').width===100);
-                k('image-rotate').click();k('image-invert').click();
+                k('image-rotate').click();k('quality-check').click();
+                const originalMedian=Number(k('quality-original-median').textContent);
+                const qualityOriginal=!k('quality-panel').hidden&&originalMedian<96&&k('quality-scope').textContent.includes('1000 × 100 px');
+                k('image-invert').click();const qualityReset=k('quality-panel').hidden;
+                k('quality-check').click();const qualityInverted=Number(k('quality-adjusted-median').textContent)>160;
+
                 k('ocr-profile').value='line';k('ocr-profile').dispatchEvent(new Event('change',{bubbles:true}));
                 k('ocr-language').value='eng';k('ocr-language').dispatchEvent(new Event('change',{bubbles:true}));k('ocr-start').click();
                 const negRecognized=await waitFor(()=>k('ocr-status').textContent.includes('Recognition complete')||k('ocr-status').dataset.error==='true',800);
-                ocrChecked=ocrChecked&&negReady&&negRecognized&&k('image-canvas').width===1000&&k('image-invert').getAttribute('aria-pressed')==='true'&&k('ocr-preview').textContent==='Synthetic document review';
+                ocrChecked=ocrChecked&&negReady&&qualityOriginal&&qualityReset&&qualityInverted&&negRecognized&&!k('quality-panel').hidden&&k('ocr-duration').textContent.includes(' ms')&&k('image-canvas').width===1000&&k('image-invert').getAttribute('aria-pressed')==='true'&&k('ocr-preview').textContent==='Synthetic document review';
                 k('ocr-profile').value='page';k('ocr-profile').dispatchEvent(new Event('change',{bubbles:true}));
                 ocrChecked=ocrChecked&&k('ocr-result').hidden;
                 const ocrAfter=await window.samithLocal.knowledgeList('');
@@ -426,16 +431,39 @@ async function createWindow(){
                 scanFiles.items.add(new File([scanBytes],'scan.pdf',{type:'application/pdf'}));
                 k('image-input').files=scanFiles.files;k('image-input').dispatchEvent(new Event('change',{bubbles:true}));
                 let scanChecked=await waitFor(()=>k('scan-position').textContent==='Scanned PDF page 1 of 3'&&k('image-canvas').width===2000,320);
+                const stagedScanTexts=[];
                 for(const lang of ['eng','khm']){
                     k('ocr-language').value=lang;k('ocr-language').dispatchEvent(new Event('change',{bubbles:true}));k('ocr-start').click();
                     const recognized=await waitFor(()=>k('ocr-status').textContent.includes('Recognition complete')||k('ocr-status').dataset.error==='true',800);
                     const recognizedText=k('ocr-preview').textContent;
                     scanChecked=scanChecked&&recognized&&(lang==='eng'?recognizedText.includes('Synthetic document review'):recognizedText.includes('សូមអរគុណ'));
+                    const canStageScan=await waitFor(()=>!k('ocr-stage').disabled);
+                    stagedScanTexts.push(recognizedText);k('ocr-stage').click();
+                    scanChecked=scanChecked&&canStageScan&&k('ocr-stage').disabled&&k('stage-list').children.length===stagedScanTexts.length;
+
                     k('scan-next').click();
                     const ready=await waitFor(()=>k('image-status').textContent.includes(lang==='eng'?'Scan page ready':'not a supported simple image scan'),320);
                     scanChecked=scanChecked&&ready&&k('ocr-preview').textContent==='';
                 }
                 scanChecked=scanChecked&&k('image-canvas').width===1&&k('scan-position').textContent==='Scanned PDF page 3 of 3';
+                const stageReady=await waitFor(()=>!k('stage-load').disabled);
+                k('stage-list').children[1]?.querySelector('[data-stage-action="up"]').click();
+                const stageOrder=k('stage-list').children[0]?.textContent.includes('Scanned PDF page 2');
+                k('stage-load').click();
+                scanChecked=scanChecked&&stageReady&&stageOrder&&k('stage-panel').hidden&&k('title').value==='Combined OCR review · 2'&&k('body').value===stagedScanTexts.reverse().join('\\n\\n');
+                const reviewOriginal=k('body').value;k('correction').open=true;
+                k('correction-find').value='review';k('correction-find').dispatchEvent(new Event('input',{bubbles:true}));
+                k('correction-replace').value='assessment';k('correction-replace').dispatchEvent(new Event('input',{bubbles:true}));
+                const correctionReady=k('correction-position').textContent.includes('Match 1 of 2')&&k('correction-preview').querySelector('mark')?.textContent==='review';
+                k('correction-all').click();const reviewCorrected=k('body').value===reviewOriginal.split('review').join('assessment');
+                k('correction-undo').click();const reviewUndo=k('body').value===reviewOriginal;
+                k('correction-find').value='សូមអរគុណ';k('correction-find').dispatchEvent(new Event('input',{bubbles:true}));
+                k('correction-replace').value='សួស្តី';k('correction-replace').dispatchEvent(new Event('input',{bubbles:true}));
+                k('correction-one').click();const reviewKhmer=k('body').value===reviewOriginal.replace('សូមអរគុណ','សួស្តី');
+                k('correction-undo').click();scanChecked=scanChecked&&correctionReady&&reviewCorrected&&reviewUndo&&reviewKhmer&&k('body').value===reviewOriginal;
+
+                k('title').value='';k('body').value='';k('title').dispatchEvent(new Event('input'));
+
                 k('scan-prev').click();scanChecked=(await waitFor(()=>k('image-status').textContent.includes('Scan page ready'),320))&&scanChecked;
                 const colorBytes=Uint8Array.from(atob(${JSON.stringify(colorScanInput)}),c=>c.charCodeAt(0)),colorFiles=new DataTransfer();
                 colorFiles.items.add(new File([colorBytes],'color-scan.pdf',{type:'application/pdf'}));
@@ -446,11 +474,13 @@ async function createWindow(){
                 const invalidRegion=!k('region-error').hidden&&k('region-apply').disabled&&k('ocr-start').disabled;
                 k('region-height').value='200';k('region-height').dispatchEvent(new Event('input',{bubbles:true}));k('region-apply').click();
                 const regionSelected=k('region-status').textContent==='Selected area · 2000 × 200 px (0, 0)';
+                k('quality-check').click();const regionQuality=k('quality-scope').textContent==='Selected area · 2000 × 200 px · Sample 384 × 38';
+
                 k('ocr-language').value='eng';k('ocr-language').dispatchEvent(new Event('change',{bubbles:true}));
                 k('ocr-profile').value='line';k('ocr-profile').dispatchEvent(new Event('change',{bubbles:true}));k('ocr-start').click();
                 const regionRecognized=await waitFor(()=>k('ocr-status').textContent.includes('Recognition complete')||k('ocr-status').dataset.error==='true',800);
-                scanChecked=scanChecked&&colorReady&&invalidRegion&&regionSelected&&regionRecognized&&k('ocr-preview').textContent==='Synthetic document review';
-                k('region-clear').click();scanChecked=scanChecked&&k('region-status').hidden&&k('ocr-result').hidden;
+                scanChecked=scanChecked&&colorReady&&invalidRegion&&regionSelected&&regionQuality&&regionRecognized&&k('ocr-preview').textContent==='Synthetic document review';
+                k('region-clear').click();scanChecked=scanChecked&&k('region-status').hidden&&k('ocr-result').hidden&&k('quality-panel').hidden&&k('quality-original-range').textContent==='';
                 k('image-clear').click();scanChecked=scanChecked&&k('scan-controls').hidden&&k('image-canvas').width===1;
                 const scanAfter=await window.samithLocal.knowledgeList('');
                 scanChecked=scanChecked&&scanAfter.ok&&scanAfter.data.sources.length===3;

@@ -280,3 +280,95 @@ no external requests were checked. These are original controlled
 synthetic fixtures, not real-document accuracy or physical-device
 acceptance. Khmer full-block recognition still needs human review.
 The new automated Web and native fixture flows must pass on CI.
+
+## Phase 5C3H6 — manual multi-region review
+
+No engine/data or worker-limit change. Local Chromium recognition of
+original synthetic adjacent EN/KM areas and separate scanned PDF pages
+was staged into a temporary text-only queue. The order was changed,
+duplicate and over-limit entries were rejected (unit tests), cancelled
+clear/file replacement/draft replacement retained the queue, and loading
+the reordered combined text produced exactly the selected OCR outputs
+with separators. The unsupported third scan page retained the two
+previously staged sections without producing any additional text.
+The combined draft was not saved or sent to inference. Desktop dark
+and mobile Khmer light review layouts were inspected. This verifies
+review behavior, not improved recognition accuracy. Real printed,
+photographed and handwriting samples, consent, human language review
+and physical-device total process memory/latency remain outstanding.
+
+## Phase 5C3H7 — local correction and consented excerpt evaluation
+
+The reviewed-text editor supports explicit literal correction and
+one-step undo, with exact matching and existing draft limits. Independent
+local Chromium tests exercised synthetic English and Khmer OCR results:
+selected/all replacement, Khmer literal correction, undo, a case-sensitive
+miss and invalidation on manual editing. Desktop dark and Khmer mobile
+light layouts were inspected. This is human correction assistance, not
+an improved OCR engine, automated proofreading or real-document result.
+
+For an offline, developer-only quality comparison, prepare regular
+UTF-8 text files outside the repository: a human-verified reference,
+the original OCR output, and optionally a human-corrected output. Use only
+original or otherwise authorized documents with explicit permission and
+exclude personal or sensitive documents from shared fixtures/commits.
+Each excerpt is capped at 20,000 input bytes, 2,500 normalized Unicode
+code points and 80 lines; a reference must be nonempty.
+
+```sh
+node scripts/evaluate-ocr-review.cjs --consented eng /path/to/reference.txt /path/to/recognized.txt /path/to/corrected.txt
+# Use khm for Khmer; omit corrected.txt for an OCR-only comparison.
+```
+
+The command compares NFC/LF/trim-normalized strings and reports only
+aggregate exact-match status, code-point edit distance/error rate,
+whitespace-token edit distance/error rate and whole-line sequence edit
+distance/error rate. Whitespace-delimited tokens are not linguistic Khmer
+words; line edits conflate content and order differences, so inspect actual
+reading order separately. Error rates can exceed 1 for insertions.
+The fixture-only CLI test with one substitution in a 37-code-point
+English reference reported 1/37 (0.027) before correction and 0/37 after;
+this is synthetic validation, not an OCR accuracy or improvement claim.
+No document text, filenames or hashes are printed, stored or sent.
+Run outside production with network disconnected. The tool is not bundled
+as a product UI or invoked automatically. Real printed/photographed
+references, native-reader review and physical-host memory/latency are
+still required; no private documents were accessed in this phase.
+
+## Phase 5C3H8 — bounded sampled luminance and elapsed time
+
+An explicit check creates at most 147,456 sampled pixels (384 × 384),
+reads only that small temporary RGBA canvas, and computes histograms using
+the existing OCR luminance transform. It resets the temporary canvas even
+on failure. The source preview and original-file bounds, worker deadline
+and 256 MiB WASM cap are unchanged. This bounds the diagnostic pixel
+buffers, not total renderer, decoder or GPU process memory.
+
+The 17 original synthetic benchmark cases per Web and desktop bundle now
+include sampled diagnostic values, sample dimensions and separate diagnostic
+elapsed milliseconds. Actual local Chromium 158.0.8127.0, Linux x64, run
+concurrently for the two bundles: all 34 cases completed without errors.
+Observed diagnostic times 1–48 ms; recognition 308–1,114 ms. A second
+full 34-case validation with explicit diagnostic bounds/trend assertions
+passed; diagnostic times 1–15 ms and recognition 398–1,217 ms. These are
+single-environment observations, not a physical-host SLA. Both bundles
+produced identical sampled values on the original fixtures:
+
+| Synthetic image | Original span | Adjusted span | Original median | Adjusted median |
+| --- | ---: | ---: | ---: | ---: |
+| English negative JPEG | 233 | 233 | 17 | 238 |
+| Khmer negative JPEG | 228 | 228 | 17 | 238 |
+| English low-contrast JPEG | 43 | 78 | 190 | 240 |
+| Khmer low-contrast JPEG | 40 | 72 | 190 | 240 |
+
+Negative images used inversion; low-contrast images used High contrast.
+The Khmer block recognition error remained one code point on these
+synthetic variants. These measurements show pixel transforms, not improved
+real-document accuracy. Sparse text may fall outside the percentile span.
+The actual renderer was also exercised with a rotated negative line,
+two separately selected low-contrast/blank areas, clear/cancel invalidation,
+and desktop dark/mobile Khmer light layouts; no external requests or
+writes. Existing original source fixtures only. Consented real printed/
+photographed samples, native-language reference review, physical devices,
+total process memory under concurrent workloads, and hosted Web acceptance
+remain outstanding.

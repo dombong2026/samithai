@@ -456,3 +456,87 @@ image upload or automatic model request. Existing limits are unchanged.
 
 This experimental tool does not guarantee handwriting, multicolumn reading
 order or exact Khmer transcription. See OCR_FEASIBILITY.md and RELEASE_GATES.md.
+
+## Phase 5C3H6: stage separate recognized sections
+
+1. Open a single image or simple scanned PDF; use the selected-area or
+   whole-image workflow. Choose one language and layout for each explicit
+   recognition operation. Review the unverified OCR preview, then click
+   **Stage section** for the currently displayed result part.
+2. Change the area, settings or page and recognize another part manually.
+   Staging retains only the recognized text and temporary page/rotation/
+   region/language/layout/part metadata; it does not preserve extra
+   images or decoded canvases. Staged items remain available across
+   page navigation, even when a subsequent page is unsupported.
+3. Use Move up / Move down / Remove section to choose reading order.
+   A duplicate position (same oriented page, bounds and result part) is
+   rejected; remove the earlier item to replace it. Overlapping different
+   selections are not automatically deduplicated. Maximum six sections,
+   2,500 Unicode code points and 80 lines total including blank-line
+   separators. An over-limit addition is disabled rather than truncating.
+4. Choose **Load combined draft** to join staged text in exactly the
+   selected order, separated by two LF characters. Confirm replacement
+   if the existing editable draft has changes. Cancel retains both.
+   A successful load consumes the temporary queue and creates an unsaved,
+   editable source; metadata stays out of the combined text. Correct
+   every line and explicitly save only when ready.
+5. Clear staged sections with confirmation, or clear the preview/change
+   the file/close the library with confirmation. The queue never persists
+   across files, sessions or platforms and never triggers storage, IPC,
+   inference or uploads. An already loaded editable draft follows the
+   existing draft rules and is not erased by clearing image review.
+
+No automatic batch OCR, reading-order detection, handwriting accuracy
+claim, extra runtime dependencies or version increment.
+
+## Phase 5C3H7: find and correct reviewed text
+
+After loading recognized text or another reviewed source, open **Find and
+correct text** below the editable text. Enter the exact text and replacement.
+Matching is literal and case-sensitive, including Khmer combining marks,
+spacing and punctuation; no regex, Unicode normalization, dictionary or
+automatic correction is applied. An empty replacement removes matched text.
+Each input allows up to 160 Unicode code points on one line.
+
+Navigate the matching line previews with Previous/Next (Enter in Find
+advances to the next match; Enter in replacement does not submit).
+**Replace selected** changes only the highlighted occurrence;
+**Replace all** changes all non-overlapping exact occurrences, without
+recursively matching the replacement. Changes that would make a blank,
+invalid, or over-limit draft are refused before applying them. Use
+**Undo last correction** to restore the prior draft once. Manual body
+editing, loading a different source/draft, saving, resetting or closing
+the library invalidates the correction undo snapshot. This is not a
+general edit history. Search and replacement values are local temporary
+UI state; no inference, storage or network request occurs from correction.
+Review corrections against the document and explicitly save the text
+only when ready. The correction tool works independently on every
+platform; the underlying OCR accuracy is unchanged.
+
+## Phase 5C3H8: image-quality indicators
+
+Choose **Check image quality** in the local image/scanned PDF reviewer.
+The check measures the applied selected area, or the full oriented image
+if no area is selected. It creates a temporary canvas with each side no
+greater than 384 pixels, downsamples just the source rectangle, computes
+luminance before/after the selected contrast and inversion, then clears
+the temporary canvas. The overlay is never sampled.
+
+- Contrast span (98th minus 2nd luminance percentile) and median brightness
+  are in 0–255 units. Compare the original and adjusted values.
+- The check may suggest inspecting low contrast, a mostly dark sample,
+  a small selection or very little variation. These are fixed approximate
+  heuristics, not blur detection, text detection, OCR confidence or calibrated
+  accuracy. Sparse/faint text can be missed; always inspect the document.
+- Contrast, inversion, rotation, area application/clear, file/page changes
+  and preview clear invalidate old metrics. Zoom alone does not change
+  source pixels. While editing an area the check is disabled; cancelling
+  restores the previous applied area's existing metrics. Check again after
+  changing adjustments. No settings are changed automatically.
+- Successful explicit OCR displays elapsed milliseconds on this device.
+  This includes renderer pixel preparation and the one-shot worker, not
+  scan decoding or upload. Changing OCR settings or cancelling clears the
+  timing, not the staged/loaded text. The timing is not an accuracy score.
+
+The original image and all saved data stay unchanged. The check uses no
+OCR worker, network/IPC, persistence, source upload or model request.

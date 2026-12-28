@@ -69,3 +69,38 @@ test('OCR reads only selected source pixels, never the rest of the image or the 
  assert.equal(message.width,40);assert.equal(message.height,30);assert.equal(message.pixels.byteLength,1200);assert.equal(terminated,true);
  assert.throws(()=>sandbox.SamithOcr.start(canvas,'eng',false,'line',false,{...rect,x:70}),{code:'imageInvalid'});
 });
+
+
+test('bounded luminance diagnostics measure distributions, not text confidence',()=>{
+ const {qualityStats,qualityAdvice,QUALITY_SIDE}=require('../runtime/renderer/ocr.js');
+ const uniform=qualityStats(new Uint8Array(100).fill(255));
+ assert.deepEqual(uniform,{low:255,high:255,median:255,range:0});
+ assert.deepEqual(qualityAdvice(uniform,uniform,1000,340,false,false),['qualityUniform']);
+ const low=qualityStats(Uint8Array.from([...Array(75).fill(120),...Array(25).fill(150)]));
+ assert.deepEqual(low,{low:120,high:150,median:120,range:30});
+ assert.deepEqual(qualityAdvice(low,low,1000,340,false,false),['qualityLowContrast']);
+ assert.deepEqual(qualityAdvice(low,{...low,range:54},1000,340,true,false),['qualityEnhanced']);
+ const dark=qualityStats(Uint8Array.from([...Array(75).fill(20),...Array(25).fill(220)]));
+ assert.deepEqual(qualityAdvice(dark,dark,1000,340,false,false),['qualityDark']);
+ assert.deepEqual(qualityAdvice(dark,{...dark,median:235},1000,340,false,true),['qualityInspect']);
+ assert.deepEqual(qualityAdvice(uniform,uniform,16,16,false,false),['qualitySmall','qualityUniform']);
+ assert.throws(()=>qualityStats(new Uint8Array(QUALITY_SIDE*QUALITY_SIDE+1)),{code:'ocrLimit'});
+ assert.throws(()=>qualityStats(new Uint8Array(0)),{code:'ocrLimit'});
+});
+
+test('quality assessment reads only the selected area via bounded temporary canvas and releases it',()=>{
+ const vm=require('node:vm'),source=fs.readFileSync(path.join(__dirname,'../runtime/renderer/ocr.js'),'utf8');
+ let drawn=null,read=null,creates=0;
+ const sample={width:0,height:0,getContext:()=>({fillRect(){},drawImage(...args){drawn=args},getImageData(...args){read=args;return {data:new Uint8ClampedArray(args[2]*args[3]*4).fill(255)}}})};
+ const canvas={width:2000,height:1000,ownerDocument:{createElement(tag){assert.equal(tag,'canvas');creates++;return sample}},getContext(){throw Error('must not read full source canvas')}};
+ const sandbox={document:{currentScript:null},Uint8Array,Uint8ClampedArray,Uint32Array,SamithImageReview:require('../runtime/renderer/image-review.js')};
+ vm.runInNewContext(source,sandbox);
+ const result=sandbox.SamithOcr.assess(canvas,true,false,{x:400,y:500,width:1000,height:200});
+ assert.deepEqual(drawn,[canvas,400,500,1000,200,0,0,384,77]);assert.deepEqual(read,[0,0,384,77]);
+ assert.equal(result.original.median,255);assert.equal(result.width,1000);assert.equal(result.height,200);
+ assert.equal(sample.width,1);assert.equal(sample.height,1);assert.equal(creates,1);
+ assert.throws(()=>sandbox.SamithOcr.assess(canvas,false,false,{x:1900,y:0,width:200,height:100}),{code:'imageInvalid'});
+ assert.equal(creates,1);
+ sample.getContext=()=>null;
+ assert.throws(()=>sandbox.SamithOcr.assess(canvas),{code:'ocrFailed'});assert.equal(sample.width,1);assert.equal(sample.height,1);
+});
