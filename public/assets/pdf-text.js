@@ -51,9 +51,10 @@
                 flush();
                 if(!started)add('--- PDF page '+number+' (no extractable text) ---');
             }finally{
-                if(!done)void reader.cancel().catch(()=>{});
+                // On early failure the enclosing dedicated worker is terminated.
+                // Do not race PDF.js stream-close messages by separately cancelling.
                 reader.releaseLock();
-                page.cleanup();
+                if(done)page.cleanup();
             }
         }
         if(!readable)fail('pdfNoText');

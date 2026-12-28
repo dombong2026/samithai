@@ -280,7 +280,7 @@ async function checkPdf(page){
     [Buffer.from('%PDF-1.7 damaged'),'damaged or unsupported'],
     [pdf.pdf(['','']),'No selectable text'],
     [pdf.pdf(Array(21).fill('x')),'exceeds the 20-page'],
-    [pdf.pdf(['x'.repeat(2501)]),'exceeds the 20-page'],
+    [pdf.pdf([Array(55).fill('x'.repeat(55)).join('\n')]),'exceeds the 20-page'],
     [pdf.encrypted(),'Protected or encrypted'],
   ]){
     await file.setInputFiles([item('bad.pdf',bytes)]);

@@ -5,8 +5,8 @@ function pdf(pages=['Fixture first page.','Fixture second page.']){
  const kids=[];
  for(const text of pages){
   const page=objects.length+1,content=page+1;kids.push(page+' 0 R');
-  const escaped=text.replace(/[()\\]/g,'\\$&');
-  const stream=text?'BT /F1 12 Tf 40 700 Td ('+escaped+') Tj ET':'';
+  const escaped=text.split('\n').map(line=>line.replace(/[()\\]/g,'\\$&'));
+  const stream=text?'BT /F1 12 Tf 12 TL 40 760 Td '+escaped.map(line=>'('+line+') Tj').join(' T* ')+' ET':'';
   objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents '+content+' 0 R >>');
   objects.push('<< /Length '+Buffer.byteLength(stream)+' >>\nstream\n'+stream+'\nendstream');
  }
