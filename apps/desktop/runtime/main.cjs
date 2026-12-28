@@ -14,7 +14,7 @@ const {serialize}=require('./renderer/conversation-export.js');
 const {evidencePicks,prepareEvidence,serializeEvidence}=require('./renderer/knowledge-library.js');
 
 const PAGE='samith://workspace/index.html';
-const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/conversation-export.js','/knowledge-library.js','/knowledge-library.css','/pdf-text.js','/pdfjs/pdf.module.js','/pdfjs/pdf.worker.js','/pdfjs/LICENSE.txt','/pdfjs/manifest.json','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
+const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/image-review.js','/conversation-export.js','/knowledge-library.js','/knowledge-library.css','/pdf-text.js','/pdfjs/pdf.module.js','/pdfjs/pdf.worker.js','/pdfjs/LICENSE.txt','/pdfjs/manifest.json','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
 const CSP="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
 const smoke=app.commandLine.hasSwitch('samith-smoke-test');
 const fixtureSmoke=smoke&&app.commandLine.hasSwitch('samith-smoke-fixture');
@@ -365,8 +365,26 @@ async function createWindow(){
                 const afterPdfReview=await window.samithLocal.knowledgeList('');
                 const pdfReviewChecked=pdfReviewReady&&pdfPartTwo&&pdfTextless&&pdfFinal&&afterPdfReview.ok&&afterPdfReview.data.sources.length===3&&k('body').value==='ខ្មែរ 😀';
                 k('file-clear').click();const fileCleared=k('file-controls').hidden&&k('file-preview').textContent==='';
+                // Image review uses browser-local bytes with no model or IPC transfer.
+                k('image-review').open=true;
+                const imageCanvas=document.createElement('canvas');imageCanvas.width=320;imageCanvas.height=120;
+                const imageCtx=imageCanvas.getContext('2d');imageCtx.fillStyle='#fff';imageCtx.fillRect(0,0,320,120);imageCtx.fillStyle='#123c28';imageCtx.font='22px sans-serif';imageCtx.fillText('Synthetic image',10,45);
+                const imageBlob=await new Promise(resolve=>imageCanvas.toBlob(resolve,'image/png'));
+                const imageTransfer=new DataTransfer();imageTransfer.items.add(new File([imageBlob],'private-image.png',{type:'image/png'}));
+                k('image-input').files=imageTransfer.files;k('image-input').dispatchEvent(new Event('change',{bubbles:true}));
+                const imageReady=await waitFor(()=>!k('image-controls').hidden&&k('image-canvas').width===320);
+                k('image-rotate').click();const rotated=k('image-canvas').width===120&&k('image-canvas').height===320;
+                k('image-contrast').click();const contrast=k('image-contrast').getAttribute('aria-pressed')==='true';
+                k('image-zoom').click();const zoom=k('image-zoom').getAttribute('aria-pressed')==='true';
+                k('image-draft').click();const transcription=k('title').value==='Image transcription'&&!k('body').value&&k('save').disabled;
+                k('body').value='Reviewed synthetic image';k('body').dispatchEvent(new Event('input'));
+                k('image-clear').click();const imageCleared=k('image-controls').hidden&&k('image-canvas').width===1&&k('body').value==='Reviewed synthetic image';
+                const imageAfter=await window.samithLocal.knowledgeList('');
+                // Discard the unsaved draft via the normal UI before closing.
+                k('title').value='';k('body').value='';k('title').dispatchEvent(new Event('input'));
+                const imageChecked=imageReady&&rotated&&contrast&&zoom&&transcription&&imageCleared&&imageAfter.ok&&imageAfter.data.sources.length===3;
                 k('close').click();
-                const fileChecked=pdfReviewChecked&&importReady&&importOpened&&fileReviewed&&thirdPreview&&draftImported&&priorSave.ok&&priorSave.data.sources.length===2&&importedSaved&&importedDetail?.ok&&importedDetail.data.source.body==='ខ្មែរ 😀'&&fileCleared&&!k('dialog').open;
+                const fileChecked=imageChecked&&pdfReviewChecked&&importReady&&importOpened&&fileReviewed&&thirdPreview&&draftImported&&priorSave.ok&&priorSave.data.sources.length===2&&importedSaved&&importedDetail?.ok&&importedDetail.data.source.body==='ខ្មែរ 😀'&&fileCleared&&!k('dialog').open;
                 let removed=true;
                 for(const item of allSources.ok?allSources.data.sources:[]){const result=await window.samithLocal.knowledgeDelete(item.id,item.revision);removed=removed&&result.ok&&result.data.deleted;}
                 const indexAfter=await window.samithLocal.knowledgeIndexState();

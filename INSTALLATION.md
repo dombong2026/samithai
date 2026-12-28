@@ -58,3 +58,8 @@ Phase 5C3F adds local saved-report coverage review and developer-only bilingual 
 Phase 5C3G uses the already locked and locally bundled PDF.js engine for
 staged selectable-text PDF review. No new dependency, schema or engine flag.
 See [Knowledge library](docs/ai/KNOWLEDGE_LIBRARY.md) and [OCR feasibility](docs/ai/OCR_FEASIBILITY.md).
+
+Phase 5C3H1 adds local bounded PNG/JPEG preview and manual transcription; no
+new runtime dependency, permission, schema, model or flag. Users need a browser
+supporting createImageBitmap and Canvas. The optional external OCR lab is a
+developer-only experiment, not an installation step or a packaged feature.

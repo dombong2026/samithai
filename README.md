@@ -24,3 +24,8 @@ Report evidence review and bilingual synthetic evaluation (Phase 5C3F): inspect 
 Phase 5C3G: staged selectable-text PDF review accepts larger extracted text
 in bounded page sections within the private library. Scanned-PDF OCR remains
 gated; see [scope and usage](docs/ai/KNOWLEDGE_LIBRARY.md).
+
+Phase 5C3H1: local static PNG/JPEG preview, rotation, contrast and actual-size
+review with manual transcription into the private library. Automatic OCR is
+not yet enabled. See [Knowledge library](docs/ai/KNOWLEDGE_LIBRARY.md) and
+[OCR evaluation](docs/ai/OCR_FEASIBILITY.md).

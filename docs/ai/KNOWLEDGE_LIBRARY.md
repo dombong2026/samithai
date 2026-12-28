@@ -319,3 +319,37 @@ Clear or close to release transient review data; changing the file or
 closing cancels stale worker results. Existing saved excerpts, unsent edits,
 source count and context limits remain unchanged. No extra inference,
 model installation, upload endpoint, dependency, or version increment.
+
+## Phase 5C3H1: local image review and manual transcription
+
+1. Open **Knowledge library → Review image and transcribe**. Choose a single
+   static PNG or 8-bit grayscale/RGB JPEG (2 MiB compressed, 4,096 pixels per
+   side, 4,000,000 pixels total). Animated PNG, unsupported formats, damaged
+   headers, excessive dimensions, and invalid segment/chunk structures fail
+   closed. The renderer checks framing before calling the browser image decoder.
+2. Review the image on the device. Rotate clockwise in 90-degree increments;
+   toggle high-contrast grayscale and actual-size scrolling. These controls
+   change the preview, not the original file. PNG ancillary metadata and JPEG
+   comments/APP metadata are discarded before decoding; original EXIF
+   orientation, color profiles and filenames are not preserved. Rotate by hand
+   if needed. Color fidelity and automatic OCR are not provided.
+3. Select **Start transcription**, type or paste independently verified text
+   into the new unsaved source, and edit its title. Existing unsaved edits require
+   confirmation. The usual limits (2,500 code points / 80 lines / 12,000 UTF-8
+   bytes, title 100 code points) and explicit Save remain unchanged. Clear image
+   releases the preview and keeps the reviewed text. Close releases image and
+   draft state subject to the usual discard confirmation.
+4. The reviewed excerpt can subsequently be used by any existing Documents
+   workflow. No model call, file upload, OCR service, original-file storage,
+   object URL, native filesystem IPC, web login on desktop, new database table
+   or dependency is introduced. Only explicitly saved title and text reach the
+   Web account database or independent native library. As with ordinary imports,
+   the application cannot guarantee the transcription's accuracy.
+5. Browser decoding itself is not interruptible by this app. At most one decode
+   is in flight; clearing/closing invalidates the result, and any stale bitmap
+   is released when it finishes. The Web and desktop use the same reviewed
+   source at build time, with independent bundled copies at runtime.
+
+The developer-only OCR lab has separately exercised Tesseract.js with synthetic
+English and Khmer samples. It is **not** installed or run by any product. See
+[OCR feasibility](OCR_FEASIBILITY.md) for measured results and remaining gates.

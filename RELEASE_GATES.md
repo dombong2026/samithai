@@ -29,3 +29,11 @@ damaged, stale/cancelled and over-limit documents, explicit save only, no
 original-file transmission or model request, and direct-import caps unchanged.
 Inspect desktop/mobile screenshots. OCR remains unreleased; isolated English
 CLI feasibility is not cross-platform or Khmer OCR acceptance.
+
+Local image review: confirm PNG/JPEG validation, byte/pixel bounds, metadata
+stripping, actual browser decoding, rotation/contrast/zoom, bilingual controls,
+clear/close cleanup, stale decode rejection and explicit save of text only.
+Verify no image bytes, path, name, inference or new IPC is transmitted; inspect
+desktop and mobile screenshots. Automatic OCR remains gated on actual
+redistribution notices, isolated worker security, real multilingual accuracy,
+and each platform's resource/cancellation acceptance.

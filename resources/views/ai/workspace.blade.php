@@ -11,6 +11,7 @@
     <script defer src="{{ asset('assets/office-text.js') }}?v={{ filemtime(public_path('assets/office-text.js')) }}"></script>
     <script defer src="{{ asset('assets/conversation-export.js') }}?v={{ filemtime(public_path('assets/conversation-export.js')) }}"></script>
     <link rel="stylesheet" href="{{ asset('assets/knowledge-library.css') }}?v={{ filemtime(public_path('assets/knowledge-library.css')) }}">
+    <script defer src="{{ asset('assets/image-review.js') }}?v={{ filemtime(public_path('assets/image-review.js')) }}"></script>
     <script defer src="{{ asset('assets/knowledge-library.js') }}?v={{ filemtime(public_path('assets/knowledge-library.js')) }}"></script>
     <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
 </head>
@@ -232,6 +233,30 @@
                             <button type="button" id="knowledge-file-prev" class="knowledge-button" data-knowledge-label="previous">Previous</button>
                             <button type="button" id="knowledge-file-next" class="knowledge-button" data-knowledge-label="next">Next</button>
                             <button type="button" id="knowledge-file-load" class="knowledge-button knowledge-primary" data-knowledge-label="fileLoad">Load section as new source</button>
+                        </div>
+                    </div>
+                </div>
+            </details>
+            <details id="knowledge-image-review" class="knowledge-file-review">
+                <summary data-knowledge-label="imageReview">Review image and transcribe</summary>
+                <div class="knowledge-file-content">
+                    <p class="knowledge-caption" data-knowledge-label="imageHelp">Local PNG or JPEG preview. Rotate, enhance and manually transcribe; automatic OCR is not available.</p>
+                    <label class="knowledge-button knowledge-file-picker" for="knowledge-image-input">
+                        <span data-knowledge-label="imageChoose">Choose image</span>
+                        <input id="knowledge-image-input" type="file" accept=".png,.jpg,.jpeg" aria-describedby="knowledge-image-status">
+                    </label>
+                    <p id="knowledge-image-status" class="knowledge-caption" role="status"></p>
+                    <button type="button" id="knowledge-image-clear" class="knowledge-button" data-knowledge-label="imageClear" disabled>Clear image</button>
+                    <div id="knowledge-image-controls" class="knowledge-file-content" hidden>
+                        <p id="knowledge-image-size" class="knowledge-caption"></p>
+                        <div id="knowledge-image-viewport" class="knowledge-image-viewport" tabindex="0">
+                            <canvas id="knowledge-image-canvas" width="1" height="1" role="img" aria-label="Local image preview"></canvas>
+                        </div>
+                        <div class="knowledge-actions">
+                            <button type="button" id="knowledge-image-rotate" class="knowledge-button" data-knowledge-label="imageRotate">Rotate 90°</button>
+                            <button type="button" id="knowledge-image-contrast" class="knowledge-button" data-knowledge-label="imageContrast" aria-pressed="false">High contrast</button>
+                            <button type="button" id="knowledge-image-zoom" class="knowledge-button" data-knowledge-label="imageZoom" aria-pressed="false">Actual size</button>
+                            <button type="button" id="knowledge-image-draft" class="knowledge-button knowledge-primary" data-knowledge-label="imageDraft">Start transcription</button>
                         </div>
                     </div>
                 </div>

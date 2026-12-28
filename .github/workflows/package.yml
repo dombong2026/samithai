@@ -39,6 +39,7 @@ jobs:
           test -f "$RELEASE/vendor/autoload.php"
           test -f "$RELEASE/public/assets/ai-v2.js"
           test -f "$RELEASE/public/assets/office-text.js"
+          test -f "$RELEASE/public/assets/image-review.js"
           test -f "$RELEASE/public/assets/pdfjs/pdf.module.js"
           test -f "$RELEASE/public/assets/pdfjs/pdf.worker.js"
           test -f "$RELEASE/public/assets/pdfjs/LICENSE.txt"

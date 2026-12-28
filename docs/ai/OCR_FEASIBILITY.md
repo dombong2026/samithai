@@ -47,3 +47,63 @@ system Tesseract being present on end-user devices.
    [report benchmark](REPORT_EVALUATION.md), then review measured CPU/GPU/RAM
    and model quality on each platform. The existing 4,096/512 token and
    2,500-code-point/80-line limits remain unchanged in Phase 5C3G.
+
+## Phase 5C3H1 — isolated English/Khmer engine probe (2026-12-28)
+
+A separate temporary npm project installed Tesseract.js 7.0.0,
+tesseract.js-core 7.0.0 and `@tesseract.js-data/{eng,khm}@1.0.0`.
+Its npm audit reported zero known vulnerabilities at the time of the probe.
+The upstream package identifies the `naptha/tessdata` repository and its
+[language-data documentation](https://github.com/naptha/tessdata/blob/gh-pages/README.md)
+identifies `4.0.0_best_int` as integerized Tessdata Best, LSTM-only.
+The [Tesseract upstream language-data project](https://github.com/tesseract-ocr/tessdata)
+states its data is Apache-2.0; the npm data wrappers declare MIT but did not
+contain standalone license notices. Package metadata and an origin description
+are not a complete redistribution review. Confirm transformed data provenance,
+notices and permitted redistribution before bundling these exact files.
+
+| Local compressed traineddata | SHA-256 |
+| --- | --- |
+| eng | `45b4cb346724ac1774f1c36f42f182b887bcdb28ebe63e6fff90ac41f3fcff91` |
+| khm | `f3aab6301b2570ee7cd6cd051094e1c4f075a0a7eeeb4ff111e7e67a9bc012c9` |
+
+On this Linux source environment, the local NPM engine ran the 1000×340
+original synthetic Noto Sans images in LSTM mode with page segmentation 6 and
+an explicit local language path (cache disabled). NFC-normalized code-point
+edit distances, including internal newlines, were:
+
+| Sample | Edits / expected code points | CER | Engine confidence | Init + recognition |
+| --- | ---: | ---: | ---: | ---: |
+| English | 0 / 65 | 0% | 94 | 650 ms |
+| Khmer | 1 / 45 | 2.22% | 79 | 370 ms |
+
+The Khmer word `កម្ពុជា` was read as `កម្ពជា` in the first line; remaining
+lines matched. These are one clean synthetic image per language and
+single-run timings, not representative accuracy or cross-platform results.
+Engine confidence is not an independently calibrated accuracy percentage.
+No private user input was used and no package was added to either product.
+
+### Reproduce the development-only experiment
+
+On a disposable developer machine with Node 24, Python Pillow with libraqm,
+and installed Noto Sans / Noto Sans Khmer fonts, install pinned tooling in an
+**external** temporary directory, not the Samith AI Web or native package:
+
+```sh
+LAB="$(mktemp -d)"
+(cd "$LAB" && npm init -y && npm install --ignore-scripts --save-exact \
+  tesseract.js@7.0.0 tesseract.js-core@7.0.0 \
+  @tesseract.js-data/eng@1.0.0 @tesseract.js-data/khm@1.0.0 && \
+  npm audit --audit-level=high)
+python scripts/ocr-fixtures.py "$LAB/fixtures" --fonts /usr/share/fonts/truetype/noto
+# Disconnect network or use a network-denied sandbox before recognition.
+node scripts/evaluate-ocr.cjs "$LAB" "$LAB/fixtures"
+```
+
+The harness verifies versions and compressed traineddata hashes; it only
+reads the two explicitly generated fixture filenames. Keep all test images
+synthetic and never feed private documents to the lab. Test isolated worker
+initialization, cancellation, no remote fallback, CSP, memory/latency on
+actual macOS/Windows/Web, and diverse human-reviewed Khmer/English cases before
+product OCR. Phase 5C3H1 delivers image preview/manual transcription meanwhile;
+there is no automatic text extraction or scanned-PDF rendering.
