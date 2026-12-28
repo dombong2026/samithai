@@ -46,3 +46,7 @@ Phase 5C3D: locally review a UTF-8 TXT/MD/CSV/JSON file up to 64 KiB as smaller 
 Phase 5C3E: prepare a local research report from reviewed excerpts, inspect cited lines in saved replies, and explicitly export the latest report as Markdown or JSON using the native save dialog. Same local engine and history, no website access, migration, new dependency or version change. See [document workflow](../../docs/ai/DOCUMENTS.md).
 
 Phase 5C3F: inspect cited/uncited source lines from completed local reports, and export coverage with the reviewed source. [Developer report evaluation](../../docs/ai/REPORT_EVALUATION.md) is an explicit source-checkout benchmark on the installed local engine, with no website dependency or new model/dependency.
+
+Phase 5C3G: locally review selectable-text PDFs up to 2 MiB and 20 pages, one
+page/section at a time; explicit save only and no Web dependency. Textless
+pages cannot be loaded. No OCR engine installed or bundled; see the [review scope](../../docs/ai/KNOWLEDGE_LIBRARY.md).

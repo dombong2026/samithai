@@ -23,3 +23,18 @@ test('PDF collector rejects encrypted documents, too many pages, excessive lines
  await assert.rejects(()=>pdf.collect(document([Array(20001).fill('') ])),{code:'pdfLimit'});
  await assert.rejects(()=>pdf.collect(document([['x']]),()=>false),{code:'pdfCancelled'});
 });
+
+test('staged PDF review extracts larger pages without expanding direct inference input',async()=>{
+ const pages=[['x'.repeat(2600),'Second line'],[],['ខ្មែរ 😀']];
+ const reviewed=await pdf.collectReview(document(pages));
+ assert.deepEqual(reviewed,[{page:1,text:pages[0].join('\n')},{page:2,text:''},{page:3,text:'ខ្មែរ 😀'}]);
+ await assert.rejects(()=>pdf.collect(document(pages)),{code:'pdfLimit'});
+ assert.equal((await pdf.collectReview(document([[],['x'.repeat(65536)]])))[1].text.length,65536);
+ await assert.rejects(()=>pdf.collectReview(document([['x'.repeat(65536)],['a']])),{code:'pdfLimit'});
+ await assert.rejects(()=>pdf.collectReview(document([['x'.repeat(65537)]])),{code:'pdfLimit'});
+ await assert.rejects(()=>pdf.collectReview(document([[],[]])),{code:'pdfNoText'});
+ await assert.rejects(()=>pdf.collectReview(document([['text']],[])),{code:'pdfPassword'});
+ await assert.rejects(()=>pdf.collectReview(document(Array(21).fill(['x']))),{code:'pdfLimit'});
+ await assert.rejects(()=>pdf.collectReview(document([Array(20001).fill('')])),{code:'pdfLimit'});
+ await assert.rejects(()=>pdf.collectReview(document([['text']]),()=>false),{code:'pdfCancelled'});
+});

@@ -182,6 +182,7 @@ async function createWindow(){
     await win.loadURL(PAGE);
     if(smoke){
         const pdfInputs=fixtureSmoke?require('../tests/pdf-fixtures.cjs').pdf().toString('base64'):'';
+        const pdfReviewInput=fixtureSmoke?require('../tests/pdf-fixtures.cjs').reviewPdf().toString('base64'):'';
         const officeInputs=fixtureSmoke?require('../tests/office-fixtures.cjs').officeFiles().map(([name,bytes])=>[name,bytes.toString('base64')]):[];
         const result=await win.webContents.executeJavaScript(`(async()=>{
             const state=await window.samithLocal.state(),system=await window.samithLocal.system();
@@ -353,9 +354,19 @@ async function createWindow(){
                 const allSources=await window.samithLocal.knowledgeList('');
                 const imported=allSources.ok&&allSources.data.sources.find(s=>s.title==='Imported excerpt 3/3');
                 const importedDetail=imported?await window.samithLocal.knowledgeShow(imported.id):null;
+                const pdfReviewTransfer=new DataTransfer();
+                const pdfReviewBytes=Uint8Array.from(atob(${JSON.stringify(pdfReviewInput)}),c=>c.charCodeAt(0));
+                pdfReviewTransfer.items.add(new File([pdfReviewBytes],'private-review.pdf',{type:'application/pdf'}));
+                k('file-input').files=pdfReviewTransfer.files;k('file-input').dispatchEvent(new Event('change',{bubbles:true}));
+                const pdfReviewReady=await waitFor(()=>k('file-position').textContent.includes('File section 1 of 4 · PDF page 1 · part 1/2')&&k('file-preview').textContent.includes('Entry 01'));
+                k('file-next').click();const pdfPartTwo=k('file-position').textContent.includes('PDF page 1 · part 2/2');
+                k('file-next').click();const pdfTextless=k('file-position').textContent.includes('PDF page 2')&&k('file-load').disabled&&k('file-preview').textContent.includes('No selectable text');
+                k('file-next').click();const pdfFinal=k('file-position').textContent.includes('PDF page 3 · part 1/1')&&k('file-preview').textContent==='Final reviewed PDF page.';
+                const afterPdfReview=await window.samithLocal.knowledgeList('');
+                const pdfReviewChecked=pdfReviewReady&&pdfPartTwo&&pdfTextless&&pdfFinal&&afterPdfReview.ok&&afterPdfReview.data.sources.length===3&&k('body').value==='ខ្មែរ 😀';
                 k('file-clear').click();const fileCleared=k('file-controls').hidden&&k('file-preview').textContent==='';
                 k('close').click();
-                const fileChecked=importReady&&importOpened&&fileReviewed&&thirdPreview&&draftImported&&priorSave.ok&&priorSave.data.sources.length===2&&importedSaved&&importedDetail?.ok&&importedDetail.data.source.body==='ខ្មែរ 😀'&&fileCleared&&!k('dialog').open;
+                const fileChecked=pdfReviewChecked&&importReady&&importOpened&&fileReviewed&&thirdPreview&&draftImported&&priorSave.ok&&priorSave.data.sources.length===2&&importedSaved&&importedDetail?.ok&&importedDetail.data.source.body==='ខ្មែរ 😀'&&fileCleared&&!k('dialog').open;
                 let removed=true;
                 for(const item of allSources.ok?allSources.data.sources:[]){const result=await window.samithLocal.knowledgeDelete(item.id,item.revision);removed=removed&&result.ok&&result.data.deleted;}
                 const indexAfter=await window.samithLocal.knowledgeIndexState();
