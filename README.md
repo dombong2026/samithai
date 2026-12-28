@@ -22,8 +22,7 @@ Research reports (Phase 5C3E): generate an evidence-referenced report from revie
 Report evidence review and bilingual synthetic evaluation (Phase 5C3F): inspect exact cited and uncited lines and export the count; use the source-only [developer evaluation and human review guide](docs/ai/REPORT_EVALUATION.md) to measure isolated real engines without changing application limits.
 
 Phase 5C3G: staged selectable-text PDF review accepts larger extracted text
-in bounded page sections within the private library. Scanned-PDF OCR remains
-gated; see [scope and usage](docs/ai/KNOWLEDGE_LIBRARY.md).
+in bounded page sections within the private library. For simple scans use the separate local scan review; see [scope and usage](docs/ai/KNOWLEDGE_LIBRARY.md).
 
 Phase 5C3H1: local static PNG/JPEG preview, rotation, contrast and actual-size
 review with manual transcription into the private library. Automatic OCR was not yet available in this phase. See [Knowledge library](docs/ai/KNOWLEDGE_LIBRARY.md) and
@@ -32,4 +31,6 @@ review with manual transcription into the private library. Automatic OCR was not
 Phase 5C3H2: experimental, explicit local image OCR for English or Khmer.
 Independently bundled official language data and bounded worker; recognized
 text is staged for correction before saving. No OCR service or cloud fallback.
-Scanned-PDF OCR is the next separately gated milestone.
+Phase 5C3H3: experimental local page-by-page OCR for simple image-only PDFs,
+with page navigation, manual review and the same English/Khmer recognizer.
+No arbitrary PDF viewer or automatic batch OCR. Production acceptance remains gated.

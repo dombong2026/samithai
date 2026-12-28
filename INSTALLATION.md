@@ -81,3 +81,11 @@ same-origin URLs. Do not add WebAssembly permission to the page CSP, permit
 external network or relax any site-wide security setting. Verify actual proxy
 behavior on the isolated host before deployment. No production configuration
 or hosted inference flag was changed by this source phase.
+
+
+Phase 5C3H3: forward exactly GET `/assets/scan-worker.js` to Laravel as
+well. Preserve the JavaScript MIME and the dedicated CSP (same-origin
+scripts/workers, no connect permission, no WASM exception). Do not widen
+the page CSP. Standard local Chromium/Electron worker and OffscreenCanvas
+support is required; unsupported browsers/pages fail closed. Native
+packages include their own scan worker and do not contact the hosted app.

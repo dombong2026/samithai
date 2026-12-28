@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test';
 import fixtures from '../../apps/desktop/tests/ocr-fixtures.cjs';
+import scans from '../../apps/desktop/tests/scan-fixtures.cjs';
+import pdfs from '../../apps/desktop/tests/pdf-fixtures.cjs';
 
 export async function reviewImage(page){
  const k=id=>page.locator('#knowledge-'+id);
@@ -54,8 +56,28 @@ export async function reviewImage(page){
   page.once('dialog',d=>d.accept());await k('delete').click();await expect(k('list button')).toHaveCount(0);
   await k('image-review').locator('summary').click();
   const load=async lang=>{
+   // A save may still be finishing or a previous same-sized bitmap may be
+   // visible. Wait for the picker and verify the actual new synthetic pixels,
+   // not only width/height, before selecting a recognition language.
+   await expect(k('image-input')).toBeEnabled();
+   const signature=await page.evaluate(async encoded=>{
+    const raw=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+    const bitmap=await createImageBitmap(new Blob([raw],{type:'image/png'}));
+    const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+    const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0);bitmap.close();
+    const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    let dark=0;for(let i=0;i<rgba.length;i+=4)if(rgba[i]<128)dark++;
+    return dark;
+   },fixtures[lang]);
    await k('image-input').setInputFiles({name:'synthetic-'+lang+'.png',mimeType:'image/png',buffer:Buffer.from(fixtures[lang],'base64')});
-   await expect(k('image-input')).toBeEnabled();await expect(k('image-size')).toHaveText('1000 × 340 px');
+   await page.waitForFunction(expected=>{
+    const canvas=document.querySelector('#knowledge-image-canvas');
+    if(document.querySelector('#knowledge-image-input').disabled||canvas.width!==1000||canvas.height!==340)return false;
+    const rgba=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let dark=0;for(let i=0;i<rgba.length;i+=4)if(rgba[i]<128)dark++;
+    return dark===expected;
+   },signature,{timeout:15000});
+   await expect(k('ocr-result')).toBeHidden();
    await k('ocr-language').selectOption(lang);
   };
   // Verify the actual policy headers, not a page-wide WASM exception.
@@ -81,7 +103,47 @@ export async function reviewImage(page){
   await page.evaluate(()=>{document.querySelector('#knowledge-ocr-start').click();document.querySelector('#knowledge-ocr-cancel').click()});
   await expect(k('ocr-status')).toHaveText('OCR cancelled.');await expect(k('ocr-preview')).toHaveText('');
   expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
-  await k('image-clear').click();await expect(k('ocr-result')).toBeHidden();
+  const scanWorker=await page.request.get('/assets/scan-worker.js');
+  expect(scanWorker.ok()).toBeTruthy();
+  expect(scanWorker.headers()['content-security-policy']).toContain("connect-src 'none'");
+  expect(scanWorker.headers()['content-security-policy']).not.toContain('wasm-unsafe-eval');
+  await k('image-input').setInputFiles({name:'scan.pdf',mimeType:'application/pdf',buffer:Buffer.alloc(2*1024*1024+1)});
+  await expect(k('image-status')).toContainText('2 MiB');
+  await k('image-input').setInputFiles({name:'scan.pdf',mimeType:'application/pdf',buffer:Buffer.from('broken scan')});
+  await expect(k('image-status')).toContainText('damaged or unsupported');
+  await k('image-input').setInputFiles({name:'scan.pdf',mimeType:'application/pdf',buffer:pdfs.encrypted()});
+  await expect(k('image-status')).toContainText('Protected or encrypted',{timeout:15000});
+  await k('image-input').setInputFiles({name:'scan.pdf',mimeType:'application/pdf',buffer:pdfs.pdf(Array(21).fill('Synthetic page'))});
+  await expect(k('image-status')).toContainText('20-page',{timeout:15000});
+  await k('image-input').setInputFiles({name:'scan.pdf',mimeType:'application/pdf',buffer:scans.scanPdf()});
+  await expect(k('scan-position')).toHaveText('Scanned PDF page 1 of 3',{timeout:15000});
+  await expect(k('image-size')).toHaveText('2000 × 680 px');
+  await expect(k('scan-prev')).toBeDisabled();
+  await k('ocr-language').selectOption('eng');await k('ocr-start').click();
+  await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
+  await expect(k('ocr-preview')).toContainText('Synthetic document review');
+  await k('ocr-preview').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-english-preview.png')});
+  await k('scan-next').click();
+  await expect(k('scan-position')).toHaveText('Scanned PDF page 2 of 3');
+  await expect(k('image-status')).toContainText('Scan page ready',{timeout:15000});
+  await expect(k('ocr-preview')).toHaveText('');
+  await k('ocr-language').selectOption('khm');await k('ocr-start').click();
+  await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
+  await expect(k('ocr-preview')).toContainText('សូមអរគុណ');
+  await k('ocr-preview').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-khmer-preview.png')});
+  await k('ocr-load').click();await expect(k('title')).toHaveValue('Scanned PDF page 2 · 1/1');
+  expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
+  await k('scan-next').click();await expect(k('image-status')).toContainText('not a supported simple image scan',{timeout:15000});
+  await expect(k('image-canvas')).toHaveAttribute('width','1');await expect(k('scan-next')).toBeDisabled();
+  await k('scan-prev').click();await expect(k('image-status')).toContainText('Scan page ready',{timeout:15000});
+  const cancelled=await page.evaluate(async bytes=>{const op=SamithScanPdf.start(new Uint8Array(bytes),1);op.cancel();return op.promise.catch(error=>error.code)},Array.from(scans.scanPdf()));
+  expect(cancelled).toBe('pdfCancelled');
+  await k('image-clear').click();await expect(k('scan-controls')).toBeHidden();await expect(k('ocr-result')).toBeHidden();
+  await expect(k('title')).toHaveValue('Scanned PDF page 2 · 1/1');expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
+  // Discard the unsaved scan draft, then reopen the saved source for deletion.
+  page.once('dialog',d=>d.accept());await k('list button').first().click();await expect(k('delete')).toBeEnabled();
+  // Clear already reset and closed the preview; do not click its hidden button again.
+  await expect(k('image-review')).not.toHaveAttribute('open','');await expect(k('image-clear')).toBeDisabled();await expect(k('ocr-result')).toBeHidden();
   page.once('dialog',d=>d.accept());await k('delete').click();await expect(k('list button')).toHaveCount(0);
   await k('close').click();await expect(k('dialog')).toBeHidden();
  }finally{page.off('request',track)}

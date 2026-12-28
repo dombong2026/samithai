@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="{{ asset('assets/knowledge-library.css') }}?v={{ filemtime(public_path('assets/knowledge-library.css')) }}">
     <script defer src="{{ asset('assets/image-review.js') }}?v={{ filemtime(public_path('assets/image-review.js')) }}"></script>
     <script defer src="{{ asset('assets/ocr.js') }}?v={{ filemtime(public_path('assets/ocr.js')) }}"></script>
+    <script defer src="{{ asset('assets/scan-pdf.js') }}?v={{ filemtime(public_path('assets/scan-pdf.js')) }}"></script>
     <script defer src="{{ asset('assets/knowledge-library.js') }}?v={{ filemtime(public_path('assets/knowledge-library.js')) }}"></script>
     <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
 </head>
@@ -239,15 +240,22 @@
                 </div>
             </details>
             <details id="knowledge-image-review" class="knowledge-file-review">
-                <summary data-knowledge-label="imageReview">Review image and transcribe</summary>
+                <summary data-knowledge-label="imageReview">Review image or scanned PDF</summary>
                 <div class="knowledge-file-content">
-                    <p class="knowledge-caption" data-knowledge-label="imageHelp">Local PNG or JPEG preview. Rotate, enhance and recognize text locally, then verify and correct it before saving.</p>
+                    <p class="knowledge-caption" data-knowledge-label="imageHelp">Local PNG, JPEG or simple scanned PDF. Review one page at a time, then verify and correct the recognized text.</p>
                     <label class="knowledge-button knowledge-file-picker" for="knowledge-image-input">
-                        <span data-knowledge-label="imageChoose">Choose image</span>
-                        <input id="knowledge-image-input" type="file" accept=".png,.jpg,.jpeg" aria-describedby="knowledge-image-status">
+                        <span data-knowledge-label="imageChoose">Choose image or PDF</span>
+                        <input id="knowledge-image-input" type="file" accept=".png,.jpg,.jpeg,.pdf" aria-describedby="knowledge-image-status">
                     </label>
                     <p id="knowledge-image-status" class="knowledge-caption" role="status"></p>
-                    <button type="button" id="knowledge-image-clear" class="knowledge-button" data-knowledge-label="imageClear" disabled>Clear image</button>
+                    <button type="button" id="knowledge-image-clear" class="knowledge-button" data-knowledge-label="imageClear" disabled>Clear preview</button>
+                    <div id="knowledge-scan-controls" hidden>
+                        <p id="knowledge-scan-position" class="knowledge-caption" role="status"></p>
+                        <div class="knowledge-actions">
+                            <button type="button" id="knowledge-scan-prev" class="knowledge-button" data-knowledge-label="scanPrev">Previous page</button>
+                            <button type="button" id="knowledge-scan-next" class="knowledge-button" data-knowledge-label="scanNext">Next page</button>
+                        </div>
+                    </div>
                     <div id="knowledge-image-controls" class="knowledge-file-content" hidden>
                         <p id="knowledge-image-size" class="knowledge-caption"></p>
                         <div id="knowledge-image-viewport" class="knowledge-image-viewport" tabindex="0">

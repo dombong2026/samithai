@@ -51,3 +51,13 @@ desktop operation, and printed/noisy/rotated English/Khmer samples with native
 language review. OCR errors must never be saved or submitted automatically.
 Verify Web worker route and no global CSP change. Scanned PDFs remain
 unrecognized until the independently bounded rasterization phase is reviewed.
+
+
+Scanned PDF pilot acceptance: verify both isolated worker response policies,
+simple 2 MiB / 20-page limits, malformed and protected PDFs, unsupported
+operators/annotations, actual English/Khmer recognition on separate pages,
+page-switch/clear/cancel cleanup, draft-only results and no file upload or
+inference. Record actual installed-device memory and latency with difficult
+scans; decoder allocations are not fully bounded by the output pixel cap.
+Run actual Web and native CI and individual physical-host acceptance before
+release; do not enable batch scans or expand context on synthetic tests alone.

@@ -278,7 +278,7 @@ remain release gates.
   Clear the file or close the dialog to release its temporary review state.
   Changing/clearing a file or closing invalidates pending reads. The saved
   excerpts stay unchanged; clearing file review does not delete an unsaved
-  editor draft. Larger Office, scanned-PDF OCR and direct AI context expansion stay gated. Staged selectable-text PDF review is available in Phase 5C3G.
+  editor draft. Larger Office and direct AI context expansion stay gated; simple scans use the separate experimental review in Phase 5C3H3. Staged selectable-text PDF review is available in Phase 5C3G.
 
 ### Bilingual retrieval evaluation
 Read [RETRIEVAL_EVALUATION.md](RETRIEVAL_EVALUATION.md). A checked-in
@@ -308,7 +308,7 @@ Previous/Next to inspect page/part and extracted-page LF line/character
 positions. Positions refer to normalized selectable text, not the original
 file byte offsets or visual layout. Empty/textless pages are visible but
 cannot be loaded as evidence. An entirely textless PDF is rejected with
-an honest OCR-not-available message.
+a message directing users to the separate simple scanned-PDF review.
 
 Load one selected section into the existing editable source form. The
 generic title identifies page and part by default; edit it if needed.
@@ -378,3 +378,30 @@ English and Khmer samples. It is **not** installed or run by any product. See
 - Single-language printed text is the experimental scope; handwriting,
   mixed-language recognition, complex layouts and image-only PDF pages are
   not yet supported reliably. See OCR_FEASIBILITY.md for measured results.
+
+
+## Phase 5C3H3: experimental scanned-PDF page review
+
+1. Open the private knowledge library and expand **Review image or scanned PDF**.
+2. Select a local PDF up to 2 MiB and 20 pages. Use Previous/Next page to
+   review each page, including documents whose first page is unsupported.
+3. Only simple image placements are decoded; pages with annotations, text,
+   arbitrary vectors, clipping operations, masks or unsupported graphics
+   are rejected rather than showing a misleading partial page. Use the
+   separate selectable-text PDF reader for text-based PDFs.
+4. Rotate, adjust contrast, zoom, select English or Khmer, then explicitly
+   recognize text. Compare the result against the page. Load a section into
+   the editable draft, correct it, and explicitly save it. The draft title
+   identifies its scan page and recognized section. Choosing another page
+   clears prior recognition, not an already loaded editable draft.
+5. Clear preview or close the library to cancel the worker and release the
+   preview/source bytes. No original-file name, PDF, pixels, raw OCR,
+   native IPC or model request is stored or transmitted by scan review.
+
+Bounds: 12 seconds per rasterization; max 4096 pixels per side, 4 million
+output pixels and aggregate painted source pixels; at most eight image
+placements, 128 operators and 16 transform stack levels. The PDF.js decoder
+may allocate internally before these checks; these are not a total process
+memory guarantee. OCR retains the existing 30-second deadline and 256 MiB
+WASM limit. No automatic all-page OCR, layout extraction, handwriting claim
+or guaranteed OCR accuracy. No new dependencies or version increment.

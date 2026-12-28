@@ -160,3 +160,23 @@ cases and human-reviewed real multilingual accuracy separately. The exact
 Web CI and native jobs must pass; neither a fixture nor npm audit proves
 production readiness. Image-only PDF recognition remains a separate next
 phase (per-page local rasterization, checked dimensions, bounded worker).
+
+
+## Phase 5C3H3 — simple scanned PDF pilot
+
+Reuses the exact pinned PDF.js and Tesseract bundles independently installed
+on Web and native. A disposable module worker uses a second local PDF.js
+parser worker, validates the document/page count and decoded raster sizes,
+then composites only approved image-placement operators. It does not
+instantiate a PDF viewer, load external resources, execute PDF actions, or
+render text/vector layouts. No WebAssembly exception for the scan worker.
+
+Local Chromium synthetic fixture: two 1000 × 340 1-bit images from the
+existing original English/Khmer OCR fixtures, embedded into separate PDF
+pages; a third vector-only page is intentionally rejected. Preview rendered
+at 2000 × 680. Expected English lines recognized exactly. Khmer recognized
+the expected test phrases but still missed a code point in the first line
+(see earlier lab). Navigation clears old recognition; cancellation releases
+the worker; no external requests. No claim about real-world PDF accuracy.
+Actual GitHub Web and OS-specific smoke jobs, physical device memory tests,
+production proxy behavior, and legal/security release gates are separate.
