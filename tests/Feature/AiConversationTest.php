@@ -290,6 +290,25 @@ final class AiConversationTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson(route('ai.conversations.show',$id))->assertNotFound();
     }
 
+    public function test_research_report_is_compiled_on_server_and_saved_with_numbered_source(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $source="First finding\n\nបន្ទាត់ទីបី";
+        $task=['kind'=>'document','primary'=>'report','secondary'=>'km'];
+        $id=$this->createChat()['id'];
+        $this->fakeStream($this->frames('Findings [L1] [L3].'));
+        $events=$this->events($this->postJson(route('ai.conversations.turn',$id),[...$this->turnInput(),'prompt'=>$source,'task'=>$task]));
+        $done=end($events);
+        $this->assertSame('done',$done['type']);
+        $compiled=$done['conversation']['messages'][0]['content'];
+        $this->assertStringStartsWith('Write a research report with sections for executive summary, findings, disagreements or gaps, and limitations. Answer in Khmer.',$compiled);
+        $this->assertStringContainsString("L1: First finding\nL2: \nL3: បន្ទាត់ទីបី",$compiled);
+        $this->assertStringContainsString('លេខបន្ទាត់ដែលបានយោង',$done['conversation']['messages'][1]['content']);
+        Http::assertSent(fn (Request $request)=>$request->url()===self::CHAT && $request['messages']===[['role'=>'user','content'=>$compiled]]);
+        $this->getJson(route('ai.conversations.show',$id))->assertJsonPath('conversation.messages.0.content',$compiled);
+        $this->assertLessThanOrEqual(4000,mb_strlen(\App\Support\AiDocumentPrompt::compile(implode("\n",array_fill(0,80,str_repeat('ខ',30))),'report','en')));
+    }
+
     public function test_document_boundaries_and_reference_states(): void
     {
         $this->actingAs(User::factory()->create());

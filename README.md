@@ -16,3 +16,5 @@ The owner retains all existing production data. Source cleanup does not authoriz
 Owner: Ton Samith · https://tonsamith.com
 
 Private knowledge library with reviewed multi-source comparison, opt-in meaning search and explicitly built persistent indexes, passage previews and downloadable reviewed evidence and staged larger-text review (Phases 5C1–5C3D): see [scope, privacy and usage](docs/ai/KNOWLEDGE_LIBRARY.md).
+
+Research reports (Phase 5C3E): generate an evidence-referenced report from reviewed excerpts, inspect cited lines and export the latest saved report with its source snapshot in Markdown/JSON. The line check is not fact verification. See [Documents](docs/ai/DOCUMENTS.md).

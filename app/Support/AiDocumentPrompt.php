@@ -11,6 +11,7 @@ final class AiDocumentPrompt
     public const MAX_LINES = 80;
     public const MAX_QUESTION = 300;
     private const ACTIONS = [
+        'report' => 'Write a research report with sections for executive summary, findings, disagreements or gaps, and limitations.',
         'summarize' => 'Summarize the source faithfully.',
         'key_points' => 'Extract the key facts and findings in a concise list.',
         'actions' => 'Extract stated decisions and action items; distinguish missing information.',

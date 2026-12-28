@@ -1,7 +1,7 @@
 'use strict';
 const {LocalError}=require('./local-ollama.cjs');
 const MAX_CHARS=2500,MAX_LINES=80,MAX_QUESTION=300;
-const ACTIONS={summarize:'Summarize the source faithfully.',key_points:'Extract the key facts and findings in a concise list.',actions:'Extract stated decisions and action items; distinguish missing information.',compare:'Compare the supplied source excerpts. Distinguish agreement, differences and missing information.',ask:'Answer the user question using the supplied source excerpts.'};
+const ACTIONS={report:'Write a research report with sections for executive summary, findings, disagreements or gaps, and limitations.',summarize:'Summarize the source faithfully.',key_points:'Extract the key facts and findings in a concise list.',actions:'Extract stated decisions and action items; distinguish missing information.',compare:'Compare the supplied source excerpts. Distinguish agreement, differences and missing information.',ask:'Answer the user question using the supplied source excerpts.'};
 const LANGUAGES={en:'English',km:'Khmer'};
 function lines(source){
     if(typeof source!=='string')throw new LocalError('invalid');

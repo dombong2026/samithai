@@ -54,6 +54,10 @@ return [
     'search_draft' => 'Open this conversation and discard the unsent draft?',
     'reuse' => 'Use as draft',
     'reused' => 'Message placed in the draft. Review it before sending.',
+    'export_report_md' => 'Latest report (.md)',
+    'export_report_json' => 'Latest report (.json)',
+    'report_sources' => 'Inspect cited source lines',
+    'report_warning' => 'Line references are not fact verification.',
     'export_format' => 'Export format',
     'export_txt' => 'Text (.txt)',
     'export_md' => 'Markdown (.md)',
@@ -93,6 +97,7 @@ return [
             'placeholder' => 'Paste text or choose up to three text, Office or PDF files…',
             'primary' => [
                 'summarize' => 'Summarize',
+                'report' => 'Research report',
                 'key_points' => 'Key findings',
                 'actions' => 'Decisions & action items',
                 'compare' => 'Compare sources',

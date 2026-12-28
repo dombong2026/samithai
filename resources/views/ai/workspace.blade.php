@@ -22,6 +22,7 @@
     data-search-url="{{ route('ai.conversations.search') }}"
     data-searching="{{ __('ai.searching') }}" data-search-results="{{ __('ai.search_results') }}"
     data-search-invalid="{{ __('ai.search_invalid') }}" data-search-draft="{{ __('ai.search_draft') }}"
+    data-report-sources="{{ __('ai.report_sources') }}" data-report-warning="{{ __('ai.report_warning') }}"
     data-reuse="{{ __('ai.reuse') }}" data-reused="{{ __('ai.reused') }}"
     data-loading="{{ __('ai.loading_models') }}" data-ready="{{ __('ai.ready') }}"
     data-empty="{{ __('ai.no_models') }}" data-unavailable="{{ __('ai.unavailable') }}"
@@ -102,6 +103,8 @@
                             <option value="txt">{{ __('ai.export_txt') }}</option>
                             <option value="md">{{ __('ai.export_md') }}</option>
                             <option value="json">{{ __('ai.export_json') }}</option>
+                            <option value="report-md" disabled>{{ __('ai.export_report_md') }}</option>
+                            <option value="report-json" disabled>{{ __('ai.export_report_json') }}</option>
                         </select>
                         <button type="button" class="ai-secondary" id="ai-export">{{ __('ai.export_file') }}</button>
                         <button type="button" class="ai-secondary ai-danger" id="ai-delete">{{ __('ai.delete') }}</button>
@@ -195,6 +198,7 @@
                 <div class="knowledge-actions">
                     <button type="button" id="knowledge-use-selection" class="knowledge-button knowledge-primary" data-knowledge-label="useSelected">Use selected sources</button>
                     <button type="button" id="knowledge-use-qa" class="knowledge-button knowledge-primary" data-knowledge-label="qa" hidden>Prepare Q&amp;A draft</button>
+                    <button type="button" id="knowledge-report" class="knowledge-button" data-knowledge-label="reportDraft">Prepare research report</button>
                     <button type="button" id="knowledge-summary" class="knowledge-button" data-knowledge-label="summaryDraft">Prepare summary draft</button>
                     <button type="button" id="knowledge-clear-selection" class="knowledge-button" data-knowledge-label="clearSelected">Clear selection</button>
                 </div>

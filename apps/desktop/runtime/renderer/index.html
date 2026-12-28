@@ -48,7 +48,7 @@
     <section id="chat-panel" class="chat">
       <div class="chat-toolbar" id="chat-tools" hidden>
         <h2 id="chat-title"></h2>
-        <div><label for="export-format" class="sr-only" data-i18n="exportFormat">Export format</label><select id="export-format" class="export-format"><option value="txt" data-i18n="exportTxt">Text (.txt)</option><option value="md" data-i18n="exportMd">Markdown (.md)</option><option value="json" data-i18n="exportJson">JSON (.json)</option></select><button type="button" class="subtle" id="export" data-i18n="exportFile">Export</button><button type="button" class="subtle" id="rename" data-i18n="rename">Rename</button><button type="button" class="subtle" id="delete" data-i18n="delete">Delete</button></div>
+        <div><label for="export-format" class="sr-only" data-i18n="exportFormat">Export format</label><select id="export-format" class="export-format"><option value="txt" data-i18n="exportTxt">Text (.txt)</option><option value="md" data-i18n="exportMd">Markdown (.md)</option><option value="json" data-i18n="exportJson">JSON (.json)</option><option value="report-md" data-i18n="exportReportMd" disabled>Latest report (.md)</option><option value="report-json" data-i18n="exportReportJson" disabled>Latest report (.json)</option></select><button type="button" class="subtle" id="export" data-i18n="exportFile">Export</button><button type="button" class="subtle" id="rename" data-i18n="rename">Rename</button><button type="button" class="subtle" id="delete" data-i18n="delete">Delete</button></div>
       </div>
       <div class="content" id="content">
         <div class="welcome" id="welcome">
@@ -142,6 +142,7 @@
                 <div class="knowledge-actions">
                     <button type="button" id="knowledge-use-selection" class="knowledge-button knowledge-primary" data-knowledge-label="useSelected">Use selected sources</button>
                     <button type="button" id="knowledge-use-qa" class="knowledge-button knowledge-primary" data-knowledge-label="qa" hidden>Prepare Q&amp;A draft</button>
+                    <button type="button" id="knowledge-report" class="knowledge-button" data-knowledge-label="reportDraft">Prepare research report</button>
                     <button type="button" id="knowledge-summary" class="knowledge-button" data-knowledge-label="summaryDraft">Prepare summary draft</button>
                     <button type="button" id="knowledge-clear-selection" class="knowledge-button" data-knowledge-label="clearSelected">Clear selection</button>
                 </div>
