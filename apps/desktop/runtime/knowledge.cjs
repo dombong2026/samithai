@@ -59,6 +59,19 @@ class Knowledge{
   this.check();if(typeof id!=='string'||!uuid.test(id))fail('invalid');
   const item=this.data.sources.find(s=>s.id===id);if(!item)fail('invalid');return structuredClone(item);
  }
+ selection(picks){
+  this.check();
+  if(!Array.isArray(picks)||picks.length<1||picks.length>3)fail('invalid');
+  const seen=new Set();
+  for(const pick of picks){
+   if(!pick||typeof pick!=='object'||Array.isArray(pick)||Object.keys(pick).length!==2||!Object.hasOwn(pick,'id')||!Object.hasOwn(pick,'revision')||typeof pick.id!=='string'||!uuid.test(pick.id)||pick.id!==pick.id.toLowerCase()||seen.has(pick.id)||!revisionValid(pick.revision))fail('invalid');
+   seen.add(pick.id);
+  }
+  // One synchronous snapshot of this device's library; no partial results.
+  const found=picks.map(pick=>this.data.sources.find(s=>s.id===pick.id&&s.revision===pick.revision));
+  if(found.some(s=>!s))fail('conflict');
+  return structuredClone(found);
+ }
  async create(title,body){
   this.check();title=titleText(title);body=bodyText(body);
   if(this.data.sources.length>=MAX_SOURCES)fail('limit');

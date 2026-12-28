@@ -40,3 +40,5 @@ GitHub Actions exercise PHP 8.3–8.5, isolated MySQL, responsive WebUI, and str
 For a source checkout, run `npm ci --ignore-scripts` then `npm run prepare:pdf` before using PDF import, or use `npm run build` which includes the preparation. The prebuilt release ZIP includes the pinned local PDF.js library, worker, license and manifest; no Node.js runtime is required on the web server for document extraction.
 
 Phase 5C1 adds only the Web knowledge-source table (rehearse migrations on a restored clone); desktop excerpt storage is independent. See [Knowledge library](docs/ai/KNOWLEDGE_LIBRARY.md).
+
+Phase 5C2 reuses existing knowledge storage without another migration or new dependency.
