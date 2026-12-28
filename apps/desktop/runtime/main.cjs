@@ -400,6 +400,23 @@ async function createWindow(){
                 }
                 k('ocr-start').click();k('ocr-cancel').click();
                 ocrChecked=ocrChecked&&k('ocr-status').textContent==='OCR cancelled.'&&k('ocr-preview').textContent==='';
+                // Rotate/invert a private synthetic negative JPEG, then explicitly recognize one line.
+                const negSource=Uint8Array.from(atob(ocrInputs.eng),c=>c.charCodeAt(0));
+                const negBitmap=await createImageBitmap(new Blob([negSource],{type:'image/png'})),negCanvas=document.createElement('canvas');
+                negCanvas.width=100;negCanvas.height=1000;
+                const negContext=negCanvas.getContext('2d');negContext.translate(0,1000);negContext.rotate(-Math.PI/2);negContext.filter='invert(1)';
+                negContext.drawImage(negBitmap,0,0,1000,100,0,0,1000,100);negBitmap.close();
+                const negBlob=await new Promise(resolve=>negCanvas.toBlob(resolve,'image/jpeg',0.82)),negFiles=new DataTransfer();
+                negFiles.items.add(new File([negBlob],'negative-line.jpg',{type:'image/jpeg'}));negCanvas.width=1;negCanvas.height=1;
+                k('image-input').files=negFiles.files;k('image-input').dispatchEvent(new Event('change',{bubbles:true}));
+                const negReady=await waitFor(()=>!k('image-input').disabled&&k('image-canvas').width===100);
+                k('image-rotate').click();k('image-invert').click();
+                k('ocr-profile').value='line';k('ocr-profile').dispatchEvent(new Event('change',{bubbles:true}));
+                k('ocr-language').value='eng';k('ocr-language').dispatchEvent(new Event('change',{bubbles:true}));k('ocr-start').click();
+                const negRecognized=await waitFor(()=>k('ocr-status').textContent.includes('Recognition complete')||k('ocr-status').dataset.error==='true',800);
+                ocrChecked=ocrChecked&&negReady&&negRecognized&&k('image-canvas').width===1000&&k('image-invert').getAttribute('aria-pressed')==='true'&&k('ocr-preview').textContent==='Synthetic document review';
+                k('ocr-profile').value='page';k('ocr-profile').dispatchEvent(new Event('change',{bubbles:true}));
+                ocrChecked=ocrChecked&&k('ocr-result').hidden;
                 const ocrAfter=await window.samithLocal.knowledgeList('');
                 ocrChecked=ocrChecked&&ocrAfter.ok&&ocrAfter.data.sources.length===3;
                 k('image-clear').click();

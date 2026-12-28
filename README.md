@@ -34,3 +34,10 @@ text is staged for correction before saving. No OCR service or cloud fallback.
 Phase 5C3H3: experimental local page-by-page OCR for simple image-only PDFs,
 with page navigation, manual review and the same English/Khmer recognizer.
 No arbitrary PDF viewer or automatic batch OCR. Production acceptance remains gated.
+
+
+Phase 5C3H4: explicit uniform-block, experimental automatic-page and single-line
+recognition modes; invert colors for negative documents alongside rotation and
+contrast. Added a developer-only benchmark of the actual bundled local OCR
+engine, with synthetic English/Khmer JPEG, rotated, low-contrast and multicolumn
+cases. See [OCR evaluation](docs/ai/OCR_FEASIBILITY.md) for measured limitations.

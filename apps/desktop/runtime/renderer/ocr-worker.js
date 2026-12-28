@@ -2,6 +2,8 @@
 'use strict';
 let started=false;
 const MAX_PIXELS=4000000,MAX_SIDE=4096,MAX_TEXT=65536;
+// Explicit fixed segmentation modes, no user-supplied Tesseract settings or OSD model.
+const SEGMENTATION=Object.freeze({block:6,page:3,line:7});
 function decode(encoded){
  if(typeof encoded!=='string'||encoded.length>8000000)throw Error('Missing fixed OCR asset');
  const raw=atob(encoded),bytes=new Uint8Array(raw.length);
@@ -12,7 +14,7 @@ self.onmessage=async ({data})=>{
  if(started)return;started=true;
  let api=null,core=null;
  try{
-  if(!data||Object.keys(data).sort().join(',')!=='height,language,pixels,width'||!['eng','khm'].includes(data.language)||!Number.isInteger(data.width)||!Number.isInteger(data.height)||data.width<1||data.height<1||data.width>MAX_SIDE||data.height>MAX_SIDE||data.width*data.height>MAX_PIXELS||!(data.pixels instanceof ArrayBuffer)||data.pixels.byteLength!==data.width*data.height)throw Error('Invalid OCR input');
+  if(!data||Object.keys(data).sort().join(',')!=='height,language,pixels,profile,width'||typeof data.profile!=='string'||!Object.hasOwn(SEGMENTATION,data.profile)||!['eng','khm'].includes(data.language)||!Number.isInteger(data.width)||!Number.isInteger(data.height)||data.width<1||data.height<1||data.width>MAX_SIDE||data.height>MAX_SIDE||data.width*data.height>MAX_PIXELS||!(data.pixels instanceof ArrayBuffer)||data.pixels.byteLength!==data.width*data.height)throw Error('Invalid OCR input');
   // Fixed allowlisted scripts. Encoded bytes are local, checksum-verified at
   // build time. No fetch, XHR, storage, external scripts or arbitrary commands.
   importScripts('./ocr/core.js','./ocr/core-binary.js');
@@ -28,7 +30,7 @@ self.onmessage=async ({data})=>{
   const pgm=new Uint8Array(header.length+data.pixels.byteLength);
   pgm.set(header);pgm.set(new Uint8Array(data.pixels),header.length);core.FS.writeFile('/input',pgm);
   if(api.SetImageFile(1,0)!==0)throw Error('OCR image rejected');
-  api.SetPageSegMode(6);api.SetSourceResolution(150);
+  api.SetPageSegMode(SEGMENTATION[data.profile]);api.SetSourceResolution(150);
   if(api.Recognize(null)!==0)throw Error('OCR failed');
   const text=api.GetUTF8Text().replace(/\r\n?/g,'\n').trim();
   if(!text){self.postMessage({kind:'error',code:'ocrEmpty'});return}

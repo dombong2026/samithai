@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {capMemory,MAX_PAGES}=require('../../../scripts/prepare-ocr.cjs');
-const {grayscale}=require('../runtime/renderer/ocr.js');
+const {grayscale,profiles}=require('../runtime/renderer/ocr.js');
 test('OCR Web/native adapters and worker sources match exactly',()=>{
  const root=path.resolve(__dirname,'../../..');
  for(const [web,desktop] of [['public/assets/ocr.js','ocr.js'],['resources/js/ocr-worker.js','ocr-worker.js']]){
@@ -29,4 +29,23 @@ test('only exact locked WASM is transformed and hard memory maximum is 256 MiB',
  const i=source.indexOf(before);assert.ok(i>0);assert.deepEqual(capped.subarray(i,i+after.length),after);
  assert.deepEqual(source.subarray(0,i),capped.subarray(0,i));assert.deepEqual(source.subarray(i+before.length),capped.subarray(i+after.length));
  const bad=Buffer.from(source);bad[0]=1;assert.throws(()=>capMemory(bad),/Unexpected OCR WASM/);
+});
+
+test('recognition options are fixed and inversion composites transparency on white first',()=>{
+ assert.deepEqual(profiles,['block','page','line']);assert.ok(Object.isFrozen(profiles));
+ const pixels=new Uint8ClampedArray([0,0,0,0,0,0,0,255,255,255,255,255,64,64,64,255]);
+ assert.deepEqual(grayscale(pixels,4,1,false,true),Uint8Array.from([0,255,0,191]));
+ assert.deepEqual(grayscale(pixels,4,1,true,true),Uint8Array.from([0,255,0,241]));
+ assert.throws(()=>grayscale(pixels,4,1,'true',false),{code:'ocrLimit'});
+ assert.throws(()=>grayscale(pixels,4,1,false,1),{code:'ocrLimit'});
+});
+test('worker rejects unknown or non-string layouts before importing the core',async()=>{
+ const vm=require('node:vm'),code=fs.readFileSync(path.join(__dirname,'../runtime/renderer/ocr-worker.js'),'utf8');
+ for(const profile of ['toString','constructor','__proto__',7,null,{toString:'line'}]){
+  const messages=[];let imports=0,closed=false;
+  const self={postMessage:m=>messages.push(m),close:()=>{closed=true}};
+  vm.runInNewContext(code,{self,ArrayBuffer,Uint8Array,importScripts:()=>{imports++;throw Error('unexpected import')}});
+  await self.onmessage({data:{language:'eng',width:1,height:1,pixels:new ArrayBuffer(1),profile}});
+  assert.equal(imports,0);assert.equal(closed,true);assert.equal(messages[0].kind,'error');
+ }
 });

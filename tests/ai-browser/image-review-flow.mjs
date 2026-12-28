@@ -84,7 +84,25 @@ export async function reviewImage(page){
   const worker=await page.request.get('/assets/ocr-worker.js');
   expect(worker.ok()).toBeTruthy();expect(worker.headers()['content-security-policy']).toContain("connect-src 'none'");
   expect(worker.headers()['content-security-policy']).toContain("'wasm-unsafe-eval'");
-  await load('eng');
+  // Actual local worker: rotate a negative one-line scan back, then invert it.
+  const negativeLine=Buffer.from(await page.evaluate(async encoded=>{
+   const raw=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),bitmap=await createImageBitmap(new Blob([raw],{type:'image/png'}));
+   const canvas=document.createElement('canvas');canvas.width=100;canvas.height=1000;
+   const ctx=canvas.getContext('2d');ctx.translate(0,1000);ctx.rotate(-Math.PI/2);ctx.filter='invert(1)';
+   ctx.drawImage(bitmap,0,0,1000,100,0,0,1000,100);bitmap.close();
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
+   return [...new Uint8Array(await blob.arrayBuffer())];
+  },fixtures.eng));
+  await k('image-input').setInputFiles({name:'negative-line.jpg',mimeType:'image/jpeg',buffer:negativeLine});
+  await expect(k('image-size')).toHaveText('100 × 1000 px');
+  await k('image-rotate').click();await expect(k('image-size')).toHaveText('1000 × 100 px');
+  await k('image-invert').click();await expect(k('image-invert')).toHaveAttribute('aria-pressed','true');
+  await k('ocr-profile').selectOption('line');await k('ocr-language').selectOption('eng');await k('ocr-start').click();
+  await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
+  await expect(k('ocr-preview')).toHaveText('Synthetic document review');
+  await k('ocr-profile').selectOption('page');await expect(k('ocr-result')).toBeHidden();
+  expect(writes).toHaveLength(1);expect(inference).toHaveLength(0);
+  await load('eng');await expect(k('ocr-profile')).toHaveValue('block');await expect(k('image-invert')).toHaveAttribute('aria-pressed','false');
   await k('ocr-start').click();
   await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
   await expect(k('ocr-preview')).toContainText('Synthetic document review');

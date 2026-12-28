@@ -61,3 +61,13 @@ inference. Record actual installed-device memory and latency with difficult
 scans; decoder allocations are not fully bounded by the output pixel cap.
 Run actual Web and native CI and individual physical-host acceptance before
 release; do not enable batch scans or expand context on synthetic tests alone.
+
+
+Recognition reliability pilot: validate the fixed block/page/line modes,
+rotation/contrast/inversion composition, exact selected image before OCR,
+option-change/clear/cancel invalidation, and preserved editable drafts.
+Record actual source-bundle synthetic metrics without presenting them as
+real-document accuracy. Automatic page reading order and Khmer block
+recognition remain imperfect; measure real printed/photographed documents
+and total-process resource use on each physical OS/actual hosted Web
+browser before any broader OCR claims or activation.

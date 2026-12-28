@@ -55,7 +55,9 @@
 .knowledge-image-viewport canvas{display:block;max-width:100%;height:auto;margin:auto;background:#fff}
 .knowledge-image-viewport.image-actual canvas{max-width:none;margin:0}
 .knowledge-image-viewport.image-contrast canvas{filter:grayscale(1) contrast(1.8)}
-#knowledge-image-contrast[aria-pressed=true],#knowledge-image-zoom[aria-pressed=true]{background:var(--active);color:var(--ink);border-color:var(--primary)}
+.knowledge-image-viewport.image-invert canvas{filter:grayscale(1) invert(1)}
+.knowledge-image-viewport.image-invert.image-contrast canvas{filter:grayscale(1) invert(1) contrast(1.8)}
+#knowledge-image-contrast[aria-pressed=true],#knowledge-image-invert[aria-pressed=true],#knowledge-image-zoom[aria-pressed=true]{background:var(--active);color:var(--ink);border-color:var(--primary)}
 
 .knowledge-ocr-panel{display:grid;gap:8px;min-width:0;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
 .knowledge-ocr-panel select{width:100%}

@@ -180,3 +180,74 @@ the expected test phrases but still missed a code point in the first line
 the worker; no external requests. No claim about real-world PDF accuracy.
 Actual GitHub Web and OS-specific smoke jobs, physical device memory tests,
 production proxy behavior, and legal/security release gates are separate.
+
+
+## Phase 5C3H4 — actual bundled engine reliability benchmark
+
+Recognition options map only to fixed Tesseract segmentation modes:
+uniform text block (6, unchanged default), automatic page segmentation
+(3, without a separate orientation model), single text line (7).
+The user explicitly applies preview rotation, contrast and/or inverted
+grayscale luminance. New options do not change the pinned model,
+256 MiB WASM linear-memory cap, 4 MP image limit or 30-second deadline.
+Changing the options invalidates old recognition.
+
+### Measured synthetic cases (2026-12-28)
+
+The developer-only harness `scripts/evaluate-local-ocr.cjs` served **each
+independently prepared bundle** on a disposable loopback-only static server
+with the dedicated OCR CSP. Chromium 158.0.8127.0 on Linux x64, Tesseract
+core 7.0.0 and the exact official pinned tessdata_fast commit from 5C3H2.
+The same original synthetic English/Khmer images were transformed into
+JPEG color, sideways, negative and low-contrast fixtures; each was decoded
+by the actual image review adapter, then recognized by its actual
+disposable worker. A first-line crop tested line mode; two copies of the
+English page separated by a wide gap tested column reading order. Counts
+use NFC-normalized Unicode code-point edits (including line separators);
+a 100% exact match to one synthetic sample is not population accuracy.
+
+| Variant | EN edits / reference | KM edits / reference | Applied options |
+|---|---:|---:|---|
+| Clean PNG | 0/65 | 1/45 | Block |
+| Color JPEG | 0/65 | 1/45 | Block |
+| Sideways JPEG | 0/65 | 1/45 | Rotate upright, block |
+| Negative JPEG | 0/65 | 1/45 | Invert, block |
+| Low-contrast JPEG | 0/65 | 1/45 | High contrast, block |
+| Single line | 0/25 | 0/14 | Line |
+| Two columns | 71/132 (53.79% CER) | Not tested | Block |
+| Two columns | 72/132 (54.55% CER) | Not tested | Automatic page |
+
+Both bundle tests returned the same counts. All 28 operations completed
+without errors; measured recognition including initialization was 256–776
+ms in this one local environment. There is no benchmark of total process
+memory here; the 256 MiB limit is WASM only, not measured RAM. The known
+Khmer first-line miss is still present in block recognition; the cropped
+line alone matched this synthetic reference. Automatic page segmentation
+did **not** reliably preserve this synthetic reading order. Do not
+automatically select a mode, promise improved real-document accuracy, or
+interpret edit rates as confidence or calibrated accuracy.
+
+Reproduce from a development checkout using the existing prepared assets
+and the Playwright tooling already used by Web browser CI:
+
+```sh
+npm ci --ignore-scripts
+npm run prepare:assets
+npm --prefix apps/desktop ci --ignore-scripts
+npm --prefix apps/desktop run prepare:assets
+npm install --no-save @playwright/test
+npx playwright install chromium
+# Disconnect external networking after asset/tool preparation.
+node scripts/evaluate-local-ocr.cjs web
+node scripts/evaluate-local-ocr.cjs desktop
+```
+
+The harness verifies generated core/data checksums against the manifest,
+serves only fixed paths, prevents any external requests, and prints
+aggregate synthetic metrics (not recognized text). It uses local Chromium
+for both bundles, not installed Electron or physical operating-system
+performance. The native CI uses the actual Electron app for the rotated
+negative single-line workflow; Web CI uses the actual Laravel UI. Real
+printed and photographed documents with consent and human Khmer review,
+diverse typefaces/noise/handwriting/layouts, RSS/peak memory and latency
+under concurrent device workloads remain release gates.
