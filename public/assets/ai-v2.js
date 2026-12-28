@@ -113,6 +113,7 @@
         for (const button of document.querySelectorAll('[data-ai-tool]')) button.disabled = busy || historyLoading;
         for (const button of history.querySelectorAll('button')) button.disabled = busy || historyLoading || checking;
         searchOpen.disabled=busy||historyLoading||checking;
+        byId('knowledge-open').disabled=busy||historyLoading||checking||readingDocument;
         searchSubmit.disabled=searchPending||busy||!searchQuery.value.trim();
         for(const button of log.querySelectorAll('[data-reuse]'))button.disabled=busy||hasDraft();
         for (const button of [rename, remove, exportChat, exportFormat]) button.disabled = busy || historyLoading || checking || !active;
@@ -455,6 +456,27 @@
             await reconcile();notice(chatStatus,operation?copy.interrupted:(error.message||copy.error),true);
         }finally{
             generating=false;operation=null;cancelling=false;render(active?.messages??[]);sync();prompt.focus({preventScroll:true});
+        }
+    });
+    const knowledgeEndpoint=id=>{
+        if(typeof id!=='string'||!uuid.test(id))throw Error('Invalid source');
+        return copy.knowledgeUrl+'/'+encodeURIComponent(id);
+    };
+    globalThis.SamithKnowledgeLibrary.mount({
+        platform:'web',canOpen:()=>!locked()&&!checking&&!historyLoading&&!readingDocument,
+        readDraft:()=>docMode()&&!readingDocument&&docValid(prompt.value)?docText(prompt.value):null,
+        useDraft:(body,confirmation)=>{
+            if(locked()||readingDocument||checking||historyLoading||!docValid(body))return false;
+            if(hasDraft()&&!window.confirm(confirmation))return false;
+            taskMode.value='document';renderTask(true);documentQuestion.value='';prompt.value=body;
+            notice(documentStatus,taskLabels.document.loaded);sync();if(mobile.matches)collapse(true);return true;
+        },focusDraft:()=>prompt.focus({preventScroll:true}),
+        transport:{
+            list:q=>q?json(copy.knowledgeUrl+'/search','POST',{query:q}):json(copy.knowledgeUrl),
+            show:id=>json(knowledgeEndpoint(id)),
+            create:(title,body)=>json(copy.knowledgeUrl,'POST',{title,body}),
+            update:(id,revision,title,body)=>json(knowledgeEndpoint(id),'PATCH',{revision,title,body}),
+            remove:(id,revision)=>json(knowledgeEndpoint(id),'DELETE',{revision})
         }
     });
     renderTask();

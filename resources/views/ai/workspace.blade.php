@@ -10,10 +10,13 @@
     <script defer src="{{ asset('assets/pdf-text.js') }}?v={{ filemtime(public_path('assets/pdf-text.js')) }}"></script>
     <script defer src="{{ asset('assets/office-text.js') }}?v={{ filemtime(public_path('assets/office-text.js')) }}"></script>
     <script defer src="{{ asset('assets/conversation-export.js') }}?v={{ filemtime(public_path('assets/conversation-export.js')) }}"></script>
+    <link rel="stylesheet" href="{{ asset('assets/knowledge-library.css') }}?v={{ filemtime(public_path('assets/knowledge-library.css')) }}">
+    <script defer src="{{ asset('assets/knowledge-library.js') }}?v={{ filemtime(public_path('assets/knowledge-library.js')) }}"></script>
     <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
 </head>
 <body class="ai-body" data-ai-workspace
     data-models-url="{{ route('ai.models') }}" data-history-url="{{ route('ai.conversations.index') }}"
+    data-knowledge-url="{{ route('ai.knowledge.index') }}"
     data-search-url="{{ route('ai.conversations.search') }}"
     data-searching="{{ __('ai.searching') }}" data-search-results="{{ __('ai.search_results') }}"
     data-search-invalid="{{ __('ai.search_invalid') }}" data-search-draft="{{ __('ai.search_draft') }}"
@@ -43,6 +46,7 @@
                 @foreach(['writer'=>'edit','developer'=>'pages','translator'=>'language','document'=>'pages'] as $tool => $icon)
                     <button type="button" class="ai-tool-link" data-ai-tool="{{ $tool }}" aria-pressed="false"><x-nav-icon :name="$icon"/> {{ __('ai.tasks.'.$tool.'.label') }}</button>
                 @endforeach
+                <button type="button" class="ai-tool-link" id="knowledge-open"><x-nav-icon name="knowledge"/> <span data-knowledge-label="open">Knowledge library</span></button>
                 <a href="{{ route('account.settings') }}"><x-nav-icon name="account"/> {{ __('ai.account') }}</a>
                 @if(auth()->user()->isAdmin())
                     <a href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>
@@ -160,6 +164,40 @@
             </section>
         </main>
     </div>
+<dialog id="knowledge-dialog" class="knowledge-dialog" aria-labelledby="knowledge-heading">
+    <header class="knowledge-heading"><h2 id="knowledge-heading" data-knowledge-label="heading">Private knowledge library</h2><button type="button" id="knowledge-close" class="knowledge-button" data-knowledge-label="close">Close</button></header>
+    <p data-knowledge-label="description">Save reviewed text excerpts for later document analysis. Nothing is sent to AI until you run a task.</p>
+    <div class="knowledge-grid">
+        <section class="knowledge-panel" aria-label="Saved sources">
+            <button type="button" id="knowledge-new" class="knowledge-button" data-knowledge-label="new">New source</button>
+            <form id="knowledge-search-form" class="knowledge-panel-search">
+                <label for="knowledge-search" data-knowledge-label="search">Search saved excerpts</label>
+                <div class="knowledge-search-row">
+                    <input id="knowledge-search" type="search" maxlength="200" autocomplete="off">
+                    <button type="submit" id="knowledge-find" class="knowledge-button" data-knowledge-label="find">Search</button>
+                </div>
+            </form>
+            <p id="knowledge-list-status" class="knowledge-caption" role="status"></p>
+            <div id="knowledge-list" class="knowledge-list"></div>
+        </section>
+        <form id="knowledge-editor" class="knowledge-panel">
+            <button type="button" id="knowledge-copy" class="knowledge-button" data-knowledge-label="copy">Copy current document excerpt</button>
+            <label for="knowledge-title" data-knowledge-label="title">Source title</label>
+            <input id="knowledge-title" type="text" maxlength="200" autocomplete="off" required>
+            <label for="knowledge-body" data-knowledge-label="body">Reviewed text</label>
+            <textarea id="knowledge-body" rows="7" maxlength="5000" required aria-describedby="knowledge-count knowledge-privacy"></textarea>
+            <p id="knowledge-count" class="knowledge-caption"></p>
+            <div class="knowledge-actions">
+                <button type="submit" id="knowledge-save" class="knowledge-button knowledge-primary" data-knowledge-label="save">Save source</button>
+                <button type="button" id="knowledge-use" class="knowledge-button" data-knowledge-label="use">Use as document draft</button>
+                <button type="button" id="knowledge-delete" class="knowledge-button knowledge-danger" data-knowledge-label="remove">Delete source</button>
+            </div>
+            <p id="knowledge-status" class="knowledge-caption" role="status"></p>
+            <p id="knowledge-privacy" class="knowledge-caption"></p>
+        </form>
+    </div>
+
+</dialog>
     <dialog id="ai-search-dialog" aria-labelledby="ai-search-heading" class="ai-search-dialog">
         <h2 id="ai-search-heading">{{ __('ai.search_messages') }}</h2>
         <p>{{ __('ai.search_help') }}</p>
