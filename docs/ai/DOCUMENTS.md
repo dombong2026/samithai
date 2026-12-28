@@ -66,3 +66,5 @@ Phase 5B3A implements literal conversation search, draft reuse and portable conv
 Evaluate offline OCR engines and Khmer language resources, license/security review, bounded page-image decoding, measured CPU/memory/time, explicit consent and cleanup. Then design chunking and retrieval/indexing for larger sources, private per-user or per-device storage, deletion/retention and factual citation evaluation. Do not claim image-only PDF or arbitrary larger document support until implemented and verified. No automatic cloud upload or cross-app dependency; keep v0.0.1.
 
 Save reviewed text for reuse in the [Private knowledge library](KNOWLEDGE_LIBRARY.md). Loading a saved source is an unsent, explicitly selected draft, not an automatic inference or semantic retrieval request.
+
+Phase 5C2: select up to three private-library excerpts, with labeled source headings and shared limits, then explicitly run Compare or another supported action. See [selection workflow and privacy](KNOWLEDGE_LIBRARY.md#phase-5c2-reviewed-multi-source-comparison).

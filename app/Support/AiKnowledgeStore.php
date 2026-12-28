@@ -46,6 +46,24 @@ final class AiKnowledgeStore
         return [...$this->summary($source), 'body'=>$source->body];
     }
 
+    /** One owner-scoped read, ordered exactly as requested; never return a partial selection. */
+    public function selection(int $user, array $picks): ?array
+    {
+        $sources = $this->owned($user)->whereIn('id', array_column($picks, 'id'))->get()->keyBy('id');
+        if ($sources->count() !== count($picks)) {
+            return null;
+        }
+        $result = [];
+        foreach ($picks as $pick) {
+            $source = $sources->get($pick['id']);
+            if (!$source || $source->revision !== $pick['revision']) {
+                return null;
+            }
+            $result[] = $this->detail($source);
+        }
+        return $result;
+    }
+
     public function find(int $user, string $id): AiKnowledgeSource
     {
         return $this->owned($user)->whereKey($id)->firstOrFail();

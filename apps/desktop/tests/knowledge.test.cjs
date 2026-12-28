@@ -45,3 +45,33 @@ test('Web and desktop knowledge UI source is identical at build time',async()=>{
   assert.deepEqual(await fs.readFile(path.join(__dirname,'../runtime/renderer',file)),await fs.readFile(path.join(__dirname,'../../../public/assets',file)));
  }
 });
+
+test('selection is atomic, ordered, local, revision-checked and bounded',async t=>{
+ const {dir,store}=await setup(t);
+ const first=await store.create('First','Line one'),second=await store.create('Second','ខ្មែរ');
+ const pick=({id,revision})=>({id,revision});
+ assert.deepEqual(store.selection([pick(second),pick(first)]),[second,first]);
+ for(const invalid of [[],[pick(first),pick(first)],Array(4).fill(pick(first)),[{...pick(first),body:'bad'}],[{id:first.id,revision:'0'}],[{id:'bad',revision:0}]])assert.throws(()=>store.selection(invalid),{code:'invalid'});
+ const other=new Knowledge(path.join(dir,'other'));await other.load();const foreign=await other.create('Other','Private');
+ assert.throws(()=>store.selection([pick(first),pick(foreign)]),{code:'conflict'});
+ const changed=await store.update(first.id,0,'Changed','New text');
+ assert.throws(()=>store.selection([pick(first),pick(second)]),{code:'conflict'});
+ assert.deepEqual(store.selection([pick(changed),pick(second)]),[changed,second]);
+ await store.remove(second.id,0);assert.throws(()=>store.selection([pick(changed),pick(second)]),{code:'conflict'});
+});
+test('selection compiler preserves title and line attribution, enforces total budget, rejects changed snapshots',()=>{
+ require('../runtime/renderer/knowledge-library.js');
+ const {composeSelection,reviewedSelection}=globalThis.SamithKnowledgeLibrary;
+ const source=(n,title,body)=>({id:'00000000-0000-4000-8000-00000000000'+n,revision:0,title,body});
+ const first=source(1,'Policy "A"','Alpha\nBeta'),second=source(2,'ខ្មែរ <img src=x>','Gamma');
+ const draft=composeSelection([first,second]);
+ assert.equal(draft.text,['--- Source 1: '+JSON.stringify(first.title)+' ---','Alpha','Beta','','--- Source 2: "ខ្មែរ <img src=x>" ---','Gamma'].join('\n'));
+ assert.equal(draft.lines,6);assert.deepEqual(draft.ranges,[{start:2,end:3},{start:6,end:6}]);assert.equal(draft.chars,[...draft.text].length);
+ assert.deepEqual(reviewedSelection([first,second],[{...first},{...second}]),draft);
+ for(const result of [[second,first],[first],[first,{...second,revision:1}],[first,{...second,body:'Altered'}]])assert.throws(()=>reviewedSelection([first,second],result),{code:'conflict'});
+ assert.throws(()=>composeSelection([first,first]),{code:'invalid'});
+ assert.throws(()=>composeSelection([first,second,source(3,'Three','Text'),source(4,'Four','Text')]),{code:'invalid'});
+ assert.throws(()=>composeSelection([source(3,'Long','x'.repeat(2500))]),{code:'selectionLimit'});
+ assert.throws(()=>composeSelection([source(3,'Long','x\n'.repeat(79)+'x')]),{code:'selectionLimit'});
+ delete globalThis.SamithKnowledgeLibrary;
+});

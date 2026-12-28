@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('samithLocal',Object.freeze({
     state:()=>ipcRenderer.invoke('samith:state'),
     knowledgeList:query=>ipcRenderer.invoke('samith:knowledge-list',query),
     knowledgeShow:id=>ipcRenderer.invoke('samith:knowledge-show',id),
+    knowledgeSelection:picks=>ipcRenderer.invoke('samith:knowledge-selection',picks),
     knowledgeCreate:(title,body)=>ipcRenderer.invoke('samith:knowledge-create',title,body),
     knowledgeUpdate:(id,revision,title,body)=>ipcRenderer.invoke('samith:knowledge-update',id,revision,title,body),
     knowledgeDelete:(id,revision)=>ipcRenderer.invoke('samith:knowledge-delete',id,revision),

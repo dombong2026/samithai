@@ -32,3 +32,5 @@ PDF support uses a pinned local PDF.js build. The desktop npm commands prepare t
 Use **Search conversations** in the sidebar to find saved title or message text, without Ollama or network access. Select a result to open it. **Use as draft** fills an empty composer with a saved message; it never sends or replaces an unsent draft. Select Text, Markdown or JSON before choosing Export; the native save dialog selects the destination. Exported files are plaintext and may contain private information. No website, account, sync or new data schema is needed. See [workspace history](../../docs/ai/WORKSPACE_HISTORY.md).
 
 The private knowledge library stores bounded reviewed excerpts in a separate local file; Web is not required. See [Knowledge library](../../docs/ai/KNOWLEDGE_LIBRARY.md).
+
+Phase 5C2 adds revision-checked selection and comparison of up to three local knowledge excerpts, with labeled unsent draft and no Web dependency.

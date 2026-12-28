@@ -27,6 +27,7 @@ final class AiKnowledgeTest extends TestCase
         $requests = [
             ['GET', route('ai.knowledge.index'), []],
             ['POST', route('ai.knowledge.search'), ['query'=>'source']],
+            ['POST', route('ai.knowledge.selection'), ['sources'=>[['id'=>$id,'revision'=>0]]]],
             ['POST', route('ai.knowledge.create'), ['title'=>'Source','body'=>'Text']],
             ['GET', route('ai.knowledge.show',$id), []],
             ['PATCH', route('ai.knowledge.update',$id), ['title'=>'Source','body'=>'Text','revision'=>0]],
@@ -97,6 +98,47 @@ final class AiKnowledgeTest extends TestCase
             $this->postJson(route('ai.knowledge.search'),$data)->assertUnprocessable();
         }
         $this->assertDatabaseCount('ai_knowledge_sources',0);
+        Http::assertNothingSent();
+    }
+
+    public function test_selection_is_atomic_ordered_revision_checked_and_owner_scoped(): void
+    {
+        $owner = User::factory()->create();
+        $outsider = User::factory()->create();
+        $store = app(AiKnowledgeStore::class);
+        $first = $store->create($owner->id, 'Original policy', "Policy line one\nPolicy line two");
+        $second = $store->create($owner->id, 'ខ្មែរ', 'Second text');
+        $private = $store->create($outsider->id, 'Other account', 'Do not disclose');
+        $this->actingAs($owner);
+        $pick = fn ($s) => ['id'=>$s->id,'revision'=>$s->revision];
+        $url = route('ai.knowledge.selection');
+        $this->postJson($url,['sources'=>[$pick($second),$pick($first)]])->assertOk()
+            ->assertHeader('Cache-Control','no-store, private')->assertJsonCount(2,'sources')
+            ->assertJsonPath('sources.0.id',$second->id)->assertJsonPath('sources.0.title','ខ្មែរ')
+            ->assertJsonPath('sources.1.body',"Policy line one\nPolicy line two")
+            ->assertJsonMissingPath('sources.1.user_id');
+        $this->postJson($url,['sources'=>[$pick($first),$pick($private)]])->assertStatus(409)->assertExactJson(['code'=>'conflict']);
+        $this->postJson($url,['sources'=>[$pick($first),['id'=>(string) Str::uuid(),'revision'=>0]]])->assertStatus(409)->assertExactJson(['code'=>'conflict']);
+        $original = $pick($first);
+        $updated = $store->update($first,0,'Revised','New text');
+        $this->postJson($url,['sources'=>[$original,$pick($second)]])->assertStatus(409)->assertExactJson(['code'=>'conflict']);
+        $this->postJson($url,['sources'=>[$pick($updated),$pick($second)]])->assertOk()->assertJsonPath('sources.0.body','New text');
+        $store->delete($second,0);
+        $this->postJson($url,['sources'=>[$pick($updated),$pick($second)]])->assertStatus(409)->assertExactJson(['code'=>'conflict']);
+        Http::assertNothingSent();
+    }
+
+    public function test_selection_rejects_invalid_duplicates_and_unbounded_requests(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $pick = ['id'=>(string) Str::uuid(),'revision'=>0];
+        $url = route('ai.knowledge.selection');
+        foreach ([[],['sources'=>[]],['sources'=>[$pick,$pick]],['sources'=>array_fill(0,4,$pick)],
+            ['sources'=>[['id'=>'invalid','revision'=>0]]],['sources'=>[['id'=>$pick['id'],'revision'=>'0']]],
+            ['sources'=>[['id'=>$pick['id'],'revision'=>-1]]],['sources'=>[$pick+['body'=>'Injected']]],
+            ['sources'=>[$pick],'user_id'=>123]] as $input) {
+            $this->postJson($url,$input)->assertUnprocessable();
+        }
         Http::assertNothingSent();
     }
 

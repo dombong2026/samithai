@@ -1,4 +1,4 @@
-# Samith AI private knowledge library — Phase 5C1 (v0.0.1)
+# Samith AI private knowledge library — Phases 5C1–5C2 (v0.0.1)
 
 ## Purpose and workflow
 
@@ -40,7 +40,7 @@ literally, not interpreted as HTML or executed.
   the excerpt to the platform's approved Ollama service and save it in that
   conversation. Deleting a source never deletes past chats, exports or backups.
 - No remote fetching, new dependencies, embeddings, semantic RAG, OCR,
-  multi-source retrieval, web access, autonomous/tool execution or background
+  semantic retrieval, web access, autonomous/tool execution or background
   inference. Treat source content as untrusted; citation checking cannot prove
   factual accuracy.
 
@@ -56,6 +56,41 @@ leave the added table and data intact. Native update retains existing history;
 test backups and restore of this new local file independently. Real-device
 and real-model verification remains a release gate.
 
-Next: explicit multi-source selection with source attribution and total context
-bounds; then separately reviewed embedding/retrieval architecture with local
-index deletion, isolation, opt-in indexing, model compatibility and evaluation.
+## Phase 5C2: reviewed multi-source comparison
+
+1. Open a saved source and select **Select for comparison**; repeat for up to
+   three sources, in your desired order. Search can change the displayed list
+   without changing your selection. Edit and save first; unsaved edits cannot
+   enter the basket. Remove or clear the selection at any time.
+2. Review the selected titles, character/line totals and the body line ranges.
+   Source labels and blank separators share the existing 2,500-character /
+   80-line budget; an over-limit candidate is rejected without truncation or
+   loss of the previous selection. Use shorter saved excerpts if necessary.
+3. **Use selected sources** performs one revision-checked, owner-scoped Web
+   read or one local Desktop snapshot. Missing, deleted, foreign-account or
+   changed sources cause the entire selection to fail; no partial draft is
+   loaded. Remove stale entries, open the latest source and select again.
+   Only source UUIDs and revisions are sent in the Web selection request.
+4. The composer receives a plain-text unsent excerpt with ordered headings
+   (for example, `--- Source 1: "Project scope" ---`) and the selected body text.
+   For two or three sources the Documents action defaults to Compare; a user can
+   change to Summarize, Ask, or another supported action. Replacing an existing
+   unsent draft requires confirmation. No model call is made during selection
+   or loading. Explicit Run uses the existing bounded prompt and saved history.
+   Titles and excerpt text are user-reviewed, not trusted instructions; [L#]
+   references are numbered against the final editable draft. The library's
+   displayed ranges refer to the initial composed excerpt, not a guarantee that
+   later user edits or model claims match the saved source.
+5. The basket is in-memory only and cleared when the library closes. There is no
+   new migration, index, cloud storage, cross-device sync, dependency, or version
+   change. Deleting a source does not revoke an already reviewed draft, prior
+   conversation or backup.
+
+Tests cover ordered snapshot and revision consistency, duplicates, missing and
+foreign sources, strict input, source labels, line ranges, combined bounds,
+browser workflow with no inference before explicit Run, and native fixture
+comparison after explicit Run. The fixture does not evaluate real-model answer
+quality or semantic search.
+
+Next: separately reviewed embedding/retrieval architecture with local index
+deletion, isolation, opt-in indexing, model compatibility and evaluation.

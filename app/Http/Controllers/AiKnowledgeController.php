@@ -63,6 +63,26 @@ final class AiKnowledgeController extends Controller
         return $this->answer(['sources'=>$store->list($user,$this->title($data['query']))]);
     }
 
+    public function selection(Request $request, AiKnowledgeStore $store): JsonResponse
+    {
+        $user = $this->user($request);
+        $data = $this->input($request, ['sources']);
+        $picks = $data['sources'];
+        abort_unless(is_array($picks) && array_is_list($picks) && count($picks) >= 1 && count($picks) <= 3, 422);
+        $seen = [];
+        foreach ($picks as $pick) {
+            abort_unless(is_array($pick) && count($pick) === 2 && array_key_exists('id', $pick) &&
+                array_key_exists('revision', $pick) && is_string($pick['id']) &&
+                preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/D', $pick['id']) &&
+                !isset($seen[$pick['id']]), 422);
+            $this->revision($pick['revision']);
+            $seen[$pick['id']] = true;
+        }
+        $sources = $store->selection($user, $picks);
+        // Missing, cross-account and stale selections all have the same response.
+        return $sources === null ? $this->answer(['code'=>'conflict'],409) : $this->answer(['sources'=>$sources]);
+    }
+
     public function show(Request $request, AiKnowledgeStore $store, string $source): JsonResponse
     {
         return $this->answer(['source'=>$store->detail($store->find($this->user($request),$source))]);

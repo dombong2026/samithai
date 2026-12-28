@@ -20,8 +20,9 @@ async function run(){
             const comparison=prompt.startsWith('Compare the supplied source excerpts.');
             const office=comparison&&prompt.includes('L2: Quarter report\nL3: Profit improved.')&&prompt.includes('L7: A1: Revenue | B1: 42 | C1: [formula omitted]')&&prompt.includes('L12: Milestone\nL13: Next steps')&&!prompt.includes('private-')&&!prompt.includes('999');
             const pdf=comparison&&prompt.includes('L2: --- PDF page 1 ---\nL3: Fixture first page.\nL4: --- PDF page 2 ---\nL5: Fixture second page.')&&prompt.includes('L8: Comparison text')&&!prompt.includes('private-');
-            if(data.messages.length!==1||!(summary||office||pdf||(sources&&(question||comparison)))){res.writeHead(400);res.end();return;}
-                res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame(pdf?'PDF fixture result [L3] [L5] [L8]':office?'Office fixture result [L2] [L7] [L12]':summary?'Document fixture result [L1]':'Document fixture result [L2] [L5]',true));return;
+            const knowledge=comparison&&prompt.includes('L1: --- Source 1: "Fixture source" ---\nL2: Saved source fixture: ខ្មែរ\nL3: \nL4: --- Source 2: "Second fixture" ---\nL5: Second reviewed excerpt');
+            if(data.messages.length!==1||!(summary||office||pdf||knowledge||(sources&&(question||comparison)))){res.writeHead(400);res.end();return;}
+                res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame(knowledge?'Knowledge fixture result [L2] [L5]':pdf?'PDF fixture result [L3] [L5] [L8]':office?'Office fixture result [L2] [L7] [L12]':summary?'Document fixture result [L1]':'Document fixture result [L2] [L5]',true));return;
             }
             const task=prompt.match(/\n\nUser input:\nfixture (writer|developer|translator)$/);
             if(task){

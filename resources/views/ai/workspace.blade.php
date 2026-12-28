@@ -179,6 +179,17 @@
             </form>
             <p id="knowledge-list-status" class="knowledge-caption" role="status"></p>
             <div id="knowledge-list" class="knowledge-list"></div>
+            <div id="knowledge-basket" class="knowledge-basket" hidden>
+                <h3 data-knowledge-label="selected">Selected sources</h3>
+                <p id="knowledge-selection-count" class="knowledge-caption" role="status"></p>
+                <ol id="knowledge-selection-list" class="knowledge-selection-list"></ol>
+                <p class="knowledge-caption" data-knowledge-label="selectionHelp">Choose up to three saved sources. Titles and excerpts share the document limit.</p>
+                <div class="knowledge-actions">
+                    <button type="button" id="knowledge-use-selection" class="knowledge-button knowledge-primary" data-knowledge-label="useSelected">Use selected sources</button>
+                    <button type="button" id="knowledge-clear-selection" class="knowledge-button" data-knowledge-label="clearSelected">Clear selection</button>
+                </div>
+                <p id="knowledge-selection-notice" class="knowledge-caption" role="status"></p>
+            </div>
         </section>
         <form id="knowledge-editor" class="knowledge-panel">
             <button type="button" id="knowledge-copy" class="knowledge-button" data-knowledge-label="copy">Copy current document excerpt</button>
@@ -190,6 +201,7 @@
             <div class="knowledge-actions">
                 <button type="submit" id="knowledge-save" class="knowledge-button knowledge-primary" data-knowledge-label="save">Save source</button>
                 <button type="button" id="knowledge-use" class="knowledge-button" data-knowledge-label="use">Use as document draft</button>
+                <button type="button" id="knowledge-add" class="knowledge-button" data-knowledge-label="add">Select for comparison</button>
                 <button type="button" id="knowledge-delete" class="knowledge-button knowledge-danger" data-knowledge-label="remove">Delete source</button>
             </div>
             <p id="knowledge-status" class="knowledge-caption" role="status"></p>

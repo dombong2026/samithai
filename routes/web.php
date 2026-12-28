@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/conversations', [AiConversationController::class, 'index'])->middleware('throttle:60,1,ai-history-read')->name('conversations.index');
         Route::get('/knowledge', [AiKnowledgeController::class, 'index'])->middleware('throttle:30,1,ai-knowledge-read')->name('knowledge.index');
         Route::post('/knowledge/search', [AiKnowledgeController::class, 'search'])->middleware('throttle:12,1,ai-knowledge-search')->name('knowledge.search');
+        Route::post('/knowledge/selection', [AiKnowledgeController::class, 'selection'])->middleware('throttle:12,1,ai-knowledge-selection')->name('knowledge.selection');
         Route::post('/knowledge', [AiKnowledgeController::class, 'create'])->middleware('throttle:20,1,ai-knowledge-write')->name('knowledge.create');
         Route::get('/knowledge/{source}', [AiKnowledgeController::class, 'show'])->whereUuid('source')->middleware('throttle:30,1,ai-knowledge-read')->name('knowledge.show');
         Route::patch('/knowledge/{source}', [AiKnowledgeController::class, 'update'])->whereUuid('source')->middleware('throttle:20,1,ai-knowledge-write')->name('knowledge.update');

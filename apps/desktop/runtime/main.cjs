@@ -54,6 +54,7 @@ function installHandlers(){
     expose('samith:state',()=>history.snapshot(),{needsStorage:true});
     expose('samith:knowledge-list',query=>({sources:knowledge.list(query)}));
     expose('samith:knowledge-show',id=>({source:knowledge.get(id)}));
+    expose('samith:knowledge-selection',picks=>({sources:knowledge.selection(picks)}));
     expose('samith:knowledge-create',async(title,body)=>({source:await knowledge.create(title,body)}),{mutation:true});
     expose('samith:knowledge-update',async(id,revision,title,body)=>({source:await knowledge.update(id,revision,title,body)}),{mutation:true});
     expose('samith:knowledge-delete',async(id,revision)=>({deleted:await knowledge.remove(id,revision)}),{mutation:true});
@@ -259,9 +260,29 @@ async function createWindow(){
                 const detail=savedSource?await window.samithLocal.knowledgeShow(savedSource.id):null;
                 k('use').click();
                 const libraryDraft=await waitFor(()=>!k('dialog').open&&prompt.value===excerpt&&document.getElementById('task-mode').value==='document');
+                prompt.value='';prompt.dispatchEvent(new Event('input',{bubbles:true}));
+                k('open').click();
+                const reopened=await waitFor(()=>k('dialog').open&&k('list').querySelectorAll('button').length===1&&!k('title').disabled);
+                k('list').querySelector('button')?.click();
+                const firstReady=await waitFor(()=>!k('add').disabled&&k('title').value==='Fixture source');
+                k('add').click();k('new').click();
+                k('title').value='Second fixture';k('title').dispatchEvent(new Event('input',{bubbles:true}));
+                k('body').value='Second reviewed excerpt';k('body').dispatchEvent(new Event('input',{bubbles:true}));
+                k('save').click();
+                const secondReady=await waitFor(()=>k('title').value==='Second fixture'&&!k('add').disabled&&k('list').querySelectorAll('button').length===2);
+                k('add').click();
+                const basketReady=await waitFor(()=>k('selection-list').querySelectorAll('li').length===2&&!k('use-selection').disabled);
+                const sourcesBefore=await window.samithLocal.knowledgeList('');
+                k('use-selection').click();
+                const expectedDraft=['--- Source 1: "Fixture source" ---',excerpt,'','--- Source 2: "Second fixture" ---','Second reviewed excerpt'].join(String.fromCharCode(10));
+                const pickedDraft=await waitFor(()=>!k('dialog').open&&prompt.value===expectedDraft&&document.getElementById('task-primary').value==='compare');
                 const afterLibrary=await window.samithLocal.state();
-                const removed=savedSource?await window.samithLocal.knowledgeDelete(savedSource.id,savedSource.revision):null;
-                const knowledgeChecked=libraryOpened&&librarySaved&&libraryFound&&savedSource&&!Object.hasOwn(savedSource,'body')&&detail?.ok&&detail.data.source.body===excerpt&&libraryDraft&&afterLibrary.ok&&afterLibrary.data.conversations.length===9&&removed?.ok&&removed.data.deleted;
+                send.click();
+                const comparisonSaved=await waitFor(()=>stop.hidden&&!prompt.value&&document.getElementById('messages').textContent.includes('Knowledge fixture result [L2] [L5]'));
+                const afterComparison=await window.samithLocal.state();
+                let removed=true;
+                for(const item of sourcesBefore.ok?sourcesBefore.data.sources:[]){const result=await window.samithLocal.knowledgeDelete(item.id,item.revision);removed=removed&&result.ok&&result.data.deleted;}
+                const knowledgeChecked=libraryOpened&&librarySaved&&libraryFound&&savedSource&&!Object.hasOwn(savedSource,'body')&&detail?.ok&&detail.data.source.body===excerpt&&libraryDraft&&reopened&&firstReady&&secondReady&&basketReady&&pickedDraft&&afterLibrary.ok&&afterLibrary.data.conversations.length===9&&comparisonSaved&&afterComparison.ok&&afterComparison.data.conversations.length===10&&afterComparison.data.conversations[0].messages[0].content.includes('L5: Second reviewed excerpt')&&removed;
                 streamChecked=knowledgeChecked&&workflowChecked&&ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
             }
             return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer,khmerFont};

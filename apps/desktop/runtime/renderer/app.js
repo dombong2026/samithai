@@ -483,14 +483,15 @@ const resultData=async pending=>{
 globalThis.SamithKnowledgeLibrary.mount({
  platform:'desktop',canOpen:()=>!working&&!loading&&!readingDocument,
  readDraft:()=>docMode()&&!readingDocument&&docValid($('prompt').value)?docText($('prompt').value):null,
- useDraft:(body,confirmation)=>{
+ useDraft:(body,confirmation,compare=false)=>{
    if(working||loading||!storage||readingDocument||!docValid(body))return false;
    if(hasDraft()&&!window.confirm(confirmation))return false;
-   $('task-mode').value='document';renderTask(true);$('document-question').value='';$('prompt').value=body;
+   $('task-mode').value='document';renderTask(true);if(compare)$('task-primary').value='compare';$('document-question').value='';$('prompt').value=body;
    documentNotice(taskLabels[lang].document.loaded);sync();setView('chat');return true;
  },focusDraft:()=>$('prompt').focus(),
  transport:{
   list:q=>resultData(api.knowledgeList(q)),show:id=>resultData(api.knowledgeShow(id)),
+  selection:picks=>resultData(api.knowledgeSelection(picks)),
   create:(title,body)=>resultData(api.knowledgeCreate(title,body)),
   update:(id,revision,title,body)=>resultData(api.knowledgeUpdate(id,revision,title,body)),
   remove:(id,revision)=>resultData(api.knowledgeDelete(id,revision))
