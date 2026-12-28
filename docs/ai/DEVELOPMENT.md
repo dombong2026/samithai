@@ -63,3 +63,12 @@ Existing production data and private files remain untouched by source cleanup. A
 ## Development procedure
 
 Use reviewed branches and PRs into main; no direct untested overwrites or force-push. Run PHP acceptance, PHP 8.3–8.5, MySQL/browser, streamed fixture browser, dependency audit, synthetic restore, queue and three native architecture tests. Build web-only checksummed package and review visual artifacts. The workflows must test the exact candidate. Report queued/failed/missing checks as such. Fixture output is not real-model proof. Native CI packages are development previews, not signed releases. Keep release gates and this file updated on each substantive PR. Live deployment is separate from GitHub merge.
+
+## Separate developer API pilot (Web only)
+
+The proposed `/developer` portal adds account access requests, administrator review,
+hashed one-time API keys with expiry/revocation, aggregate request metadata and
+bounded bearer-authenticated model listing and text chat. It is disabled by
+default independently of WebUI inference. No desktop changes, upstream exposure,
+automatic activation, new dependency, billing or fabricated token accounting.
+See [Developer API](DEVELOPER_API.md) for scope, security and capacity gates.

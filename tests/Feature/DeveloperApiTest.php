@@ -1,0 +1,158 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+final class DeveloperApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const TAGS = 'http://127.0.0.1:11434/api/tags';
+    private const SHOW = 'http://127.0.0.1:11434/api/show';
+    private const CHAT = 'http://127.0.0.1:11434/api/chat';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['developer_api.enabled' => true, 'ai_workspace.enabled' => true,
+            'ai_workspace.models' => ['test:local'], 'samith.require_verified_email' => false]);
+        Http::preventStrayRequests();
+    }
+
+    private function admin(): User
+    {
+        $user = User::factory()->create();
+        $user->forceFill(['role'=>'admin'])->save();
+
+        return $user;
+    }
+
+    private function approved(User $user): void
+    {
+        DB::table('developer_accounts')->insert(['user_id'=>$user->id,'status'=>'approved','created_at'=>now(),'updated_at'=>now()]);
+    }
+
+    private function token(User $user, array $overrides = []): string
+    {
+        $token = 'sai_'.bin2hex(random_bytes(32));
+        DB::table('developer_api_tokens')->insert([...[
+            'user_id'=>$user->id,'label'=>'Test key','prefix'=>substr($token,0,12),
+            'token_hash'=>hash('sha256',$token),'expires_at'=>now()->addDays(30),
+            'created_at'=>now(),'updated_at'=>now(),
+        ], ...$overrides]);
+
+        return $token;
+    }
+
+    public function test_portal_approval_one_time_key_and_owner_isolation(): void
+    {
+        $member = User::factory()->create();
+        $second = User::factory()->create();
+        $this->get('/developer')->assertRedirect(route('login'));
+        $this->actingAs($member)->get('/developer')->assertOk()->assertSee('Developer portal');
+        $this->withSession(['samith_locale'=>'km'])->get('/developer')->assertOk()->assertSee('ផតថលអ្នកអភិវឌ្ឍន៍');
+        $this->withSession(['samith_locale'=>'en'])->post(route('developer.access'))->assertRedirect(route('developer'));
+        $this->assertDatabaseHas('developer_accounts', ['user_id'=>$member->id,'status'=>'requested']);
+        $this->post(route('developer.tokens.create'), ['label'=>'CLI', 'expires'=>30, 'current_password'=>'password'])->assertForbidden();
+        $this->get(route('dashboard.developers'))->assertForbidden();
+        $this->put(route('dashboard.developers.status', $member), ['status'=>'approved'])->assertForbidden();
+
+        $this->actingAs($this->admin())->get(route('dashboard.developers'))->assertOk();
+        $this->put(route('dashboard.developers.status', $member), ['status'=>'approved'])->assertRedirect();
+        $this->assertDatabaseHas('developer_accounts', ['user_id'=>$member->id,'status'=>'approved']);
+        $this->actingAs($member)->post(route('developer.tokens.create'), ['label'=>'CLI', 'expires'=>30, 'current_password'=>'wrong'])->assertSessionHasErrors('current_password');
+        $response = $this->actingAs($member)->post(route('developer.tokens.create'), ['label'=>'CLI', 'expires'=>30, 'current_password'=>'password']);
+        $response->assertOk()->assertHeader('Cache-Control','no-store, private')->assertHeader('Referrer-Policy','no-referrer');
+        $this->assertSame(1, preg_match('/sai_[a-f0-9]{64}/', $response->getContent(), $match));
+        $secret = $match[0];
+        $row = DB::table('developer_api_tokens')->where('user_id',$member->id)->first();
+        $this->assertSame(hash('sha256',$secret),$row->token_hash);
+        $this->assertNotSame($secret,$row->token_hash);
+        $this->get('/developer')->assertOk()->assertSee('CLI')->assertDontSee($secret)->assertDontSee($row->token_hash);
+
+        $this->actingAs($second)->get('/developer')->assertOk()->assertDontSee('CLI')->assertDontSee($secret);
+        $this->delete(route('developer.tokens.revoke',$row->id))->assertNotFound();
+        $this->actingAs($member)->delete(route('developer.tokens.revoke',$row->id))->assertRedirect(route('developer'));
+        $this->assertNotNull(DB::table('developer_api_tokens')->where('id',$row->id)->value('revoked_at'));
+        Http::assertNothingSent();
+    }
+
+    public function test_disabled_key_expiration_revocation_and_role_are_fail_closed(): void
+    {
+        $member = User::factory()->create();
+        $this->approved($member);
+        $key = $this->token($member);
+        config(['developer_api.enabled'=>false]);
+        $this->withToken($key)->getJson('/api/v1/models')->assertStatus(503);
+        $this->actingAs($member)->post(route('developer.tokens.create'), ['label'=>'No', 'expires'=>30, 'current_password'=>'password'])->assertStatus(503);
+        config(['developer_api.enabled'=>true,'ai_workspace.enabled'=>false]);
+        $this->withToken($key)->getJson('/api/v1/models')->assertStatus(503);
+        config(['ai_workspace.enabled'=>true]);
+
+        $this->withToken($this->token($member, ['expires_at'=>now()->subDay()]))->getJson('/api/v1/models')->assertUnauthorized();
+        $this->withToken($this->token($member, ['revoked_at'=>now()]))->getJson('/api/v1/models')->assertUnauthorized();
+        $this->actingAs($this->admin())->put(route('dashboard.developers.status',$member), ['status'=>'disabled'])->assertRedirect();
+        $this->withToken($key)->getJson('/api/v1/models')->assertUnauthorized();
+        $this->assertNotNull(DB::table('developer_api_tokens')->where('token_hash',hash('sha256',$key))->value('revoked_at'));
+        $this->actingAs($member)->post(route('developer.access'))->assertRedirect();
+        $this->assertDatabaseHas('developer_accounts',['user_id'=>$member->id,'status'=>'disabled']);
+        $this->actingAs($this->admin())->put(route('dashboard.developers.status',$member), ['status'=>'approved'])->assertRedirect();
+        $this->withToken($key)->getJson('/api/v1/models')->assertUnauthorized();
+        Http::assertNothingSent();
+    }
+
+    public function test_bearer_only_private_allowlist_and_shared_inference_lock(): void
+    {
+        $member=User::factory()->create();
+        $this->approved($member);
+        $key=$this->token($member);
+        $this->actingAs($member)->getJson('/api/v1/models')->assertUnauthorized();
+        $this->getJson('/api/v1/models?token='.$key)->assertUnauthorized();
+        $this->withToken('sai_'.str_repeat('0',64))->getJson('/api/v1/models')->assertUnauthorized();
+        Http::assertNothingSent();
+
+        Http::fake([
+            self::TAGS=>Http::response(['models'=>[['name'=>'test:local','size'=>100],['name'=>'other:latest','size'=>100]]]),
+            self::SHOW=>Http::response(['capabilities'=>['completion']]),
+            self::CHAT=>Http::response(['message'=>['role'=>'assistant','content'=>'Actual fixture reply']]),
+        ]);
+        $this->withToken($key)->getJson('/api/v1/models')->assertOk()
+            ->assertExactJson(['models'=>['test:local']])->assertHeader('Cache-Control','no-store, private');
+        $data=['model'=>'test:local','messages'=>[['role'=>'user','content'=>'Hello']]];
+        $lock=Cache::lock('samith-ai-v2:inference',110);
+        $this->assertTrue($lock->get());
+        try {
+            $this->withToken($key)->postJson('/api/v1/chat',$data)->assertStatus(429);
+        } finally {
+            $lock->release();
+        }
+        $this->withToken($key)->postJson('/api/v1/chat',$data)->assertOk()
+            ->assertExactJson(['message'=>['role'=>'assistant','content'=>'Actual fixture reply']]);
+        Http::assertSentCount(4); // listing, tags, show, chat; busy did not contact engine
+        $this->withToken($this->token($member))->postJson('/api/v1/chat',$data)->assertStatus(429);
+        Http::assertSentCount(4);
+        $this->assertSame(3,(int) DB::table('developer_api_tokens')->where('token_hash',hash('sha256',$key))->value('request_count'));
+    }
+
+    public function test_api_rejects_unknown_parameters_and_enforces_active_key_limit(): void
+    {
+        $member=User::factory()->create();
+        $this->approved($member);
+        $key=$this->token($member);
+        $this->token($member); $this->token($member);
+        $this->actingAs($member)->post(route('developer.tokens.create'),['label'=>'Fourth','expires'=>30, 'current_password'=>'password'])->assertSessionHasErrors('label');
+        $this->withToken($key)->postJson('/api/v1/chat',[
+            'model'=>'test:local','messages'=>[['role'=>'user','content'=>'Hello']],'stream'=>true,
+        ])->assertUnprocessable();
+        $this->withToken($key)->postJson('/api/v1/chat',[
+            'model'=>'unapproved:latest','messages'=>[['role'=>'user','content'=>'Hello']],
+        ])->assertUnprocessable();
+        Http::assertNothingSent();
+    }
+}

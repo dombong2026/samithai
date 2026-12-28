@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Support\AiConversationStore;
 use App\Support\AiDocumentPrompt;
+use App\Support\AiLanguagePreference;
 use App\Support\AiStreamCancelled;
 use App\Support\AiTaskPrompt;
 use App\Support\HostedOllama;
@@ -67,6 +68,9 @@ final class AiTurnController extends Controller
         }
         $key = $this->cancelKey($user, $conversation, $data['operation']);
         $context = $store->context($chat, $prompt);
+        if ($task === null) {
+            $context = AiLanguagePreference::context($context, $source, app()->getLocale());
+        }
 
         return response()->stream(function () use ($store, $ollama, $chat, $revision, $context, $data, $prompt, $key, $source, $task): void {
             $previousAbort = ignore_user_abort(true);

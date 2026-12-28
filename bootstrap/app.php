@@ -8,16 +8,26 @@ use Illuminate\Http\Request;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        apiPrefix: 'api/v1',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->api(append: [\App\Http\Middleware\SecurityHeaders::class]);
         $middleware->web(append: [\App\Http\Middleware\ApplyLocale::class, \App\Http\Middleware\SecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash([
             'current_password', 'password', 'password_confirmation',
         ]);
+        $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response) {
+            if (request()->is('api/v1', 'api/v1/*', 'developer', 'developer/*')) {
+                $response->headers->set('Cache-Control', 'private, no-store');
+                $response->headers->set('Referrer-Policy', 'no-referrer');
+            }
+            return $response;
+        });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

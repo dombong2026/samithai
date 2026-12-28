@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\{AccountController, AiConversationController, AiKnowledgeController, AiKnowledgeIndexController, AiTurnController, AiWorkspaceController, AuthController, AuthSecurityController, LanguageController, SupportController};
 use App\Http\Controllers\Dashboard\UsersController;
+use App\Http\Controllers\DeveloperController;
 use Illuminate\Support\Facades\Route;
 
 // Only this fixed worker response permits compilation of the bounded WASM core.
@@ -45,6 +46,16 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/email/verification-notification', [AuthSecurityController::class, 'resend'])
         ->middleware('throttle:3,1')->name('verification.send');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/developer', [DeveloperController::class, 'index'])->name('developer');
+    Route::post('/developer/access', [DeveloperController::class, 'requestAccess'])
+        ->middleware([\App\Http\Middleware\RequireVerifiedEmailWhenEnabled::class, 'throttle:5,60,developer-access'])->name('developer.access');
+    Route::post('/developer/tokens', [DeveloperController::class, 'createToken'])
+        ->middleware([\App\Http\Middleware\RequireVerifiedEmailWhenEnabled::class, 'throttle:5,60,developer-token'])->name('developer.tokens.create');
+    Route::delete('/developer/tokens/{token}', [DeveloperController::class, 'revokeToken'])
+        ->whereNumber('token')->middleware('throttle:20,1,developer-revoke')->name('developer.tokens.revoke');
+    Route::get('/dashboard/developers', [DeveloperController::class, 'adminIndex'])->name('dashboard.developers');
+    Route::put('/dashboard/developers/{user}', [DeveloperController::class, 'adminStatus'])
+        ->middleware('throttle:10,1,developer-admin')->name('dashboard.developers.status');
     Route::get('/account', [AccountController::class, 'settings'])->name('account');
     Route::get('/account/settings', [AccountController::class, 'settings'])->name('account.settings');
     Route::put('/account/settings', [AccountController::class, 'saveSettings'])->middleware('throttle:8,1')->name('account.settings.update');

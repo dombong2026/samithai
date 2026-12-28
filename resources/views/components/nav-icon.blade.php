@@ -45,6 +45,14 @@
 <path d="M12 5v14M5 12h14"/>@break
 @case('edit')
 <path d="M4 20h5L20 9l-5-5L4 15v5zM13 6l5 5"/>@break
+@case('send')
+<path d="M3.5 4.5 21 12 3.5 19.5 7 12zM7 12h14"/>@break
+@case('refresh')
+<path d="M20 10a8 8 0 1 0-2 7M20 4v6h-6"/>@break
+@case('arrow-down')
+<path d="M12 4v15m-6-6 6 6 6-6"/>@break
+@case('key')
+<circle cx="8" cy="10" r="5"/><path d="m12 13 8 8m-4-4 3-3m-6 0 3-3"/>@break
 @case('spark')
 <path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z"/>@break
 @default

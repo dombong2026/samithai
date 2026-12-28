@@ -17,6 +17,7 @@
             <a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><x-nav-icon name="spark"/></span><span>Samith AI</span></a>
             <button type="button" class="ai-new-chat" id="ai-new-chat"><x-nav-icon name="plus"/> {{ __('ai.new_chat') }}</button>
             <nav class="ai-nav" aria-label="{{ __('webui.ai_tools') }}">
+                <h2 class="ai-nav-heading">{{ __('ai.nav_tools') }}</h2>
                 @foreach($tools as $tool => $icon)
                     <button type="button" class="ai-tool-link" data-entry-tool="{{ $tool }}" aria-pressed="{{ $tool === 'assistant' ? 'true' : 'false' }}" data-title="{{ $tool === 'assistant' ? __('ai.greeting') : __('ai.tasks.'.$tool.'.label') }}" data-description="{{ __('webui.tools.'.$tool) }}" data-placeholder="{{ $tool === 'assistant' ? __('ai.prompt_placeholder') : __('ai.tasks.'.$tool.'.placeholder') }}"><x-nav-icon :name="$icon"/> {{ __('ai.tasks.'.($tool === 'assistant' ? $tool : $tool.'.label')) }}</button>
                 @endforeach
@@ -27,7 +28,9 @@
             </section>
             <div class="ai-sidebar-bottom">
                 @auth
+                    <h2 class="ai-nav-heading">{{ __('ai.nav_account') }}</h2>
                     <a class="ai-account" href="{{ route('account.settings') }}"><x-nav-icon name="system"/><span>{{ __('ai.account') }}</span></a>
+                    @if(\Illuminate\Support\Facades\Route::has('developer'))<a class="ai-account" href="{{ route('developer') }}"><x-nav-icon name="key"/><span>{{ __('developer.title') }}</span></a>@endif
                     @if(auth()->user()->isAdmin())<a class="ai-account" href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/><span>{{ __('ai.admin') }}</span></a>@endif
                     <div class="ai-account"><x-nav-icon name="account"/><span>{{ auth()->user()->name }}</span></div>
                     <form action="{{ route('logout') }}" method="post">@csrf<button class="ai-logout" type="submit"><x-nav-icon name="logout"/> {{ __('ai.sign_out') }}</button></form>
@@ -35,6 +38,7 @@
                     <a class="ai-logout" href="{{ route('login') }}"><x-nav-icon name="account"/> {{ __('ui.login') }}</a>
                     <a class="ai-logout" href="{{ route('register') }}"><x-nav-icon name="plus"/> {{ __('ui.register') }}</a>
                 @endauth
+                <h2 class="ai-nav-heading">{{ __('ai.nav_help') }}</h2>
                 <a class="ai-account" href="{{ route('support.center') }}"><x-nav-icon name="support"/><span>{{ __('ui.support') }}</span></a>
                 <a class="ai-account" href="{{ route('privacy') }}"><x-nav-icon name="policies"/><span>{{ __('ui.privacy') }}</span></a>
                 <details class="ai-entry-locales"><summary><x-nav-icon name="language"/> {{ config('samith.locales.'.app()->getLocale(), 'English') }}</summary>
@@ -58,7 +62,6 @@
                 </div>
             </header>
             <section id="ai-tools" class="ai-chat ai-entry-chat" aria-label="{{ __('ai.workspace') }}">
-                <div class="ai-model-bar"><label for="ai-model">{{ __('ai.model') }}</label><select id="ai-model" disabled><option>{{ __('ai.choose_model') }}</option></select></div>
                 <div class="ai-content">
                     <section class="ai-welcome" aria-labelledby="entry-heading">
                         <div class="ai-hero-mark"><x-nav-icon name="spark"/></div>
@@ -82,8 +85,11 @@
                 <div class="ai-composer-wrap">
                     <div class="ai-composer" aria-disabled="true">
                         <label for="ai-prompt" class="ai-sr-only">{{ __('ai.prompt_label') }}</label>
-                        <textarea id="ai-prompt" rows="3" disabled placeholder="{{ __('ai.prompt_placeholder') }}"></textarea>
-                        <div class="ai-composer-bottom"><span class="ai-composer-mode">{{ __('ai.hosted') }}</span><button type="button" class="ai-send" id="ai-send" disabled aria-label="{{ __('ai.send') }}">{{ __('ai.send') }} <span aria-hidden="true">↑</span></button></div>
+                        <textarea id="ai-prompt" rows="1" disabled placeholder="{{ __('ai.prompt_placeholder') }}"></textarea>
+                        <div class="ai-composer-bottom ai-entry-composer-bottom"><div class="ai-composer-actions">
+                            <label class="ai-sr-only" for="ai-model">{{ __('ai.model') }}</label><select class="ai-model-select" id="ai-model" disabled aria-label="{{ __('ai.model') }}"><option>{{ __('ai.choose_model') }}</option></select>
+                            <button type="button" class="ai-send ai-send-icon" id="ai-send" disabled aria-label="{{ __('ai.send') }}" title="{{ __('ai.send') }}"><x-nav-icon name="send"/></button>
+                        </div></div>
                     </div>
                     <p class="ai-privacy">{{ __('webui.privacy') }}</p>
                 </div>

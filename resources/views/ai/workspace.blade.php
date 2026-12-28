@@ -49,16 +49,16 @@
             <button type="button" class="ai-new-chat" id="ai-new-chat">
                 <x-nav-icon name="plus"/> {{ __('ai.new_chat') }}
             </button>
-            <nav class="ai-nav" aria-label="{{ __('ai.navigation') }}">
+            <nav class="ai-nav" aria-label="{{ __('ai.nav_tools') }}">
+                <h2 class="ai-nav-heading">{{ __('ai.nav_tools') }}</h2>
                 <button type="button" class="ai-tool-link" data-ai-tool="assistant" aria-pressed="true"><x-nav-icon name="spark"/> {{ __('ai.assistant') }}</button>
                 @foreach(['writer'=>'edit','developer'=>'pages','translator'=>'language','document'=>'pages'] as $tool => $icon)
                     <button type="button" class="ai-tool-link" data-ai-tool="{{ $tool }}" aria-pressed="false"><x-nav-icon :name="$icon"/> {{ __('ai.tasks.'.$tool.'.label') }}</button>
                 @endforeach
+            </nav>
+            <nav class="ai-nav" aria-label="{{ __('ai.nav_knowledge') }}">
+                <h2 class="ai-nav-heading">{{ __('ai.nav_knowledge') }}</h2>
                 <button type="button" class="ai-tool-link" id="knowledge-open"><x-nav-icon name="knowledge"/> <span data-knowledge-label="open">Knowledge library</span></button>
-                <a href="{{ route('account.settings') }}"><x-nav-icon name="account"/> {{ __('ai.account') }}</a>
-                @if(auth()->user()->isAdmin())
-                    <a href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>
-                @endif
             </nav>
             <section class="ai-history" aria-labelledby="ai-history-heading">
                 <div class="ai-history-heading"><h2 id="ai-history-heading">{{ __('ai.history') }}</h2>
@@ -70,6 +70,17 @@
                 <div id="ai-history-list" class="ai-history-list"></div>
             </section>
             <div class="ai-sidebar-bottom">
+                <nav class="ai-nav ai-account-nav" aria-label="{{ __('ai.nav_account') }}">
+                    <h2 class="ai-nav-heading">{{ __('ai.nav_account') }}</h2>
+                    <a href="{{ route('account.settings') }}"><x-nav-icon name="account"/> {{ __('ai.account') }}</a>
+                    @if(auth()->user()->isAdmin())
+                        <a href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>
+                    @endif
+                    @if(\Illuminate\Support\Facades\Route::has('developer'))
+                        <a href="{{ route('developer') }}"><x-nav-icon name="key"/> {{ __('developer.title') }}</a>
+                    @endif
+                </nav>
+                <h2 class="ai-nav-heading">{{ __('ai.nav_help') }}</h2>
                 <a class="ai-account" href="{{ route('support.center') }}"><x-nav-icon name="support"/> {{ __('ui.support') }}</a>
                 <a class="ai-account" href="{{ route('privacy') }}"><x-nav-icon name="policies"/> {{ __('ui.privacy') }}</a>
                 <div class="ai-account"><x-nav-icon name="account"/><span>{{ auth()->user()->name }}</span></div>
@@ -84,7 +95,6 @@
                 <button class="ai-icon-button" id="ai-menu" aria-label="{{ __('ai.toggle_sidebar') }}" aria-controls="ai-sidebar" aria-expanded="true"><x-nav-icon name="sidebar"/></button>
                 <span class="ai-header-title">{{ __('ai.workspace') }}</span>
                 <div class="ai-header-end">
-                    <span class="ai-mode"><span></span>{{ __('ai.hosted') }} <small>· {{ __('ai.alpha') }}</small></span>
                     <div class="ai-languages" aria-label="{{ __('ui.language') }}">
                         <a href="{{ route('language.switch','en') }}" lang="en" @if(app()->getLocale()==='en') aria-current="true" @endif>EN</a>
                         <a href="{{ route('language.switch','km') }}" lang="km" @if(app()->getLocale()==='km') aria-current="true" @endif>ខ្មែរ</a>
@@ -93,12 +103,6 @@
                 </div>
             </header>
             <section id="ai-tools" class="ai-chat" aria-label="{{ __('ai.assistant') }}">
-                <div class="ai-model-bar">
-                    <label for="ai-model">{{ __('ai.model') }}</label>
-                    <select id="ai-model" disabled><option value="">{{ __('ai.choose_model') }}</option></select>
-                    <button id="ai-refresh" class="ai-secondary" type="button">{{ __('ai.retry') }}</button>
-                    <span id="ai-model-status" class="ai-status" role="status">{{ __('ai.loading_models') }}</span>
-                </div>
                 <div class="ai-conversation-bar" id="ai-conversation-bar" hidden>
                     <h2 id="ai-conversation-title"></h2>
                     <div class="ai-conversation-actions">
@@ -115,7 +119,8 @@
                         <button type="button" class="ai-secondary ai-danger" id="ai-delete">{{ __('ai.delete') }}</button>
                     </div>
                 </div>
-                <div class="ai-content">
+                <div class="ai-transcript-region">
+                <div class="ai-content" id="ai-transcript" tabindex="0" aria-label="{{ __('ai.transcript') }}">
                     <section id="ai-welcome" class="ai-welcome">
                         <div class="ai-hero-mark"><x-nav-icon name="spark"/></div>
                         <h1>{{ __('ai.greeting') }}</h1>
@@ -128,17 +133,12 @@
                     </section>
                     <section id="ai-messages" class="ai-messages" hidden aria-label="{{ __('ai.assistant') }}" aria-live="off"></section>
                 </div>
+                <button type="button" id="ai-jump-latest" class="ai-jump-latest" hidden aria-label="{{ __('ai.jump_latest') }}" title="{{ __('ai.jump_latest') }}"><x-nav-icon name="arrow-down"/></button>
+                </div>
                 <div class="ai-composer-wrap">
                     <div id="ai-chat-status" class="ai-chat-status" role="status"></div>
+                    <span id="ai-model-status" class="ai-status ai-model-status" role="status">{{ __('ai.loading_models') }}</span>
                     <form class="ai-composer" id="ai-form" method="post">
-                        <div class="ai-task-choice">
-                            <label for="ai-task-mode">{{ __('ai.tasks.tool') }}</label>
-                            <select id="ai-task-mode">
-                                @foreach(['assistant','writer','developer','translator','document'] as $tool)
-                                    <option value="{{ $tool }}">{{ __('ai.tasks.'.($tool === 'assistant' ? $tool : $tool.'.label')) }}</option>
-                                @endforeach
-                            </select>
-                        </div>
                         <div id="ai-task-options" class="ai-task-options" hidden>
                             <label><span id="ai-task-primary-label"></span><select id="ai-task-primary"></select></label>
                             <label><span id="ai-task-secondary-label"></span><select id="ai-task-secondary"></select></label>
@@ -159,12 +159,22 @@
                             <p id="ai-document-privacy">{{ __('ai.tasks.document.webPrivacy') }}</p>
                         </div>
                         <label class="ai-sr-only" for="ai-prompt">{{ __('ai.prompt_label') }}</label>
-                        <textarea id="ai-prompt" name="prompt" rows="3" maxlength="4000" required placeholder="{{ __('ai.prompt_placeholder') }}"></textarea>
+                        <textarea id="ai-prompt" name="prompt" rows="1" maxlength="4000" required placeholder="{{ __('ai.prompt_placeholder') }}"></textarea>
                         <div class="ai-composer-bottom">
-                            <span class="ai-composer-mode">{{ __('ai.hosted') }}</span>
+                        <div class="ai-task-choice">
+                            <label for="ai-task-mode">{{ __('ai.tasks.tool') }}</label>
+                            <select id="ai-task-mode">
+                                @foreach(['assistant','writer','developer','translator','document'] as $tool)
+                                    <option value="{{ $tool }}">{{ __('ai.tasks.'.($tool === 'assistant' ? $tool : $tool.'.label')) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                             <div class="ai-composer-actions">
-                            <button id="ai-stop" class="ai-secondary" type="button" hidden>{{ __('ai.stop') }}</button>
-                            <button id="ai-send" class="ai-send" type="submit" disabled aria-label="{{ __('ai.send') }}"><span id="ai-send-label">{{ __('ai.send') }}</span> <span aria-hidden="true">↑</span></button>
+                                <button id="ai-stop" class="ai-secondary" type="button" hidden>{{ __('ai.stop') }}</button>
+                                <button id="ai-refresh" class="ai-composer-refresh ai-icon-button" type="button" aria-label="{{ __('ai.retry') }}" title="{{ __('ai.retry') }}"><x-nav-icon name="refresh"/></button>
+                                <label class="ai-sr-only" for="ai-model">{{ __('ai.model') }}</label>
+                                <select class="ai-model-select" id="ai-model" disabled aria-label="{{ __('ai.model') }}"><option value="">{{ __('ai.choose_model') }}</option></select>
+                                <button id="ai-send" class="ai-send ai-send-icon" type="submit" disabled aria-label="{{ __('ai.send') }}" title="{{ __('ai.send') }}"><span class="ai-sr-only" id="ai-send-label">{{ __('ai.send') }}</span><x-nav-icon name="send"/></button>
                             </div>
                         </div>
                     </form>

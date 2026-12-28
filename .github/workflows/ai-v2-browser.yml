@@ -31,7 +31,7 @@ jobs:
           php artisan key:generate --force
           php artisan migrate --force
       - name: Focused Laravel workspace contract tests (release audit remains mandatory separately)
-        run: php artisan test --filter='AiWorkspaceTest|AiConversationTest|AiKnowledgeTest|AiSemanticSearchTest|AiKnowledgeIndexTest'
+        run: php artisan test --filter='AiWorkspaceTest|AiConversationTest|AiKnowledgeTest|AiSemanticSearchTest|AiKnowledgeIndexTest|PanelNavigationTest'
       - name: Check independent workspace JavaScript
         run: |
           node --check public/assets/ai-v2.js
@@ -44,6 +44,7 @@ jobs:
           npx playwright install chromium --with-deps
       - name: Test preview desktop and mobile UX through real loopback HTTP fixture
         run: |
+          SAMITH_BROWSER_FIXTURE=1 php tests/ai-browser/seed-panel-admin.php
           node tests/ai-browser/fixture-ollama.cjs > "$RUNNER_TEMP/samith-fixture.log" 2>&1 &
           fixture=$!
           (
@@ -68,7 +69,13 @@ jobs:
             sleep 1
           done
           curl --silent --fail http://127.0.0.1:8000/register >/dev/null
-          SAMITH_AI_EXTERNAL_TEST_SERVER=1 timeout --signal=TERM --kill-after=10s 420s npx playwright test -c playwright.ai-v2.config.mjs
+          # Isolated fixture cache only: the desktop and mobile projects share an
+          # IP, so clear test rate-limit counters between completed suites.
+          # Production throttle middleware and configuration are unchanged.
+          for project in desktop-chromium mobile-chromium; do
+            CACHE_STORE=database php artisan cache:clear
+            SAMITH_AI_EXTERNAL_TEST_SERVER=1 timeout --signal=TERM --kill-after=10s 420s npx playwright test -c playwright.ai-v2.config.mjs --project="$project" --output="test-results/$project"
+          done
       - name: Measure synthetic document recognition with the actual Web bundle
         run: node scripts/evaluate-local-ocr.cjs web
       - name: Upload verified workspace screenshots

@@ -9,3 +9,86 @@
 .panel-notice{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.panel-error{border-color:#c96868}.panel-footer{padding:20px;text-align:center;font-size:13px}.panel-link{display:inline-flex;text-decoration:none}.panel-form .ai-send{justify-content:center}
 .panel-main .ai-secondary,.panel-main .ai-send,.panel-header .ai-secondary{ min-height:42px;padding:10px 14px;cursor:pointer }.panel-main button:disabled{opacity:.5;cursor:not-allowed}.panel-main a:focus-visible,.panel-main input:focus-visible,.panel-main button:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
 @media(max-width:680px){.panel-grid{grid-template-columns:1fr}.panel-header{padding:12px 16px}.panel-nav{gap:8px}.panel-main{margin:32px auto}.panel-nav>a{font-size:13px}}
+
+/* Developer portal uses the existing panel theme and keeps long keys/examples inside the viewport. */
+.developer-portal .panel-card{min-width:0}
+.developer-portal .panel-form select{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:12px;font:inherit}
+.developer-portal pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;padding:12px;background:var(--canvas);border:1px solid var(--line);border-radius:10px}
+.developer-portal textarea:focus-visible,.developer-portal select:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+
+/* Authenticated portals share the same visual system, not the same functions. */
+.panel-shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100dvh;width:100%}
+.panel-sidebar{height:100dvh;position:sticky;top:0;display:flex;flex-direction:column;gap:24px;padding:18px 14px;background:var(--sidebar);border-inline-end:1px solid var(--line);overflow-y:auto;scrollbar-width:thin}
+.panel-sections,.panel-group{display:grid;gap:4px}
+.panel-sections{gap:19px}
+.panel-group h2{font-size:12px;font-weight:650;color:var(--muted);margin:0 10px 4px}
+.panel-nav-link{display:flex;align-items:center;gap:10px;min-height:42px;border-radius:9px;padding:9px 10px;font-size:14px;overflow-wrap:anywhere}
+.panel-nav-link:hover,.panel-nav-link[aria-current="page"]{background:var(--active);color:var(--primary)}
+.panel-nav-link[aria-current="page"]{font-weight:650}
+.panel-switch{margin-top:auto;padding-top:16px;border-top:1px solid var(--line)}
+.panel-workspace{min-width:0;display:flex;flex-direction:column}
+.panel-topbar{position:sticky;top:0;z-index:3;display:flex;min-width:0;align-items:center;gap:12px;min-height:64px;padding:10px clamp(16px,3vw,32px);background:var(--canvas);border-bottom:1px solid var(--line)}
+.panel-topbar .panel-nav{margin-inline-start:auto;flex-wrap:nowrap;gap:9px;min-width:0}
+.panel-context{font-size:16px;min-width:0;overflow-wrap:anywhere}
+.panel-user{max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:14px}
+.panel-topbar .ai-entry-locales{position:relative}
+.panel-topbar .ai-entry-locales>div{position:absolute;inset-inline-end:0;top:100%;width:min(240px,85vw);padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.panel-topbar .ai-secondary{min-height:40px;white-space:nowrap;font-size:14px}
+.panel-shell .panel-main{width:calc(100% - 48px);margin:36px auto;max-width:860px;min-width:0}
+.panel-shell .panel-main.panel-narrow{max-width:560px}
+.panel-shell .panel-main.panel-wide{max-width:1180px}
+.panel-shell .panel-main h1{font-size:clamp(26px,3.3vw,36px);line-height:1.35;font-weight:700;margin-bottom:26px;letter-spacing:-.02em}
+html[lang="km"] .panel-shell .panel-main h1{line-height:1.65;letter-spacing:normal}
+.panel-shell .panel-card{border-radius:13px;padding:clamp(16px,2.6vw,28px);margin-bottom:16px;scroll-margin-top:86px;box-shadow:0 2px 12px #0c1c1106}
+.panel-stack{max-width:800px}
+.panel-shell .panel-form{max-width:620px;gap:10px}
+.panel-shell .panel-form label{font-size:15px}
+.panel-shell .panel-form .ai-send{justify-self:start;min-width:130px;font-size:14px}
+.panel-shell .panel-main h2{font-size:20px}
+.panel-shell .panel-table{border-radius:8px}
+.panel-shell .panel-table th{background:var(--canvas);font-size:13px;color:var(--muted)}
+.panel-shell .panel-table td{font-size:15px;vertical-align:middle}
+.panel-count{display:inline-grid;place-items:center;min-width:28px;background:var(--active);color:var(--primary);border-radius:8px;padding:2px 8px;margin-inline-start:5px;font-size:14px}
+.panel-shell .panel-footer{color:var(--muted)}
+.panel-shell[data-collapsed="true"]{grid-template-columns:minmax(0,1fr)}
+.panel-shell[data-collapsed="true"] .panel-sidebar{display:none}
+@media(max-width:900px){.panel-shell{grid-template-columns:218px minmax(0,1fr)}.panel-user{display:none}}
+@media(max-width:767px){
+ .panel-shell{grid-template-columns:minmax(0,1fr)}
+ .panel-sidebar{position:fixed;inset-block-start:64px;inset-block-end:0;inset-inline-start:0;height:auto;width:min(275px,calc(100% - 28px));z-index:5;box-shadow:var(--shadow)}
+ .panel-topbar{gap:7px;padding:9px 10px}
+ .panel-context{font-size:13px}
+ .panel-topbar .panel-nav{gap:5px}
+ .panel-topbar .ai-entry-locales summary{font-size:12px;padding:5px;gap:4px}
+ .panel-topbar .ai-secondary{font-size:12px;padding:7px}
+ .panel-shell .panel-main{width:calc(100% - 28px);margin:24px auto}
+ .panel-shell .panel-main h1{margin-bottom:18px}
+ .panel-shell .panel-table table{min-width:540px}
+}
+@media(max-width:380px){.panel-topbar{flex-wrap:wrap}.panel-topbar .panel-nav{margin-inline-start:auto}.panel-topbar .panel-context{flex:1}.panel-sidebar{inset-block-start:64px}}
+
+.panel-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.panel-metrics .panel-card{display:grid;gap:8px}
+.panel-metrics span{color:var(--muted);font-size:14px}
+.panel-metrics strong{font-size:clamp(23px,3vw,32px);line-height:1.25;color:var(--ink)}
+.panel-nav-link[aria-current="location"]{background:var(--active);color:var(--primary);font-weight:650}
+@media(max-width:380px){.panel-topbar{flex-wrap:nowrap}.panel-context{display:none}.panel-topbar .panel-nav{margin-inline-start:auto}}
+
+/* On phones the directory keeps each person's role controls with their identity
+   and the search field occupies its own row, instead of hiding actions offscreen. */
+.developer-portal .panel-stack{max-width:none}
+.panel-mobile-label{display:none}
+@media(max-width:767px){
+ .panel-directory-filter input{flex:1 0 100%;width:100%}
+ .panel-directory-filter select{flex:1;max-width:100%}
+ .panel-shell .panel-directory .panel-table{overflow-x:visible}
+ .panel-shell .panel-directory .panel-table table{display:block;width:100%;min-width:0}
+ .panel-directory .panel-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+ .panel-directory .panel-table tbody{display:grid;gap:10px;width:100%}
+ .panel-directory .panel-table tr[role="row"]{display:grid;gap:9px;border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+ .panel-shell .panel-directory .panel-table td{display:block;border:0;padding:0;overflow-wrap:anywhere;min-width:0}
+ .panel-directory .panel-mobile-label{display:block;color:var(--muted);font-size:12px;font-weight:600;margin-bottom:3px}
+ .panel-directory .panel-user-name{font-weight:650}
+ .panel-directory td .panel-form-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .panel-directory td .panel-form-row select,.panel-directory td .panel-form-row button{width:100%;max-width:100%}
+}
