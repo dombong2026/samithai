@@ -98,3 +98,11 @@
 .knowledge-quality-table th:first-child{width:44%}
 .knowledge-quality-table td{font-variant-numeric:tabular-nums;font-weight:650}
 #knowledge-quality-hints{margin:0;padding-inline-start:18px;font-size:12px;line-height:1.6;color:var(--muted)}
+
+.knowledge-reference[hidden],#knowledge-reference-baseline[hidden],#knowledge-reference-result[hidden],#knowledge-reference-status:empty{display:none!important}
+.knowledge-reference h3{margin:0 0 6px;font-size:13px}
+.knowledge-reference textarea{min-height:100px}
+.knowledge-reference #knowledge-reference-result{display:grid;gap:8px;min-width:0}
+.knowledge-reference-table caption{text-align:start;font-weight:650;padding-bottom:5px;color:var(--ink)}
+.knowledge-reference-table th:first-child{width:40%}
+.knowledge-reference-table td{font-weight:500}

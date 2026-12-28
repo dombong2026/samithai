@@ -120,3 +120,11 @@ service. In image/scanned PDF review choose **Check image quality**
 for the whole image or applied selection. Measurements are local and
 temporary. Adjust contrast/inversion only if useful; check again after
 changing settings. The existing OCR operation and storage limits are unchanged.
+
+Phase 5C3H9A requires no new package, model, migration, permission or service.
+In the knowledge editor, open **Compare with verified text**, optionally
+capture the draft before corrections, type or paste the human-verified
+reference and choose **Compare text**. Correct the draft, then compare again.
+Only explicitly saved reviewed text enters the library; temporary reference,
+baseline and metrics are cleared on source replacement, successful save,
+explicit clear or library close.

@@ -376,6 +376,37 @@
                     <p id="knowledge-correction-status" class="knowledge-caption" role="status"></p>
                 </div>
             </details>
+            <details id="knowledge-reference" class="knowledge-file-review knowledge-reference" hidden>
+                <summary data-knowledge-label="referenceHeading">Compare with verified text</summary>
+                <div class="knowledge-file-content">
+                    <p class="knowledge-caption" data-knowledge-label="referenceHelp">Enter a human-verified transcription of the same excerpt. Optionally capture the current draft before correcting it. Comparison is temporary, runs on this device, and never saves or sends the reference.</p>
+                    <button type="button" id="knowledge-reference-capture" class="knowledge-button" data-knowledge-label="referenceBaseline">Capture draft before edits</button>
+                    <section id="knowledge-reference-baseline" hidden>
+                        <h3 data-knowledge-label="referenceBaselineCaptured">Captured draft before edits</h3>
+                        <pre id="knowledge-reference-baseline-preview" class="knowledge-preview" tabindex="0"></pre>
+                    </section>
+                    <label for="knowledge-reference-input" data-knowledge-label="referenceLabel">Human-verified reference</label>
+                    <textarea id="knowledge-reference-input" rows="4" maxlength="5000" autocomplete="off" spellcheck="false"></textarea>
+                    <div class="knowledge-actions">
+                        <button type="button" id="knowledge-reference-run" class="knowledge-button knowledge-primary" data-knowledge-label="referenceRun">Compare text</button>
+                        <button type="button" id="knowledge-reference-clear" class="knowledge-button" data-knowledge-label="referenceClear">Clear comparison</button>
+                    </div>
+                    <p id="knowledge-reference-status" class="knowledge-caption" role="status"></p>
+                    <div id="knowledge-reference-result" hidden aria-live="polite">
+                        <table class="knowledge-quality-table knowledge-reference-table">
+                            <caption data-knowledge-label="referenceMetric">Edit count / reference units</caption>
+                            <thead><tr><td></td><th scope="col" data-knowledge-label="referenceBefore">Before edits</th><th scope="col" data-knowledge-label="referenceNow">Current draft</th></tr></thead>
+                            <tbody>
+                                <tr><th scope="row" data-knowledge-label="referenceCodePoints">Unicode code points</th><td id="knowledge-reference-before-codePoints"></td><td id="knowledge-reference-now-codePoints"></td></tr>
+                                <tr><th scope="row" data-knowledge-label="referenceTokens">Whitespace tokens</th><td id="knowledge-reference-before-whitespaceTokens"></td><td id="knowledge-reference-now-whitespaceTokens"></td></tr>
+                                <tr><th scope="row" data-knowledge-label="referenceLines">Line sequence</th><td id="knowledge-reference-before-lineSequence"></td><td id="knowledge-reference-now-lineSequence"></td></tr>
+                                <tr><th scope="row" data-knowledge-label="referenceMatch">Match</th><td id="knowledge-reference-before-exact"></td><td id="knowledge-reference-now-exact"></td></tr>
+                            </tbody>
+                        </table>
+                        <p class="knowledge-caption" data-knowledge-label="referenceNote">Minimum insertions, deletions or substitutions after NFC normalization, LF line endings and trimming outer whitespace. Whitespace tokens are not Khmer words. This is not an OCR confidence or factual accuracy score.</p>
+                    </div>
+                </div>
+            </details>
             <div class="knowledge-actions">
                 <button type="submit" id="knowledge-save" class="knowledge-button knowledge-primary" data-knowledge-label="save">Save source</button>
                 <button type="button" id="knowledge-use" class="knowledge-button" data-knowledge-label="use">Use as document draft</button>
