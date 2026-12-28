@@ -50,3 +50,5 @@ Phase 5C3B adds the scoped encrypted index table via additive migration. Rehears
 Phase 5C3C requires no additional migration or model. Verify passage previews, summary/comparison/Q&A drafts and local Markdown/JSON evidence export; exports contain private text, are not app-encrypted and must be protected independently.
 
 Phase 5C3D adds staged larger text file review (up to 64 KiB, one reviewed excerpt at a time) without any new dependency or migration. No server receives the entire file. Developers can run opt-in synthetic retrieval evaluation from a source checkout on an isolated, approved engine; see [retrieval evaluation](docs/ai/RETRIEVAL_EVALUATION.md).
+
+Phase 5C3E adds bounded research reports, cited-line inspection and portable report exports. No new migration, package, engine or activation flag is required. Existing hosted inference gates stay unchanged.

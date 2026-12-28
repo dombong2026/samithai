@@ -24,12 +24,12 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('#ai-prompt')).toHaveValue(/Help me draft/);
   await page.locator('#ai-prompt').fill('Test workspace');
   await page.locator('#ai-send').click();
-  await expect(page.locator('[data-role="assistant"] p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
+  await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
   await expect(page.locator('[data-role="assistant"] img')).toHaveCount(0);
   await expect(page.locator('#ai-stop')).toBeHidden();
   await expect(page.locator('#ai-conversation-title')).toHaveText('Test workspace');
   await page.reload();
-  await expect(page.locator('[data-role="assistant"] p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
+  await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
   await expect(page.locator('#ai-model')).toHaveValue('test:local');
   await page.locator('#ai-rename').click();
   await page.locator('#ai-rename-input').fill('My private chat');
@@ -85,7 +85,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   // Wait for the mutation to finish and the actual mobile nav state before reopening.
   await expect(page.locator('#ai-export')).toBeEnabled();
   if((await page.evaluate(()=>innerWidth))<768)await expect(page.locator('#ai-menu')).toHaveAttribute('aria-expanded','false');
-  await expect(page.locator('[data-role="assistant"] p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
+  await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
 
   // Explicit private library CRUD and draft reuse; no model request or automatic turn.
   let libraryTurns=0;
@@ -303,6 +303,17 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
   await page.locator('#knowledge-open').click();
   await page.locator('#knowledge-list').getByRole('button',{name:'Passage navigation fixture',exact:true}).click();
+  await expect(page.locator('#knowledge-passage-position')).toContainText('Passage 1 of 2');
+  await page.locator('#knowledge-passage-next').click();
+  await page.locator('#knowledge-add-passage').click();
+  await page.locator('#knowledge-report').click();
+  await expect(page.locator('#knowledge-dialog')).toBeHidden();
+  await expect(page.locator('#ai-task-primary')).toHaveValue('report');
+  await expect(page.locator('#ai-prompt')).toHaveValue(/passage 2\/2/);
+  await page.locator('#ai-task-mode').selectOption('assistant');
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  await page.locator('#knowledge-open').click();
+  await page.locator('#knowledge-list').getByRole('button',{name:'Passage navigation fixture',exact:true}).click();
   page.once('dialog',d=>d.accept());await page.locator('#knowledge-delete').click();
   await expect(page.locator('#knowledge-list button')).toHaveCount(0);
   await page.locator('#knowledge-close').click();
@@ -357,7 +368,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
     await page.locator('#ai-send').click();
     await expect(page.locator('#ai-stop')).toBeHidden({timeout:18000});
     await expect(page.locator('[data-role="user"] p')).toHaveText(new RegExp(expected));
-    await expect(page.locator('[data-role="assistant"] p')).toHaveText('Task fixture result');
+    await expect(page.locator('[data-role="assistant"] > p')).toHaveText('Task fixture result');
     await expect(page.locator('#ai-task-mode')).toHaveValue(kind);
   }
   await expect(page.locator('#ai-history-list button')).toHaveCount(3);
@@ -437,13 +448,30 @@ test('bounded text and Office import, citation grounding and honest file boundar
   }
   await page.locator('#ai-theme').click();
   await page.screenshot({path:test.info().outputPath('documents-desktop-preview.png')});
+  await page.locator('#ai-task-primary').selectOption('report');
   await send.click();
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('Document fixture result [L1]');
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check: cited line numbers exist');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Report fixture findings [L1] [L2]');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check: cited line numbers exist');
   await expect(page.locator('[data-role="user"] p')).toContainText('L2: Fixture document line two.');
   await expect(page.locator('#ai-conversation-title')).toHaveText('AI Documents');
   await page.reload();
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check');
+  const details=page.locator('.research-evidence');
+  await expect(details.locator('summary')).toHaveText('Inspect cited source lines (2)');
+  await details.locator('summary').click();
+  await expect(details.locator('li')).toHaveText(['L1: Fixture document line one.','L2: Fixture document line two.']);
+  await page.screenshot({path:test.info().outputPath('research-report-evidence.png')});
+  for(const format of ['report-md','report-json']){
+    await page.locator('#ai-export-format').selectOption(format);
+    const promise=page.waitForEvent('download');await page.locator('#ai-export').click();
+    const exported=await promise,content=await readFile(await exported.path(),'utf8');
+    expect(exported.suggestedFilename()).toBe('samith-ai-research-report.'+format.slice(7));
+    if(format==='report-json'){
+      const parsed=JSON.parse(content);
+      expect(parsed.references).toEqual({status:'valid',valid:[1,2],invalid:[]});
+      expect(parsed.source).toEqual([{line:1,text:'Fixture document line one.'},{line:2,text:'Fixture document line two.'}]);
+    }else expect(content).toContain('L2: Fixture document line two.');
+  }
   await page.locator('[data-ai-tool="document"]').click();
   await page.locator('#ai-task-primary').selectOption('compare');
   const inputs=[{name:'private-report.csv',mimeType:'text/csv',buffer:Buffer.from('status,open')},{name:'private-report.json',mimeType:'application/json',buffer:Buffer.from('{"status":"closed"}')}];
@@ -459,7 +487,7 @@ test('bounded text and Office import, citation grounding and honest file boundar
   await expect(prompt).not.toHaveValue(/private-report/);
   await send.click();
   await expect(page.locator('[data-role="user"] p')).toContainText('Compare the supplied source excerpts');
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check');
   await page.locator('#ai-task-primary').selectOption('ask');
   await file.setInputFiles(inputs);
   const question=page.locator('#ai-document-question');
@@ -471,7 +499,7 @@ test('bounded text and Office import, citation grounding and honest file boundar
   await send.click();
   await expect(page.locator('[data-role="user"] p')).toContainText('User question: What changed?');
   await expect(page.locator('[data-role="user"] p')).toContainText('L5: {"status":"closed"}');
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check');
   await expect(question).toHaveValue('');
   await test.step('Office extraction, privacy and malformed package rejection',()=>checkOffice(page));
   await test.step('PDF extraction, worker and privacy boundaries',()=>checkPdf(page));
@@ -525,14 +553,14 @@ async function checkOffice(page){
   await expect(page.locator('#ai-history-list button')).toHaveCount(3);
   await page.screenshot({path:test.info().outputPath('office-extracted-preview.png')});
   await send.click();
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('Office fixture result [L2] [L7] [L12]');
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check: cited line numbers exist');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Office fixture result [L2] [L7] [L12]');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check: cited line numbers exist');
   await expect(page.locator('[data-role="user"] p')).toContainText('L7: A1: Revenue | B1: 42 | C1: [formula omitted]');
   await expect(page.locator('[data-role="user"] p')).not.toContainText('private-quarter.docx');
   await expect(page.locator('[data-role="user"] p')).not.toContainText('999');
   expect(turns).toBe(1);expect(external).toBe(0);
   await page.reload();
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('Office fixture result');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Office fixture result');
 }
 
 
@@ -576,8 +604,8 @@ async function checkPdf(page){
   await page.setViewportSize({width:1440,height:900});
   await page.screenshot({path:test.info().outputPath('pdf-desktop-preview.png')});
   await send.click();
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('PDF fixture result [L3] [L5] [L8]');
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check: cited line numbers exist');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('PDF fixture result [L3] [L5] [L8]');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check: cited line numbers exist');
   await expect(page.locator('[data-role="user"] p')).toContainText('L5: Fixture second page.');
   const turns=captured.filter(x=>x.url.includes('/turn'));
   expect(turns).toHaveLength(1);expect(JSON.parse(turns[0].body).prompt).toBe(expected);
@@ -585,5 +613,5 @@ async function checkPdf(page){
   expect(turns[0].body).not.toContain('%PDF-');
   page.off('request',listener);page.off('worker',workerListener);
   await page.reload();
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('PDF fixture result');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('PDF fixture result');
 }

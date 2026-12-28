@@ -23,13 +23,14 @@ const server=http.createServer((req,res)=>{
         const prompt=body.messages.at(-1)?.content??'';
         if(prompt.includes('--- BEGIN NUMBERED SOURCE ---')){
             const summary=prompt.startsWith('Summarize the source faithfully. Answer in English.')&&prompt.includes('L1: Fixture document line one.\nL2: Fixture document line two.');
+            const report=prompt.startsWith('Write a research report with sections for executive summary, findings, disagreements or gaps, and limitations. Answer in English.')&&prompt.includes('L1: Fixture document line one.\nL2: Fixture document line two.');
             const sources=prompt.includes('L1: --- Source 1 ---\nL2: status,open\nL3: \nL4: --- Source 2 ---\nL5: {"status":"closed"}');
             const question=prompt.startsWith('Answer the user question using the supplied source excerpts. Answer in English.')&&prompt.includes('User question: What changed?');
             const comparison=prompt.startsWith('Compare the supplied source excerpts.');
             const office=comparison&&prompt.includes('L2: Quarter report\nL3: Profit improved.')&&prompt.includes('L7: A1: Revenue | B1: 42 | C1: [formula omitted]')&&prompt.includes('L12: Milestone\nL13: Next steps')&&!prompt.includes('private-')&&!prompt.includes('999');
             const pdf=comparison&&prompt.includes('L2: --- PDF page 1 ---\nL3: Fixture first page.\nL4: --- PDF page 2 ---\nL5: Fixture second page.')&&prompt.includes('L8: Comparison text')&&!prompt.includes('private-');
-            if(body.messages.length!==1||!(summary||office||pdf||(sources&&(question||comparison)))){res.writeHead(400);res.end();return;}
-            res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame(pdf?'PDF fixture result [L3] [L5] [L8]':office?'Office fixture result [L2] [L7] [L12]':summary?'Document fixture result [L1]':'Document fixture result [L2] [L5]',true));return;
+            if(body.messages.length!==1||!(summary||report||office||pdf||(sources&&(question||comparison)))){res.writeHead(400);res.end();return;}
+            res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame(report?'Report fixture findings [L1] [L2]':pdf?'PDF fixture result [L3] [L5] [L8]':office?'Office fixture result [L2] [L7] [L12]':summary?'Document fixture result [L1]':'Document fixture result [L2] [L5]',true));return;
         }
         const task=prompt.match(/\n\nUser input:\nfixture (writer|developer|translator)$/);
         if(task){

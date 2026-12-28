@@ -68,3 +68,13 @@ Evaluate offline OCR engines and Khmer language resources, license/security revi
 Save reviewed text for reuse in the [Private knowledge library](KNOWLEDGE_LIBRARY.md). Loading a saved source is an unsent, explicitly selected draft, not an automatic inference or semantic retrieval request.
 
 Phase 5C2: select up to three private-library excerpts, with labeled source headings and shared limits, then explicitly run Compare or another supported action. See [selection workflow and privacy](KNOWLEDGE_LIBRARY.md#phase-5c2-reviewed-multi-source-comparison).
+
+## Phase 5C3E — research reports
+
+Select **Research report** in AI Documents, paste or import reviewed text, choose English or Khmer, and explicitly press Run. The prompt asks for an executive summary, findings, disagreements or gaps, and limitations, using only the existing numbered excerpt and individual references such as [L1]. The same 2,500-character / 80-line input, 4,000-character compiled turn, 3,600-character reply body limits, consent, history and cancellation rules apply. This is a requested report structure, not a guarantee that a model follows it.
+
+A completed saved report-format turn exposes **Inspect cited source lines** under the reply. Only references with existing nonblank line numbers appear as source text; malformed or out-of-range tokens appear separately with a warning. The checks do not establish factual correctness, relevance, completeness, model identity or provenance. No extra inference, file access or retrieval occurs during inspection.
+
+Use the conversation's export format selector **Latest report (.md)** or **Latest report (.json)**, then Export. The file contains the conversation title, exact saved report text (including reference warnings, if present), exact numbered excerpt snapshot and a deterministic unique reference check. JSON schema 1 also includes answer language. Markdown fences arbitrary content; it does not render user/model HTML or execute code. These formats select the most recent recognized completed report-format pair, not other conversation messages or the original uploaded file. Recognition of the exact persisted prompt format is not authenticated provenance; a copied prompt can look like a report turn. The format selector falls back to text when no saved report is available. Files are private, unencrypted, and should be protected separately.
+
+Web uses owner-scoped saved history and browser-generated download. Desktop reads its own local saved history and exports through its native save dialog. No new schema, API, dependency, cloud service or increased model context. Real English/Khmer report quality and factual evidence matching still require separately approved model evaluation.

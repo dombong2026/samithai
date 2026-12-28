@@ -163,6 +163,7 @@
               else sessionStorage.removeItem('samith-ai-v2-active'); } catch {}
     };
     function render(list, pending = false) {
+        globalThis.SamithConversationExport.updateReportFormats(exportFormat,active?.messages??[]);
         welcome.hidden = list.length > 0;
         log.hidden = list.length === 0;
         log.replaceChildren();
@@ -176,6 +177,8 @@
             if (partial) article.dataset.pending = 'true';
             article.append(label,content);
             if (!partial) {
+                const evidence=globalThis.SamithConversationExport.evidenceDetails(document,active?.messages??[],index,copy);
+                if(evidence)article.append(evidence);
                 const tools=document.createElement('div'),button=document.createElement('button');
                 tools.className='ai-message-tools';button.className='ai-copy';button.type='button';button.textContent=copy.copy;
                 button.addEventListener('click',async()=>{
@@ -468,7 +471,7 @@
         useDraft:(body,confirmation,compare=false,question=null,action=null)=>{
             if(locked()||readingDocument||checking||historyLoading||!docValid(body))return false;
             if(hasDraft()&&!window.confirm(confirmation))return false;
-            taskMode.value='document';renderTask(true);if(question!==null)taskPrimary.value='ask';else if(action==='summarize')taskPrimary.value='summarize';else if(compare)taskPrimary.value='compare';documentQuestion.value=question??'';prompt.value=body;
+            taskMode.value='document';renderTask(true);if(question!==null)taskPrimary.value='ask';else if(action==='summarize'||action==='report')taskPrimary.value=action;else if(compare)taskPrimary.value='compare';documentQuestion.value=question??'';prompt.value=body;
             notice(documentStatus,taskLabels.document.loaded);sync();if(mobile.matches)collapse(true);return true;
         },focusDraft:()=>prompt.focus({preventScroll:true}),
         transport:{

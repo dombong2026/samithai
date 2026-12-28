@@ -293,3 +293,5 @@ review, remain pending release gates.
 Next (5C3E): real-device retrieval validation, reviewed generated research
 reports with evidence references and larger AI context only when model,
 capacity, privacy and quality evidence justify it.
+
+Phase 5C3E: the selection basket also supports **Prepare research report**. It uses the same revision-checked exact source snapshot, passage labels, selected-source limits and explicit unsent review flow as summary/compare/Q&A. Run is a separate action. Inspect the completed report's cited source lines and export the latest saved report with its exact numbered excerpt; see [Documents](DOCUMENTS.md). Research report export is distinct from pre-inference evidence export.

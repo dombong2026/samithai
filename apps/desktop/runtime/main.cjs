@@ -117,7 +117,7 @@ function installHandlers(){
     expose('samith:export-chat',async(id,format='txt')=>{
         const item=history.find(id);
         let exported;try{exported=serialize(item,format);}catch{throw new LocalError('invalid');}
-        const result=await dialog.showSaveDialog(win,{title:'Export conversation',defaultPath:exported.filename,filters:[{name:exported.label,extensions:[exported.extension]}]});
+        const result=await dialog.showSaveDialog(win,{title:format.startsWith('report-')?'Export research report':'Export conversation',defaultPath:exported.filename,filters:[{name:exported.label,extensions:[exported.extension]}]});
         if(result.canceled||!result.filePath)return false;
         try{await fsSync.promises.writeFile(result.filePath,exported.content,{encoding:'utf8',mode:0o600});}catch{throw new LocalError('storage');}
         return true;
@@ -360,7 +360,17 @@ async function createWindow(){
                 for(const item of allSources.ok?allSources.data.sources:[]){const result=await window.samithLocal.knowledgeDelete(item.id,item.revision);removed=removed&&result.ok&&result.data.deleted;}
                 const indexAfter=await window.samithLocal.knowledgeIndexState();
                 const knowledgeChecked=fileChecked&&indexChecked&&indexAfter.ok&&indexAfter.data.indexed.length===0&&semanticChecked&&libraryOpened&&librarySaved&&libraryFound&&savedSource&&!Object.hasOwn(savedSource,'body')&&detail?.ok&&detail.data.source.body===excerpt&&libraryDraft&&reopened&&firstReady&&secondReady&&basketReady&&pickedDraft&&afterLibrary.ok&&afterLibrary.data.conversations.length===9&&comparisonSaved&&afterComparison.ok&&afterComparison.data.conversations.length===10&&afterComparison.data.conversations[0].messages[0].content.includes('L5: Second reviewed excerpt')&&removed;
-                streamChecked=knowledgeChecked&&workflowChecked&&ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
+                // Research reports use the same bounded local prompt and saved history.
+                mode.value='document';mode.dispatchEvent(new Event('change'));
+                primary.value='report';secondary.value='en';primary.dispatchEvent(new Event('change'));secondary.dispatchEvent(new Event('change'));
+                prompt.value='Fixture document line one.\\nFixture document line two.';prompt.dispatchEvent(new Event('input'));
+                const reportReady=await waitFor(()=>!send.disabled);
+                send.click();
+                const reportDone=await waitFor(()=>stop.hidden&&!prompt.value&&document.querySelector('.research-evidence summary')?.textContent.includes('(2)'));
+                const reportState=await window.samithLocal.state();
+                const reportDetails=document.querySelector('.research-evidence');
+                const reportChecked=reportReady&&reportDone&&reportState.ok&&reportState.data.conversations.length===11&&reportState.data.conversations[0].messages[0].content.startsWith('Write a research report')&&reportDetails?.querySelectorAll('li').length===2&&!document.querySelector('#export-format option[value="report-json"]').disabled;
+                streamChecked=reportChecked&&knowledgeChecked&&workflowChecked&&ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
             }
             return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer,khmerFont};
         })()`);
