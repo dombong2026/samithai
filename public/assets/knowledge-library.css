@@ -33,3 +33,7 @@
 #knowledge-semantic{width:100%}
 #knowledge-semantic-status:empty,#knowledge-selection-notice:empty{display:none}
 #knowledge-semantic-question{overflow-wrap:anywhere}
+
+.knowledge-preview{font:inherit;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:180px;margin:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
+.knowledge-preview:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+#knowledge-export-format{max-width:100%}

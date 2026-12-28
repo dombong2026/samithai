@@ -195,8 +195,15 @@
                 <div class="knowledge-actions">
                     <button type="button" id="knowledge-use-selection" class="knowledge-button knowledge-primary" data-knowledge-label="useSelected">Use selected sources</button>
                     <button type="button" id="knowledge-use-qa" class="knowledge-button knowledge-primary" data-knowledge-label="qa" hidden>Prepare Q&amp;A draft</button>
+                    <button type="button" id="knowledge-summary" class="knowledge-button" data-knowledge-label="summaryDraft">Prepare summary draft</button>
                     <button type="button" id="knowledge-clear-selection" class="knowledge-button" data-knowledge-label="clearSelected">Clear selection</button>
                 </div>
+                <div class="knowledge-actions">
+                    <label for="knowledge-export-format" data-knowledge-label="exportFormat">Evidence format</label>
+                    <select id="knowledge-export-format" class="knowledge-button"><option value="md">Markdown</option><option value="json">JSON</option></select>
+                    <button type="button" id="knowledge-export" class="knowledge-button" data-knowledge-label="exportEvidence">Export evidence</button>
+                </div>
+                <p class="knowledge-caption" data-knowledge-label="exportHelp">Evidence files contain private excerpts and are not encrypted.</p>
                 <p id="knowledge-selection-notice" class="knowledge-caption" role="status"></p>
             </div>
         </section>
@@ -212,6 +219,17 @@
                 <button type="button" id="knowledge-use" class="knowledge-button" data-knowledge-label="use">Use as document draft</button>
                 <button type="button" id="knowledge-add" class="knowledge-button" data-knowledge-label="add">Select for comparison</button>
                 <button type="button" id="knowledge-delete" class="knowledge-button knowledge-danger" data-knowledge-label="remove">Delete source</button>
+            </div>
+            <div class="knowledge-basket" id="knowledge-passage-controls" hidden>
+                <h3 data-knowledge-label="passages">Review saved passages</h3>
+                <p class="knowledge-caption" data-knowledge-label="passageHelp">Overlapping passages may split lines.</p>
+                <p id="knowledge-passage-position" class="knowledge-caption" role="status"></p>
+                <pre id="knowledge-passage-preview" class="knowledge-preview" tabindex="0"></pre>
+                <div class="knowledge-actions">
+                    <button type="button" id="knowledge-passage-prev" class="knowledge-button" data-knowledge-label="previous">Previous</button>
+                    <button type="button" id="knowledge-passage-next" class="knowledge-button" data-knowledge-label="next">Next</button>
+                    <button type="button" id="knowledge-add-passage" class="knowledge-button" data-knowledge-label="selectPassage">Select passage</button>
+                </div>
             </div>
             <div class="knowledge-basket" id="knowledge-index-controls" hidden>
                 <h3 data-knowledge-label="indexHeading">Persistent search index</h3>

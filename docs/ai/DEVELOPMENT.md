@@ -42,7 +42,8 @@ Existing production data and private files remain untouched by source cleanup. A
 | 5C2 | Explicit selection of up to three saved sources, labeled draft, source line ranges, shared document budget and revision-checked snapshot | Same-origin account-scoped Web read; local native IPC; no partial selection, model request until explicit Run, migration or dependency. See KNOWLEDGE_LIBRARY.md. |
 | 5C3A | Explicit bounded semantic ranking and reviewed Q&A draft | Up to 12 recent excerpts, separate hosted flag off by default, fixed installed embedding model, no index or automatic inference; see KNOWLEDGE_LIBRARY.md. |
 | 5C3B | Per-source opt-in persistent index, deterministic overlapping chunks, query-only indexed search across up to 50 sources, passage ordinal, rebuild/removal | Encrypted owner-scoped Web index (additive table, independent flag off), atomic local index with independent storage, digest and revision checks; actual multilingual quality pending. |
-| 5C3C | Passage-level review/export, source mapping and retrieval evaluation | Separately validate real-model accuracy, larger imports and resource/privacy limits; not implemented. |
+| 5C3C | Exact passage preview, mixed reviewed selection, summary/Q&A/compare drafts, Markdown and JSON evidence export | Independent local/browser save, saved excerpt and draft coordinates, revision validation; no new migration, dependency or model. |
+| 5C3D | Real-model multilingual retrieval evaluation and larger imports | Pending real-platform model, capacity and privacy validation. |
 | 6 | Optional creative/voice/agent capabilities | Only after scoped approval, permission/audit/security review |
 | 7 | Actual hosted inference/gpu capacity, backup/restore, SMTP, legal/privacy, signed native builds and controlled deployment | All release gates; no implicit live activation or production changes |
 

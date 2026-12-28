@@ -11,6 +11,7 @@ const index=require('./knowledge-index.cjs');
 const {compileTask}=require('./task-prompt.cjs');
 const {checkedReply}=require('./document-prompt.cjs');
 const {serialize}=require('./renderer/conversation-export.js');
+const {evidencePicks,prepareEvidence,serializeEvidence}=require('./renderer/knowledge-library.js');
 
 const PAGE='samith://workspace/index.html';
 const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/conversation-export.js','/knowledge-library.js','/knowledge-library.css','/pdf-text.js','/pdfjs/pdf.module.js','/pdfjs/pdf.worker.js','/pdfjs/LICENSE.txt','/pdfjs/manifest.json','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
@@ -56,6 +57,15 @@ function installHandlers(){
     expose('samith:knowledge-list',query=>({sources:knowledge.list(query)}));
     expose('samith:knowledge-show',id=>({source:knowledge.get(id)}));
     expose('samith:knowledge-selection',picks=>({sources:knowledge.selection(picks)}));
+    expose('samith:knowledge-export',async(picks,format,question)=>{
+        const checked=evidencePicks(picks);
+        const draft=prepareEvidence(checked,knowledge.selection(checked.map(({id,revision})=>({id,revision}))));
+        const exported=serializeEvidence(draft,format,question);
+        const result=await dialog.showSaveDialog(win,{title:'Export reviewed knowledge evidence / នាំចេញភស្តុតាង',defaultPath:exported.filename,filters:[{name:exported.label,extensions:[exported.extension]}]});
+        if(result.canceled||!result.filePath)return false;
+        try{await fsSync.promises.writeFile(result.filePath,exported.content,{encoding:'utf8',mode:0o600});}catch{throw new LocalError('storage');}
+        return true;
+    },{mutation:true});
     expose('samith:knowledge-semantic',async query=>{
         query=titleText(query);
         const sources=knowledge.semanticCandidates();

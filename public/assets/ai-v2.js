@@ -465,16 +465,20 @@
     globalThis.SamithKnowledgeLibrary.mount({
         platform:'web',indexEnabled:copy.knowledgeIndexEnabled==='true',semanticEnabled:copy.knowledgeSemanticEnabled==='true',canOpen:()=>!locked()&&!checking&&!historyLoading&&!readingDocument,
         readDraft:()=>docMode()&&!readingDocument&&docValid(prompt.value)?docText(prompt.value):null,
-        useDraft:(body,confirmation,compare=false,question=null)=>{
+        useDraft:(body,confirmation,compare=false,question=null,action=null)=>{
             if(locked()||readingDocument||checking||historyLoading||!docValid(body))return false;
             if(hasDraft()&&!window.confirm(confirmation))return false;
-            taskMode.value='document';renderTask(true);if(question!==null)taskPrimary.value='ask';else if(compare)taskPrimary.value='compare';documentQuestion.value=question??'';prompt.value=body;
+            taskMode.value='document';renderTask(true);if(question!==null)taskPrimary.value='ask';else if(action==='summarize')taskPrimary.value='summarize';else if(compare)taskPrimary.value='compare';documentQuestion.value=question??'';prompt.value=body;
             notice(documentStatus,taskLabels.document.loaded);sync();if(mobile.matches)collapse(true);return true;
         },focusDraft:()=>prompt.focus({preventScroll:true}),
         transport:{
             list:q=>q?json(copy.knowledgeUrl+'/search','POST',{query:q}):json(copy.knowledgeUrl),
             show:id=>json(knowledgeEndpoint(id)),
             selection:picks=>json(copy.knowledgeUrl+'/selection','POST',{sources:picks}),
+            exportEvidence:async(_picks,_format,_question,exported)=>{
+                const url=URL.createObjectURL(new Blob([exported.content],{type:exported.mime}));
+                const a=document.createElement('a');a.href=url;a.download=exported.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);return true;
+            },
             semantic:q=>json(copy.knowledgeUrl+'/semantic','POST',{query:q}),
             indexState:()=>json(copy.knowledgeUrl+'/index-state'),
             indexBuild:(id,revision)=>json(knowledgeEndpoint(id)+'/index','POST',{revision}),

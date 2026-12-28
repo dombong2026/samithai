@@ -27,34 +27,86 @@
   indexSaved:'បានរក្សាទុកលិបិក្រម។',indexRemoved:'បានលុបលិបិក្រម។',indexNoResults:'មិនមានលិបិក្រមដែលត្រូវគ្នា។ បង្កើតលិបិក្រមជាមុន។',
   indexRanked:'បានពិនិត្យប្រភពមានលិបិក្រម',indexStale:'លិបិក្រមត្រូវបង្កើតឡើងវិញសម្រាប់គំរូបច្ចុប្បន្ន',indexPart:'ផ្នែកដែលត្រូវគ្នាបំផុត',indexPartOf:'នៃ',indexError:'សំណើលិបិក្រមបរាជ័យ។ ប្រភពដែលបានរក្សាទុកមិនផ្លាស់ប្ដូរទេ។'
  });
+ Object.assign(words.en,{passages:'Review saved passages',passageHelp:'Overlapping windows of up to 800 characters. Boundaries may split lines. Outer whitespace is omitted from the selection.',passage:'Passage',draftLines:'Draft',savedLines:'Saved excerpt',previous:'Previous',next:'Next',selectPassage:'Select passage',blankPassage:'This passage contains only whitespace.',summaryDraft:'Prepare summary draft',exportEvidence:'Export evidence',exportFormat:'Evidence format',exportHelp:'Exports contain private saved excerpts and the active meaning-search question, if any. Files are not encrypted or deleted by the library. No AI answer is generated.',exported:'Evidence exported.',exportCancelled:'Export cancelled.'});
+ Object.assign(words.km,{passages:'ពិនិត្យផ្នែកអត្ថបទដែលបានរក្សាទុក',passageHelp:'ផ្នែកត្រួតគ្នារហូតដល់ ៨០០ តួអក្សរ។ ព្រំដែនអាចកាត់បន្ទាត់។ ចន្លោះទទេនៅដើមនិងចុងត្រូវបានដកចេញ។',passage:'ផ្នែក',draftLines:'សេចក្ដីព្រាង',savedLines:'អត្ថបទដែលបានរក្សាទុក',previous:'មុន',next:'បន្ទាប់',selectPassage:'ជ្រើសផ្នែក',blankPassage:'ផ្នែកនេះមានតែចន្លោះទទេ។',summaryDraft:'រៀបចំសេចក្ដីព្រាងសង្ខេប',exportEvidence:'នាំចេញភស្តុតាង',exportFormat:'ទម្រង់ភស្តុតាង',exportHelp:'ឯកសារនាំចេញមានអត្ថបទឯកជន និងសំណួរស្វែងរកតាមអត្ថន័យបច្ចុប្បន្ន ប្រសិនបើមាន។ បណ្ណាល័យមិនអ៊ិនគ្រីប ឬលុបឯកសារទាំងនេះទេ។ មិនបង្កើតចម្លើយ AI ទេ។',exported:'បាននាំចេញភស្តុតាង។',exportCancelled:'បានបោះបង់ការនាំចេញ។'});
  const idPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  const titleValid=value=>typeof value==='string'&&!!value.trim()&&[...value].length<=100&&!/[\x00-\x1f\x7f]/.test(value)&&!/[\uD800-\uDFFF]/u.test(value);
  const normalized=value=>value.replace(/\r\n?/g,'\n').trim();
  const bodyValid=value=>typeof value==='string'&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)&&!/[\uD800-\uDFFF]/u.test(value)&&!!normalized(value)&&[...normalized(value)].length<=2500&&normalized(value).split('\n').length<=80;
  const summaryValid=s=>s&&typeof s.id==='string'&&idPattern.test(s.id)&&titleValid(s.title)&&Number.isInteger(s.revision)&&s.revision>=0&&s.revision<=1000000;
  const detailValid=s=>summaryValid(s)&&bodyValid(s.body);
- // Deterministic, bounded editable excerpt. Source names are literal text, not trusted instructions.
+ const invalid=()=>Object.assign(Error('Invalid evidence selection'),{code:'invalid'});
+ // Coordinates are inclusive Unicode code-point offsets and LF line numbers in the saved excerpt.
+ // Match index algorithm v1 (800 code points, 720 stride); never infer original file/page positions.
+ function span(chars,offset,length){
+  const raw=chars.slice(offset,offset+length).join(''),text=raw.trim();
+  if(!text)return null;
+  const start=offset+[...raw.slice(0,raw.length-raw.trimStart().length)].length,end=start+[...text].length-1;
+  const line=i=>1+chars.slice(0,i).filter(c=>c==='\n').length;
+  return {text,startChar:start+1,endChar:end+1,startLine:line(start),endLine:line(end)};
+ }
+ function passageWindows(body){
+  if(!bodyValid(body)||body.includes('\r')||[...body].length>2500||body.split('\n').length>80)return [];
+  const chars=[...body],windows=[];
+  for(let i=0;i<chars.length;i+=720){
+   windows.push({part:windows.length+1,raw:chars.slice(i,i+800).join(''),span:span(chars,i,800)});
+   if(i+800>=chars.length)break;
+  }
+  return windows.map(w=>({...w,parts:windows.length}));
+ }
+ function bestPart(source,items,indexMode){
+  if(!source||!indexMode)return 1;
+  const windows=passageWindows(source.body),match=items.find(s=>s.id===source.id&&s.revision===source.revision&&s.parts===windows.length&&Number.isInteger(s.part)&&s.part>=1&&s.part<=windows.length);
+  return match?.part??1;
+ }
  function composeSelection(sources){
-  if(!Array.isArray(sources)||sources.length<1||sources.length>3||!sources.every(detailValid)||new Set(sources.map(s=>s.id)).size!==sources.length)throw Object.assign(Error('Invalid selection'),{code:'invalid'});
-  const lines=[],ranges=[];
+  if(!Array.isArray(sources)||sources.length<1||sources.length>3||!sources.every(detailValid)||new Set(sources.map(s=>s.id)).size!==sources.length)throw invalid();
+  const lines=[],ranges=[],evidence=[];
   sources.forEach((source,index)=>{
+   const windows=passageWindows(source.body),part=source.part??null;
+   const w=part===null?null:windows.find(w=>w.part===part);
+   if(part!==null&&(!w||!w.span))throw invalid();
+   // Canonical LF stored excerpts have exact coordinates. Legacy CR text is normalized
+   // for whole-source drafts only, and never gets a misleading passage position.
+   const saved=source.body.replace(/\r\n?/g,'\n'),chars=[...saved];
+   const excerpt=w?w.span:span(chars,0,chars.length);
+   if(!excerpt)throw invalid();
    if(index)lines.push('');
-   lines.push('--- Source '+(index+1)+': '+JSON.stringify(source.title.trim())+' ---');
-   const start=lines.length+1;lines.push(...normalized(source.body).split('\n'));
-   ranges.push({start,end:lines.length});
+   const location=w?' · passage '+w.part+'/'+w.parts+' · saved excerpt L'+excerpt.startLine+'–L'+excerpt.endLine+' · chars '+excerpt.startChar+'–'+excerpt.endChar:'';
+   lines.push('--- Source '+(index+1)+': '+JSON.stringify(source.title.trim())+location+' ---');
+   const start=lines.length+1;lines.push(...excerpt.text.split('\n'));
+   const range={start,end:lines.length};ranges.push(range);
+   evidence.push({title:source.title,revision:source.revision,part,parts:w?w.parts:null,...excerpt,draftStartLine:start,draftEndLine:range.end});
   });
   const text=lines.join('\n');
   if(!bodyValid(text))throw Object.assign(Error('Selection exceeds document limits'),{code:'selectionLimit'});
-  return {text,chars:[...text].length,lines:lines.length,ranges};
+  return {text,chars:[...text].length,lines:lines.length,ranges,evidence};
  }
- // Fail closed if the server or device no longer has the exact reviewed revisions.
  function reviewedSelection(selected,received){
-  if(!Array.isArray(received)||received.length!==selected.length||received.some((s,i)=>!detailValid(s)||s.id!==selected[i].id||s.revision!==selected[i].revision||s.title!==selected[i].title||s.body!==selected[i].body))throw Object.assign(Error('Selection changed'),{code:'conflict'});
-  return composeSelection(received);
+  if(!Array.isArray(selected)||!Array.isArray(received)||received.length!==selected.length||received.some((s,i)=>!detailValid(s)||s.id!==selected[i].id||s.revision!==selected[i].revision||s.title!==selected[i].title||s.body!==selected[i].body))throw Object.assign(Error('Selection changed'),{code:'conflict'});
+  return composeSelection(received.map((s,i)=>({...s,part:selected[i].part??null})));
+ }
+ function evidencePicks(picks){
+  if(!Array.isArray(picks)||picks.length<1||picks.length>3||picks.some(p=>!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length!==3||!['id','revision','part'].every(k=>Object.hasOwn(p,k))||typeof p.id!=='string'||!idPattern.test(p.id)||!Number.isInteger(p.revision)||p.revision<0||p.revision>1000000||!(p.part===null||Number.isInteger(p.part)&&p.part>=1&&p.part<=4))||new Set(picks.map(p=>p.id)).size!==picks.length)throw invalid();
+  return picks.map(({id,revision,part})=>({id,revision,part}));
+ }
+ function prepareEvidence(picks,received){
+  const checked=evidencePicks(picks);
+  if(!Array.isArray(received)||received.length!==checked.length||received.some((s,i)=>!detailValid(s)||s.id!==checked[i].id||s.revision!==checked[i].revision))throw Object.assign(Error('Selection changed'),{code:'conflict'});
+  return composeSelection(received.map((s,i)=>({...s,part:checked[i].part})));
+ }
+ function serializeEvidence(draft,format,question=null){
+  if(!['md','json'].includes(format)||!(question===null||titleValid(question)))throw invalid();
+  const packet={schema:1,kind:'reviewed-knowledge-evidence',notice:'Reviewed saved excerpts, not an AI answer or verified original-file provenance. Positions refer to LF-normalized saved excerpts, not original files. Excerpts may begin or end mid-line.',question,sources:draft.evidence,draft:draft.text};
+  // Put user-controlled titles, questions and excerpts inside literal fences.
+  const literal=value=>{const fence='`'.repeat(Math.max(3,...(value.match(/`+/g)||[]).map(v=>v.length+1)));return fence+'text\n'+value+'\n'+fence};
+  const content=format==='json'?JSON.stringify(packet,null,2)+'\n':['# Reviewed knowledge evidence',packet.notice,...(question===null?[]:['## Search question',literal(question)]),...packet.sources.flatMap((e,i)=>['## Source '+(i+1),literal(e.title),'Revision '+e.revision+(e.part===null?' · whole excerpt':' · passage '+e.part+'/'+e.parts)+' · saved excerpt lines '+e.startLine+'–'+e.endLine+' · characters '+e.startChar+'–'+e.endChar+' · draft lines '+e.draftStartLine+'–'+e.draftEndLine,literal(e.text)]),'## Editable document draft',literal(packet.draft)].join('\n\n')+'\n';
+  if(content.length>65536)throw invalid();
+  return {content,filename:'samith-knowledge-evidence.'+format,mime:format==='json'?'application/json;charset=utf-8':'text/markdown;charset=utf-8',extension:format,label:format==='json'?'JSON':'Markdown'};
  }
  function mount({transport,platform,semanticEnabled=false,indexEnabled=false,canOpen,readDraft,useDraft,focusDraft}){
   const $=id=>document.getElementById('knowledge-'+id),dialog=$('dialog'),open=$('open'),title=$('title'),body=$('body'),query=$('search');
-  let current=null,items=[],selected=[],busy=false,semanticQuery=null,semanticExamined=0,indexMode=false,indexStale=0,indexed=[],indexKnown=false;
+  let current=null,items=[],selected=[],busy=false,semanticQuery=null,semanticExamined=0,indexMode=false,indexStale=0,indexed=[],indexKnown=false,currentPart=1;
   const t=k=>(words[document.documentElement.lang==='km'?'km':'en'][k]||words.en[k]||k);
   const clean=()=>current?title.value===current.title&&body.value===current.body:!title.value&&!body.value;
   const confirmDiscard=()=>clean()||root.confirm(t('discard'));
@@ -85,6 +137,16 @@
    $('index-part').hidden=!match;
    $('index-part').textContent=match?t('indexPart')+': '+match.part+' '+t('indexPartOf')+' '+match.parts:'';
 
+   const windows=current&&clean()?passageWindows(current.body):[],preview=windows[currentPart-1];
+   $('passage-controls').hidden=!preview;
+   $('passage-position').textContent=preview?t('passage')+' '+preview.part+' '+t('indexPartOf')+' '+preview.parts+(preview.span?' · L'+preview.span.startLine+'–L'+preview.span.endLine+' · '+t('characters')+' '+preview.span.startChar+'–'+preview.span.endChar:''):'';
+   $('passage-preview').textContent=preview?(preview.span?.text??t('blankPassage')):'';
+   $('passage-prev').disabled=busy||currentPart<=1;
+   $('passage-next').disabled=busy||currentPart>=windows.length;
+   $('add-passage').disabled=busy||!preview?.span||selected.length>=3||selected.some(s=>s.id===current?.id);
+   $('summary').disabled=busy||!selected.length;
+   $('export').disabled=busy||!selected.length;
+   $('export-format').disabled=busy;
    $('copy').disabled=busy||!readDraft();
    $('save').disabled=busy||!titleValid(title.value)||!bodyValid(body.value)||(current&&clean());
    $('use').disabled=busy||!current||!clean();
@@ -105,6 +167,7 @@
     const row=document.createElement('li'),info=document.createElement('div'),name=document.createElement('strong'),range=document.createElement('small'),remove=document.createElement('button');
     name.textContent=(index+1)+'. '+source.title;const {start,end}=composed.ranges[index];
     range.textContent='L'+start+(end===start?'':'–L'+end);
+    const evidence=composed.evidence[index];if(evidence.part!==null)range.textContent=t('draftLines')+' '+range.textContent+' · '+t('passage')+' '+evidence.part+'/'+evidence.parts+' · '+t('savedLines')+' L'+evidence.startLine+'–L'+evidence.endLine;
     info.append(name,range);remove.type='button';remove.className='knowledge-button';remove.textContent=t('removeSelected');remove.setAttribute('aria-label',t('removeSelected')+' '+source.title);
     remove.addEventListener('click',()=>{if(busy)return;selected=selected.filter(s=>s.id!==source.id);basketStatus();renderBasket()});
     row.append(info,remove);list.append(row);
@@ -123,8 +186,8 @@
    }
    renderBasket();sync();
   }
-  function adopt(source){if(!detailValid(source))throw Error('invalid response');current=source;title.value=source.title;body.value=source.body;render()}
-  function reset(text=''){current=null;title.value='';body.value=text;status();render();title.focus()}
+  function adopt(source){if(!detailValid(source))throw Error('invalid response');current=source;currentPart=bestPart(current,items,indexMode);title.value=source.title;body.value=source.body;render()}
+  function reset(text=''){current=null;currentPart=1;title.value='';body.value=text;status();render();title.focus()}
   async function load(q=''){
    const data=await transport.list(q);
    if(!Array.isArray(data.sources)||data.sources.length>50||!data.sources.every(summaryValid))throw Error('invalid response');
@@ -203,7 +266,7 @@
     try{
      const data=await transport.indexSearch(q);
      if(!Array.isArray(data?.sources)||!Number.isInteger(data.examined)||data.examined<0||data.examined>50||!Number.isInteger(data.stale)||data.stale<0||data.stale+data.examined>50||data.sources.length!==data.examined||new Set(data.sources.map(s=>s.id)).size!==data.sources.length||!data.sources.every(s=>summaryValid(s)&&Number.isInteger(s.part)&&Number.isInteger(s.parts)&&s.part>=1&&s.part<=s.parts&&s.parts<=4))throw Error('Invalid indexed result');
-     items=data.sources;semanticQuery=data.examined?q:null;semanticExamined=data.examined;indexStale=data.stale;indexMode=true;render();status();semanticStatus(data.examined?'':'indexNoResults');
+     items=data.sources;semanticQuery=data.examined?q:null;semanticExamined=data.examined;indexStale=data.stale;indexMode=true;currentPart=bestPart(current,items,indexMode);render();status();semanticStatus(data.examined?'':'indexNoResults');
     }catch(e){indexFailure(e)}
    });
   });
@@ -228,21 +291,38 @@
     items=items.filter(s=>s.id!==id);selected=selected.filter(s=>s.id!==id);clearSemantic();basketStatus();reset();await refreshIndex();status('deleted');
    })
   });
-  $('add').addEventListener('click',()=>{
+  function addCandidate(part=null){
    if(busy||!current||!clean()||selected.length>=3||selected.some(s=>s.id===current.id))return;
-   try{composeSelection([...selected,current]);selected=[...selected,{...current}];status('selectionAdded');basketStatus();renderBasket()}
+   try{const candidate={...current,part};composeSelection([...selected,candidate]);selected=[...selected,candidate];status('selectionAdded');basketStatus();renderBasket()}
    catch(e){status(e?.code==='selectionLimit'?'selectionLimit':'error',true)}
-  });
+  }
+  $('add').addEventListener('click',()=>addCandidate());
+  $('add-passage').addEventListener('click',()=>addCandidate(currentPart));
+  $('passage-prev').addEventListener('click',()=>{if(!busy&&currentPart>1){currentPart--;sync()}});
+  $('passage-next').addEventListener('click',()=>{if(!busy&&current&&currentPart<passageWindows(current.body).length){currentPart++;sync()}});
   $('clear-selection').addEventListener('click',()=>{if(!busy){selected=[];basketStatus();renderBasket()}});
-  const useSelection=(question=null)=>{
+  const useSelection=(question=null,action=null)=>{
    if(busy||!selected.length||!confirmDiscard())return;
    void run(async()=>{
     const result=await transport.selection(selected.map(({id,revision})=>({id,revision})));
     const draft=reviewedSelection(selected,result.sources);
-    if(useDraft(draft.text,t('replace'),selected.length>1,question)){dialog.close();root.requestAnimationFrame(focusDraft)}
+    if(useDraft(draft.text,t('replace'),selected.length>1,question,action)){dialog.close();root.requestAnimationFrame(focusDraft)}
     else{status();basketStatus()}
    },true);
   };
+  $('summary').addEventListener('click',()=>useSelection(null,'summarize'));
+  $('export').addEventListener('click',()=>{
+   if(busy||!selected.length)return;
+   const format=$('export-format').value,question=semanticQuery;
+   void run(async()=>{
+    const picks=selected.map(({id,revision,part})=>({id,revision,part:part??null}));
+    const result=await transport.selection(picks.map(({id,revision})=>({id,revision})));
+    const draft=reviewedSelection(selected,result.sources);
+    const exported=serializeEvidence(draft,format,question);
+    const saved=await transport.exportEvidence(picks,format,question,exported);
+    status(saved?'exported':'exportCancelled');basketStatus(saved?'exported':'exportCancelled');
+   },true);
+  });
   $('use-selection').addEventListener('click',()=>useSelection());
   $('use-qa').addEventListener('click',()=>{if(semanticQuery!==null)useSelection(semanticQuery)});
   $('use').addEventListener('click',()=>{
@@ -252,5 +332,6 @@
   translate();
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  }
- root.SamithKnowledgeLibrary=Object.freeze({mount,bodyValid,titleValid,composeSelection,reviewedSelection});
+ const api=Object.freeze({mount,bodyValid,titleValid,composeSelection,reviewedSelection,passageWindows,bestPart,evidencePicks,prepareEvidence,serializeEvidence});
+ root.SamithKnowledgeLibrary=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);
