@@ -251,5 +251,45 @@ browser download/draft flow, independent renderer and package CI. Actual
 multilingual model retrieval quality and real-device save-dialog acceptance
 remain release gates.
 
-Next (5C3D): real-model retrieval metrics in English and Khmer and larger
-document limits only after capacity, model quality and privacy review.
+## Phase 5C3D — larger-file review and multilingual evaluation
+
+### Local staged import
+- In the knowledge library, open **Review a larger text file**. Choose a
+  nonempty UTF-8 TXT, MD, CSV or JSON file (one at a time, at most 64 KiB
+  and 100 nonblank review sections). These are read as literal plain text,
+  not executed, rendered as markup or interpreted as structured spreadsheets.
+  Malformed UTF-8, unsupported extensions, oversized files, forbidden control
+  characters and excessive sections are rejected without overwriting the editor.
+- The file is held temporarily in the Web browser or local desktop renderer;
+  there is no full-file upload, new IPC, vector creation, account write or
+  inference. LF-normalize newlines; omit a UTF-8 BOM and trim outer whitespace
+  per section; otherwise preserve content and exact Unicode code-point ranges.
+  Nonoverlapping, line-aware sections are at most 2,400 code points and 80
+  lines; long single lines can split. Whitespace-only sections are skipped.
+- Browse Previous/Next, inspect normalized file line and character positions,
+  and explicitly **Load section as new source**. Existing unsaved edits require
+  discard confirmation. An editable generic title (Imported excerpt N/M)
+  avoids disclosing the filename. Save only the reviewed section with the
+  existing library control. Edit title/text before saving. The file is not
+  persisted; original file coordinates are deliberately not stored or claimed
+  in subsequent evidence exports, which map saved excerpts.
+- The existing 50-source, 2,500-character/80-line per-source and combined
+  document limits remain unchanged. No automatic batch storage or inference.
+  Clear the file or close the dialog to release its temporary review state.
+  Changing/clearing a file or closing invalidates pending reads. The saved
+  excerpts stay unchanged; clearing file review does not delete an unsaved
+  editor draft. Larger Office/PDF and OCR stay gated.
+
+### Bilingual retrieval evaluation
+Read [RETRIEVAL_EVALUATION.md](RETRIEVAL_EVALUATION.md). A checked-in
+synthetic, preliminary English/Khmer corpus and opt-in CLI evaluators
+exercise each platform's existing exact approved embedding transport and
+index algorithm. Real-model evaluation requires a locally installed engine
+on each isolated host. Fixture tests validate measurement and transport
+contracts, not model accuracy. Model-dependent capacity and quality,
+including wider natural-language and adversarial cases and native language
+review, remain pending release gates.
+
+Next (5C3E): real-device retrieval validation, reviewed generated research
+reports with evidence references and larger AI context only when model,
+capacity, privacy and quality evidence justify it.

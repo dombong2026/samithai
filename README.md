@@ -15,4 +15,4 @@ The owner retains all existing production data. Source cleanup does not authoriz
 
 Owner: Ton Samith · https://tonsamith.com
 
-Private knowledge library with reviewed multi-source comparison, opt-in meaning search and explicitly built persistent indexes, passage previews and downloadable reviewed evidence (Phases 5C1–5C3C): see [scope, privacy and usage](docs/ai/KNOWLEDGE_LIBRARY.md).
+Private knowledge library with reviewed multi-source comparison, opt-in meaning search and explicitly built persistent indexes, passage previews and downloadable reviewed evidence and staged larger-text review (Phases 5C1–5C3D): see [scope, privacy and usage](docs/ai/KNOWLEDGE_LIBRARY.md).

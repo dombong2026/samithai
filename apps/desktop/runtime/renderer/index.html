@@ -156,6 +156,27 @@
         </section>
         <form id="knowledge-editor" class="knowledge-panel">
             <button type="button" id="knowledge-copy" class="knowledge-button" data-knowledge-label="copy">Copy current document excerpt</button>
+            <details id="knowledge-file-review" class="knowledge-file-review">
+                <summary data-knowledge-label="fileImport">Review a larger text file</summary>
+                <div class="knowledge-file-content">
+                    <p class="knowledge-caption" data-knowledge-label="fileHelp">Review local UTF-8 text files, one section at a time.</p>
+                    <label class="knowledge-button knowledge-file-picker" for="knowledge-file-input">
+                        <span data-knowledge-label="chooseFile">Choose text file</span>
+                        <input id="knowledge-file-input" type="file" accept=".txt,.md,.csv,.json" aria-describedby="knowledge-file-status">
+                    </label>
+                    <p id="knowledge-file-status" class="knowledge-caption" role="status"></p>
+                    <button type="button" id="knowledge-file-clear" class="knowledge-button" data-knowledge-label="fileClear" disabled>Clear file</button>
+                    <div id="knowledge-file-controls" class="knowledge-file-content" hidden>
+                        <p id="knowledge-file-position" class="knowledge-caption" role="status"></p>
+                        <pre id="knowledge-file-preview" class="knowledge-preview" tabindex="0"></pre>
+                        <div class="knowledge-actions">
+                            <button type="button" id="knowledge-file-prev" class="knowledge-button" data-knowledge-label="previous">Previous</button>
+                            <button type="button" id="knowledge-file-next" class="knowledge-button" data-knowledge-label="next">Next</button>
+                            <button type="button" id="knowledge-file-load" class="knowledge-button knowledge-primary" data-knowledge-label="fileLoad">Load section as new source</button>
+                        </div>
+                    </div>
+                </div>
+            </details>
             <label for="knowledge-title" data-knowledge-label="title">Source title</label>
             <input id="knowledge-title" type="text" maxlength="200" autocomplete="off" required>
             <label for="knowledge-body" data-knowledge-label="body">Reviewed text</label>

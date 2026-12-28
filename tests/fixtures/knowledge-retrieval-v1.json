@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "id": "samith-bilingual-retrieval-v1",
+  "description": "Synthetic fictional documents, preliminary English and Khmer questions; not a representative language benchmark.",
+  "sources": [
+    {
+      "id": "water",
+      "title": "Rainwater collection",
+      "body": "A fictional school garden collects rain from clean roofs in covered tanks. A mesh screen catches leaves, and collected water is reserved for watering plants, not drinking."
+    },
+    {
+      "id": "library",
+      "title": "បណ្ណាល័យសាលារៀន",
+      "body": "សិស្សអាចខ្ចីសៀវភៅពីបណ្ណាល័យរយៈពេលពីរសប្ដាហ៍។ សៀវភៅត្រូវប្រគល់វិញនៅតុបណ្ណារក្ស។ បើត្រូវការពេលបន្ថែម សូមស្នើសុំពន្យារពេលខ្ចី។"
+    },
+    {
+      "id": "travel",
+      "title": "Community bicycle workshop",
+      "body": "The Saturday volunteer workshop teaches bicycle maintenance: check tyre pressure, lubricate the chain and inspect the brake pads. Participants bring their own bicycle."
+    },
+    {
+      "id": "food",
+      "title": "ការរក្សាទុកបន្លែ",
+      "body": "រក្សាបន្លែក្នុងប្រអប់ស្អាត ដាក់ស្លាកកាលបរិច្ឆេទ និងប្រើបន្លែដែលទិញមុនជាមុន។ បន្លែស្រស់ត្រូវទុកឱ្យត្រជាក់តាមតម្រូវការ។"
+    },
+    {
+      "id": "archive",
+      "title": "Digital photo archive",
+      "body": "The community archive stores digital photographs with descriptive filenames, records permission from contributors, and keeps a second encrypted backup on a separate device."
+    },
+    {
+      "id": "garden",
+      "title": "សួនសហគមន៍",
+      "body": "អ្នកស្ម័គ្រចិត្តដាំផ្កា និងបន្លែតាមរដូវ។ ក្រុមការងារចែកវេនស្រោចទឹក និងជីកដី។ កាកសំណល់រុក្ខជាតិត្រូវយកទៅធ្វើជីកំប៉ុស។"
+    },
+    {
+      "id": "handbook",
+      "title": "Meeting room handbook",
+      "body": "This is a synthetic handbook for a fictional neighbourhood meeting room. The welcome desk keeps a list of available tables and chairs. Visitors may ask the desk for a quiet place to read; staff do not record visitors' private conversations. Each group returns the furniture to its original location. Volunteers inspect borrowed items before returning them to the cupboard. Broken items go on a separate shelf until a replacement is arranged.\nThe room reservation sheet records the name of a group and its chosen afternoon. When two groups need the same room, the coordinator offers a different day instead of cancelling both. Printed signs explain which cupboards contain paper, pencils and craft materials. Each drawer has an inventory label. A checkout card records when reusable supplies leave the room and when they return. The monthly discussion reviews the supply budget and invites members to suggest future activities.\nThe cleaning rota assigns each group a task after a session. Volunteers wipe the tables, sweep the floor and put reusable cups into a washing basket. A notice beside the sink asks participants to avoid wasting water. The coordinator checks whether the lights are working and whether the shared clock shows the correct time. Members may leave suggestions in an anonymous box. A separate list records which board games are complete, including the pieces and instruction leaflets. Lost game pieces are reported to the coordinator. The noticeboard also displays opening hours, reminders to return craft supplies, and dates for the next volunteer planning meeting. The handbook treats all these notes as ordinary administrative arrangements.\nUnclaimed umbrellas: items left in the meeting room are stored in the blue lost-property basket near the entrance. ឆ័ត្រដែលភ្លេចទុក ត្រូវដាក់ក្នុងកន្ត្រកពណ៌ខៀវនៅជិតច្រកចូល។ The coordinator checks the basket on Fridays."
+    }
+  ],
+  "queries": [
+    {
+      "id": "q01",
+      "language": "en",
+      "text": "How can pupils renew borrowed books?",
+      "source": "library",
+      "part": null
+    },
+    {
+      "id": "q02",
+      "language": "en",
+      "text": "Where are photos backed up?",
+      "source": "archive",
+      "part": null
+    },
+    {
+      "id": "q03",
+      "language": "en",
+      "text": "What maintenance should bicycle owners learn?",
+      "source": "travel",
+      "part": null
+    },
+    {
+      "id": "q04",
+      "language": "en",
+      "text": "Can collected rain be used as drinking water?",
+      "source": "water",
+      "part": null
+    },
+    {
+      "id": "q05",
+      "language": "en",
+      "text": "How should vegetables be rotated in storage?",
+      "source": "food",
+      "part": null
+    },
+    {
+      "id": "q06",
+      "language": "en",
+      "text": "Where are forgotten umbrellas kept?",
+      "source": "handbook",
+      "part": 3
+    },
+    {
+      "id": "q07",
+      "language": "km",
+      "text": "តើសិស្សអាចខ្ចីសៀវភៅរយៈពេលប៉ុន្មាន?",
+      "source": "library",
+      "part": null
+    },
+    {
+      "id": "q08",
+      "language": "km",
+      "text": "តើរូបថតឌីជីថលមានច្បាប់ចម្លងបម្រុងនៅឯណា?",
+      "source": "archive",
+      "part": null
+    },
+    {
+      "id": "q09",
+      "language": "km",
+      "text": "តើត្រូវពិនិត្យផ្នែកអ្វីខ្លះនៃកង់?",
+      "source": "travel",
+      "part": null
+    },
+    {
+      "id": "q10",
+      "language": "km",
+      "text": "តើទឹកភ្លៀងដែលប្រមូលបានត្រូវប្រើសម្រាប់អ្វី?",
+      "source": "water",
+      "part": null
+    },
+    {
+      "id": "q11",
+      "language": "km",
+      "text": "តើកាកសំណល់រុក្ខជាតិត្រូវយកទៅធ្វើអ្វី?",
+      "source": "garden",
+      "part": null
+    },
+    {
+      "id": "q12",
+      "language": "km",
+      "text": "តើឆ័ត្រដែលភ្លេចទុកស្ថិតនៅទីណា?",
+      "source": "handbook",
+      "part": 3
+    }
+  ]
+}

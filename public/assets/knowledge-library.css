@@ -37,3 +37,14 @@
 .knowledge-preview{font:inherit;font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:180px;margin:0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
 .knowledge-preview:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 #knowledge-export-format{max-width:100%}
+
+.knowledge-file-review{min-width:0;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:8px 10px}
+.knowledge-file-review summary{font-size:13px;font-weight:650;cursor:pointer;min-height:28px;align-content:center}
+.knowledge-file-review summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.knowledge-file-content{display:grid;gap:8px;min-width:0;margin-top:5px}
+.knowledge-file-content[hidden]{display:none!important}
+.knowledge-file-content .knowledge-file-picker{text-align:center;align-content:center;cursor:pointer;position:relative}
+.knowledge-file-picker input[type=file]{position:absolute;width:1px;height:1px;min-width:0;min-height:0;padding:0;border:0;margin:-1px;clip-path:inset(50%);overflow:hidden}
+.knowledge-file-picker:focus-within{outline:2px solid var(--primary);outline-offset:2px}
+.knowledge-file-picker:has(input:disabled){opacity:.55;cursor:not-allowed}
+#knowledge-file-status:empty{display:none}
