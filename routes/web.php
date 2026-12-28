@@ -1,8 +1,25 @@
 <?php
 
-use App\Http\Controllers\{AccountController, AiConversationController, AiTurnController, AiWorkspaceController, AuthController, AuthSecurityController, LanguageController, SupportController};
+use App\Http\Controllers\{AccountController, AiConversationController, AiKnowledgeController, AiKnowledgeIndexController, AiTurnController, AiWorkspaceController, AuthController, AuthSecurityController, LanguageController, SupportController};
 use App\Http\Controllers\Dashboard\UsersController;
 use Illuminate\Support\Facades\Route;
+
+// Only this fixed worker response permits compilation of the bounded WASM core.
+// It is not a static public file; the page's policy and network access are unchanged.
+Route::get('/assets/ocr-worker.js', static fn () => response()->file(
+    resource_path('js/ocr-worker.js'),
+    ['Content-Type' => 'text/javascript; charset=utf-8',
+     'Content-Security-Policy' => "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+     'Cache-Control' => 'no-cache', 'X-Content-Type-Options' => 'nosniff']
+))->name('ocr.worker');
+
+// Dedicated raster-only scan worker: no WASM, network or arbitrary worker URLs.
+Route::get('/assets/scan-worker.js', static fn () => response()->file(
+    resource_path('js/scan-worker.js'),
+    ['Content-Type' => 'text/javascript; charset=utf-8',
+     'Content-Security-Policy' => "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+     'Cache-Control' => 'no-cache', 'X-Content-Type-Options' => 'nosniff']
+))->name('scan.worker');
 
 Route::get('/', [AiWorkspaceController::class, 'home'])->name('home');
 Route::get('/language/{locale}', [LanguageController::class, 'switch'])->name('language.switch');
@@ -40,6 +57,19 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/models', [AiWorkspaceController::class, 'models'])->middleware('throttle:20,1,ai-models')->name('models');
         Route::post('/chat', [AiWorkspaceController::class, 'chat'])->middleware('throttle:5,1,ai-inference')->name('chat');
         Route::get('/conversations', [AiConversationController::class, 'index'])->middleware('throttle:60,1,ai-history-read')->name('conversations.index');
+        Route::get('/knowledge', [AiKnowledgeController::class, 'index'])->middleware('throttle:30,1,ai-knowledge-read')->name('knowledge.index');
+        Route::post('/knowledge/search', [AiKnowledgeController::class, 'search'])->middleware('throttle:12,1,ai-knowledge-search')->name('knowledge.search');
+        Route::get('/knowledge/index-state', [AiKnowledgeIndexController::class, 'state'])->middleware('throttle:60,1,ai-index-read')->name('knowledge.index-state');
+        Route::post('/knowledge/index-search', [AiKnowledgeIndexController::class, 'search'])->middleware('throttle:3,1,ai-index-search')->name('knowledge.index-search');
+        Route::post('/knowledge/{source}/index', [AiKnowledgeIndexController::class, 'build'])->whereUuid('source')->middleware('throttle:5,1,ai-index-build')->name('knowledge.index-build');
+        Route::delete('/knowledge/{source}/index', [AiKnowledgeIndexController::class, 'remove'])->whereUuid('source')->middleware('throttle:30,1,ai-index-remove')->name('knowledge.index-remove');
+        Route::post('/knowledge/semantic', [AiKnowledgeController::class, 'semantic'])->middleware('throttle:3,1,ai-knowledge-semantic')->name('knowledge.semantic');
+        Route::post('/knowledge/selection', [AiKnowledgeController::class, 'selection'])->middleware('throttle:12,1,ai-knowledge-selection')->name('knowledge.selection');
+        Route::post('/knowledge', [AiKnowledgeController::class, 'create'])->middleware('throttle:20,1,ai-knowledge-write')->name('knowledge.create');
+        Route::get('/knowledge/{source}', [AiKnowledgeController::class, 'show'])->whereUuid('source')->middleware('throttle:30,1,ai-knowledge-read')->name('knowledge.show');
+        Route::patch('/knowledge/{source}', [AiKnowledgeController::class, 'update'])->whereUuid('source')->middleware('throttle:20,1,ai-knowledge-write')->name('knowledge.update');
+        Route::delete('/knowledge/{source}', [AiKnowledgeController::class, 'destroy'])->whereUuid('source')->middleware('throttle:20,1,ai-knowledge-write')->name('knowledge.destroy');
+        Route::post('/conversations/search', [AiConversationController::class, 'search'])->middleware('throttle:8,1,ai-history-search')->name('conversations.search');
         Route::post('/conversations', [AiConversationController::class, 'create'])->middleware('throttle:20,1,ai-history-write')->name('conversations.create');
         Route::get('/conversations/{conversation}', [AiConversationController::class, 'show'])->whereUuid('conversation')->middleware('throttle:60,1,ai-history-read')->name('conversations.show');
         Route::patch('/conversations/{conversation}', [AiConversationController::class, 'rename'])->whereUuid('conversation')->middleware('throttle:20,1,ai-history-write')->name('conversations.rename');

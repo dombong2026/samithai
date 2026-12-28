@@ -9,12 +9,13 @@ use RuntimeException;
 
 final class HostedOllama
 {
+    public const EMBEDDING_MODEL = 'bge-m3:latest';
     private const BASE = 'http://127.0.0.1:11434';
 
     public function approvedModels(): array
     {
         return array_values(array_filter(config('ai_workspace.models', []), static fn ($name) =>
-            is_string($name) && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:\/-]{0,149}$/D', $name)
+            is_string($name) && $name !== self::EMBEDDING_MODEL && preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:\/-]{0,149}$/D', $name)
             && ! preg_match('/(?:[:\-]cloud)(?:$|[:\-])/i', $name)));
     }
 
@@ -70,6 +71,96 @@ final class HostedOllama
             || ! is_array($details['capabilities'] ?? null) || ! in_array('completion', $details['capabilities'], true)) {
             throw new \InvalidArgumentException('Model unavailable');
         }
+    }
+
+    /** Bound every response on the new embedding path, including tags/show. */
+    private function embeddingJson(string $path, ?array $payload, int $seconds): array
+    {
+        $deadline = hrtime(true) + $seconds * 1_000_000_000;
+        $body = null;
+        try {
+            $client = $this->client($seconds)->withOptions(['stream'=>true,'read_timeout'=>min(10.0,(float) $seconds)]);
+            $response = $payload === null ? $client->get($path) : $client->post($path,$payload);
+            $body = $response->toPsrResponse()->getBody();
+            if (!$response->successful()) {
+                throw new RuntimeException('Embedding unavailable');
+            }
+            $raw = '';
+            while (!$body->eof()) {
+                $chunk = $body->read(8192);
+                if ($chunk === false || ($chunk === '' && !$body->eof()) || hrtime(true) >= $deadline) {
+                    throw new RuntimeException('Embedding timeout');
+                }
+                $raw .= $chunk;
+                if (strlen($raw) > 2 * 1024 * 1024) {
+                    throw new RuntimeException('Embedding response limit');
+                }
+            }
+            $data = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+            if (!is_array($data) || self::remote($data) || isset($data['error'])) {
+                throw new RuntimeException('Invalid embedding response');
+            }
+            return $data;
+        } catch (ConnectionException|\JsonException) {
+            throw new RuntimeException('Embedding unavailable');
+        } finally {
+            $body?->close();
+        }
+    }
+
+    /** Fixed approved embedding model; no automatic pull, caller model, or remote fallback. */
+    public function semanticOrder(string $query, array $sources): array
+    {
+        $inputs = AiSemanticRank::inputs($query, $sources);
+        if (config('ai_workspace.enabled') !== true || config('ai_workspace.semantic_enabled') !== true) {
+            throw new \InvalidArgumentException('Embedding disabled');
+        }
+        $model = self::EMBEDDING_MODEL;
+        $models = $this->embeddingJson('/api/tags',null,5)['models'] ?? null;
+        if (!is_array($models)) {
+            throw new RuntimeException('Ollama unavailable');
+        }
+        $installed = array_filter($models, static fn ($item) => is_array($item) &&
+            ($item['name'] ?? null) === $model && is_numeric($item['size'] ?? null) && $item['size'] > 0 && !self::remote($item));
+        if ($installed === []) {
+            throw new \InvalidArgumentException('Embedding model unavailable');
+        }
+        $details = $this->embeddingJson('/api/show',['model'=>$model],5);
+        if (!is_array($details['capabilities'] ?? null) || !in_array('embedding', $details['capabilities'], true)) {
+            throw new \InvalidArgumentException('Embedding model unavailable');
+        }
+        $data = $this->embeddingJson('/api/embed',['model'=>$model,'input'=>$inputs,'truncate'=>false,'keep_alive'=>'0s'],25);
+        if (($data['model'] ?? null) !== $model) {
+            throw new RuntimeException('Invalid embeddings');
+        }
+        return AiSemanticRank::order($data['embeddings'] ?? null,count($sources));
+    }
+
+    /** Require a stable installed model fingerprint on both sides of persistent inference. */
+    public function indexEmbedding(array $input): array
+    {
+        if (config('ai_workspace.enabled') !== true || config('ai_workspace.semantic_enabled') !== true ||
+            config('ai_workspace.index_enabled') !== true) throw new \InvalidArgumentException('Index disabled');
+        if (count($input)<1 || count($input)>AiKnowledgeIndex::MAX_CHUNKS ||
+            !array_is_list($input) || array_filter($input,static fn($s)=>!is_string($s)||!mb_check_encoding($s,'UTF-8')||trim($s)===''||mb_strlen($s)>901||strlen($s)>4000))
+            throw new RuntimeException('Invalid index input');
+        $digest = $this->indexDigest();
+        $details = $this->embeddingJson('/api/show',['model'=>self::EMBEDDING_MODEL],5);
+        if (!is_array($details['capabilities'] ?? null) || !in_array('embedding',$details['capabilities'],true))
+            throw new \InvalidArgumentException('Embedding model unavailable');
+        $data = $this->embeddingJson('/api/embed',['model'=>self::EMBEDDING_MODEL,'input'=>$input,'truncate'=>false,'keep_alive'=>'0s'],25);
+        if (($data['model'] ?? null)!==self::EMBEDDING_MODEL || $digest!==$this->indexDigest()) throw new RuntimeException('Model changed');
+        return ['digest'=>$digest,'vectors'=>AiKnowledgeIndex::validate($data['embeddings']??null,count($input))];
+    }
+
+    private function indexDigest(): string
+    {
+        $models = $this->embeddingJson('/api/tags',null,5)['models'] ?? null;
+        if (!is_array($models)) throw new RuntimeException('Ollama unavailable');
+        $found = array_values(array_filter($models,static fn($m)=>is_array($m)&&($m['name']??null)===self::EMBEDDING_MODEL));
+        if (count($found)!==1 || self::remote($found[0]) || !is_numeric($found[0]['size']??null) || $found[0]['size']<=0 ||
+            !AiKnowledgeIndex::digest($found[0]['digest']??null)) throw new \InvalidArgumentException('Local model digest unavailable');
+        return $found[0]['digest'];
     }
 
     public function chat(string $model, array $messages): string

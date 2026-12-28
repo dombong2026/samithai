@@ -81,11 +81,13 @@ function compileTask(input,task){
     if(typeof input!=='string'||!input.trim()||[...input].length>4000)throw new LocalError('invalid');
     input=input.trim();
     if(task===undefined||task===null)return input;
-    if(typeof task!=='object'||Array.isArray(task)||Object.keys(task).length!==3||
+    if(typeof task!=='object'||Array.isArray(task)||![3,4].includes(Object.keys(task).length)||
         !['kind','primary','secondary'].every(key=>Object.hasOwn(task,key)&&typeof task[key]==='string')||
         [...input].length>MAX_INPUT)throw new LocalError('invalid');
     const {kind,primary,secondary}=task;
-    if(kind==='document')return compileDocument(input,primary,secondary);
+    const isQuestion=kind==='document'&&primary==='ask';
+    if(isQuestion?(Object.keys(task).length!==4||!Object.hasOwn(task,'question')||typeof task.question!=='string'):Object.keys(task).length!==3)throw new LocalError('invalid');
+    if(kind==='document')return compileDocument(input,primary,secondary,isQuestion?task.question:null);
     if(!Object.hasOwn(OPTIONS,kind))throw new LocalError('invalid');
     const options=OPTIONS[kind];
     if(!Object.hasOwn(options.primary,primary)||!Object.hasOwn(options.secondary,secondary)||

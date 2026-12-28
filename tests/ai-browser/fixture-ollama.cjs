@@ -1,23 +1,36 @@
 'use strict';
 // CI fixture only: fixed loopback HTTP protocol, no model, no external network.
 const http=require('node:http');
-const name='test:local';
+const name='test:local',embedding='bge-m3:latest';
 const server=http.createServer((req,res)=>{
     if(req.url==='/api/tags'&&req.method==='GET'){
-        res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({models:[{name,size:10}]}));return;
+        res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({models:[{name,size:10},{name:embedding,size:100,digest:'a'.repeat(64)}]}));return;
     }
-    if(req.method!=='POST'||!['/api/show','/api/chat'].includes(req.url)){res.writeHead(404);res.end();return;}
+    if(req.method!=='POST'||!['/api/show','/api/chat','/api/embed'].includes(req.url)){res.writeHead(404);res.end();return;}
     let raw='';req.on('data',chunk=>{raw+=chunk;if(raw.length>100000)req.destroy();});
     req.on('end',()=>{
         let body;try{body=JSON.parse(raw);}catch{res.writeHead(400);res.end();return;}
+        if(body.model===embedding&&req.url==='/api/show'){res.end(JSON.stringify({capabilities:['embedding']}));return;}
+        if(body.model===embedding&&req.url==='/api/embed'){
+            const inputs=['policy change','Reviewed source\nFixture decision <img src=x onerror=alert(1)>\nខ្មែរ','Revised second source\nSecond reviewed excerpt'];
+            if(body.truncate!==false||body.keep_alive!=='0s'||!Array.isArray(body.input)||!((body.input.length===1&&inputs.includes(body.input[0]))||(body.input.length===3&&body.input[0]===inputs[0]&&inputs.slice(1).every(x=>body.input.includes(x))))){res.writeHead(400);res.end();return;}
+            res.end(JSON.stringify({model:embedding,embeddings:body.input.map(x=>x===inputs[0]||x===inputs[1]?[1,0]:[0,1])}));return;
+        }
         if(body.model!==name){res.writeHead(400);res.end();return;}
         if(req.url==='/api/show'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({capabilities:['completion']}));return;}
         if(!body.stream||!Array.isArray(body.messages)){res.writeHead(400);res.end();return;}
         const frame=(content,done=false)=>JSON.stringify({message:{role:'assistant',content},done})+'\n';
         const prompt=body.messages.at(-1)?.content??'';
         if(prompt.includes('--- BEGIN NUMBERED SOURCE ---')){
-            if(body.messages.length!==1||!prompt.startsWith('Summarize the source faithfully. Answer in English.')||!prompt.includes('L1: Fixture document line one.\nL2: Fixture document line two.')){res.writeHead(400);res.end();return;}
-            res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame('Document fixture result [L1]',true));return;
+            const summary=prompt.startsWith('Summarize the source faithfully. Answer in English.')&&prompt.includes('L1: Fixture document line one.\nL2: Fixture document line two.');
+            const report=prompt.startsWith('Write a research report with sections for executive summary, findings, disagreements or gaps, and limitations. Answer in English.')&&prompt.includes('L1: Fixture document line one.\nL2: Fixture document line two.');
+            const sources=prompt.includes('L1: --- Source 1 ---\nL2: status,open\nL3: \nL4: --- Source 2 ---\nL5: {"status":"closed"}');
+            const question=prompt.startsWith('Answer the user question using the supplied source excerpts. Answer in English.')&&prompt.includes('User question: What changed?');
+            const comparison=prompt.startsWith('Compare the supplied source excerpts.');
+            const office=comparison&&prompt.includes('L2: Quarter report\nL3: Profit improved.')&&prompt.includes('L7: A1: Revenue | B1: 42 | C1: [formula omitted]')&&prompt.includes('L12: Milestone\nL13: Next steps')&&!prompt.includes('private-')&&!prompt.includes('999');
+            const pdf=comparison&&prompt.includes('L2: --- PDF page 1 ---\nL3: Fixture first page.\nL4: --- PDF page 2 ---\nL5: Fixture second page.')&&prompt.includes('L8: Comparison text')&&!prompt.includes('private-');
+            if(body.messages.length!==1||!(summary||report||office||pdf||(sources&&(question||comparison)))){res.writeHead(400);res.end();return;}
+            res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame(report?'Report fixture findings [L1]':pdf?'PDF fixture result [L3] [L5] [L8]':office?'Office fixture result [L2] [L7] [L12]':summary?'Document fixture result [L1]':'Document fixture result [L2] [L5]',true));return;
         }
         const task=prompt.match(/\n\nUser input:\nfixture (writer|developer|translator)$/);
         if(task){

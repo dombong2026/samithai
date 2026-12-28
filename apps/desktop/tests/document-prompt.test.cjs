@@ -38,3 +38,22 @@ test('reference checks distinguish valid, nonexistent, blank, malformed and miss
     assert.match(long,/shortened/);
     assert.match(checkedReply(source,'អត្ថបទ [L1]','km'),/លេខបន្ទាត់ដែលបានយោង/);
 });
+
+test('multi-source comparison and bounded Q&A compile identical line references without metadata',()=>{
+    const source='--- Source 1 ---\nstatus,open\n\n--- Source 2 ---\n{"status":"closed"}';
+    const compare=compileTask(source,{kind:'document',primary:'compare',secondary:'en'});
+    assert.match(compare,/Compare the supplied source excerpts/);
+    assert.match(compare,/L2: status,open\nL3: \nL4: --- Source 2 ---\nL5: \{"status":"closed"\}/);
+    const qa=compileTask(source,{kind:'document',primary:'ask',secondary:'km',question:'What changed?'});
+    assert.match(qa,/Answer in Khmer/);
+    assert.match(qa,/User question: What changed\?\n\n--- BEGIN NUMBERED SOURCE ---/);
+    assert.match(qa,/L5: \{"status":"closed"\}/);
+    const max=Array(80).fill('ខ'.repeat(30)).join('\n');
+    assert.ok([...compileDocument(max,'ask','km','ខ'.repeat(300))].length<=4000);
+});
+test('question is required only for Q&A, bounded, typed, single-line and never accepted as an option elsewhere',()=>{
+    const base={kind:'document',primary:'ask',secondary:'en'};
+    for(const task of [base,{...base,question:''},{...base,question:1},{...base,question:'x'.repeat(301)},{...base,question:'a\nb'},{...base,question:'a\u0000b'},{...base,question:'x',extra:true},{...base,primary:'compare',question:'x'},{kind:'writer',primary:'draft',secondary:'neutral',question:'x'}]){
+        assert.throws(()=>compileTask('source',task),{code:'invalid'});
+    }
+});

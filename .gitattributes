@@ -9,3 +9,6 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# Upstream redistribution notices are retained byte-for-byte.
+third_party/ocr-notices/** -text -whitespace

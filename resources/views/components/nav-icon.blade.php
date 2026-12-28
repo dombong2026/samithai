@@ -27,6 +27,8 @@
 <path d="M4 6h16M4 12h16M4 18h16"/>@break
 @case('sidebar')
 <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1M5.5 12h1"/>@break
+@case('knowledge')
+<path d="M4 4h6a2 2 0 0 1 2 2v15a4 4 0 0 0-4-4H4zM20 4h-6a2 2 0 0 0-2 2v15a4 4 0 0 1 4-4h4z"/>@break
 @case('search')
 <circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>@break
 @case('moon')

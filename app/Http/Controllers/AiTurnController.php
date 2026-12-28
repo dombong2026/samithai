@@ -46,7 +46,7 @@ final class AiTurnController extends Controller
             'prompt' => ['required', 'string', 'max:4000'],
             'revision' => ['required', 'integer', 'min:0', 'max:1000000'],
             'operation' => ['required', 'uuid'],
-            'task' => ['sometimes', 'array:kind,primary,secondary'],
+            'task' => ['sometimes', 'array:kind,primary,secondary,question'],
         ]);
         $source = trim($data['prompt']);
         $prompt = $source;

@@ -181,31 +181,36 @@ const taskLabels={
     }
   }
 };
-taskLabels.en.document={"label":"AI Documents","primaryLabel":"Analysis","secondaryLabel":"Answer language","placeholder":"Paste a short text excerpt or choose a UTF-8 .txt or .md file…","primary":{"summarize":"Summarize","key_points":"Key findings","actions":"Decisions & action items"},"secondary":{"en":"English","km":"Khmer"},"file":"Choose text / Markdown","help":"Up to 2,500 characters and 80 lines. References point to the numbered excerpt, not factual verification.","webPrivacy":"The file is read in your browser. Run sends the excerpt to the hosted engine and saves it in your private conversation.","desktopPrivacy":"Read only the selected file. Run sends its text to local Ollama and saves it on this computer.","reading":"Reading selected file…","loaded":"Text loaded. Review it, then run analysis.","fileError":"Use a nonempty UTF-8 .txt or .md file within 2,500 characters and 80 lines (12,000 bytes max).","invalid":"Enter a nonempty text excerpt of at most 2,500 characters and 80 lines."};
-taskLabels.km.document={"label":"AI ឯកសារ","primaryLabel":"ការវិភាគ","secondaryLabel":"ភាសាចម្លើយ","placeholder":"បញ្ចូលអត្ថបទខ្លី ឬជ្រើសឯកសារ UTF-8 .txt ឬ .md…","primary":{"summarize":"សង្ខេប","key_points":"ចំណុចសំខាន់ៗ","actions":"សេចក្ដីសម្រេច និងកិច្ចការ"},"secondary":{"en":"អង់គ្លេស","km":"ខ្មែរ"},"file":"ជ្រើសឯកសារអត្ថបទ / Markdown","help":"មិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។ ឯកសារយោងបង្ហាញលេខបន្ទាត់ មិនមែនការបញ្ជាក់ការពិតទេ។","webPrivacy":"ឯកសារត្រូវបានអានក្នុងកម្មវិធីរុករក។ ការដំណើរការផ្ញើអត្ថបទទៅម៉ាស៊ីន AI និងរក្សាទុកក្នុងការសន្ទនាឯកជន។","desktopPrivacy":"អានតែឯកសារដែលបានជ្រើស។ ការដំណើរការផ្ញើអត្ថបទទៅ Ollama ក្នុងម៉ាស៊ីន និងរក្សាទុកក្នុងកុំព្យូទ័រនេះ។","reading":"កំពុងអានឯកសារ…","loaded":"បានបញ្ចូលអត្ថបទ។ សូមពិនិត្យ រួចដំណើរការវិភាគ។","fileError":"ប្រើឯកសារ UTF-8 .txt ឬ .md មិនទទេ មិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់ (១២,០០០ បៃ)។","invalid":"បញ្ចូលអត្ថបទមិនទទេ មិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។"};
+taskLabels.en.document={"label":"AI Documents","primaryLabel":"Analysis","secondaryLabel":"Answer language","placeholder":"Paste text or choose up to three text, Office or PDF files…","primary":{"summarize":"Summarize","report":"Research report","key_points":"Key findings","actions":"Decisions & action items","compare":"Compare sources","ask":"Ask a question"},"secondary":{"en":"English","km":"Khmer"},"file":"Choose up to 3 files (TXT, MD, CSV, JSON, DOCX, XLSX, PPTX, PDF)","help":"Combined limit: 2,500 characters and 80 lines. References identify numbered excerpt lines, not factual verification.","webPrivacy":"Files are read in your browser. Run sends the reviewed excerpt and any question to the hosted engine and saves them in your private conversation.","desktopPrivacy":"Only selected files are read. Run sends the reviewed excerpt and any question to local Ollama and saves them on this computer.","reading":"Reading selected files…","loaded":"Text loaded. Review the extracted text before running analysis.","fileError":"Choose 1–3 supported, nonempty files: TXT/MD/CSV/JSON, DOCX/XLSX/PPTX or PDF. Combined limits: 2 MiB files, 12,000 bytes of plain-text files, 2,500 extracted characters and 80 lines. Office and PDF text only.","invalid":"Enter a nonempty text excerpt of at most 2,500 characters and 80 lines.","questionLabel":"Question about the sources","questionPlaceholder":"What would you like to know?","questionInvalid":"Enter one question of at most 300 characters.","clear":"Clear sources","characters":"characters","lines":"lines","pdfInvalid":"This PDF is damaged or unsupported.","pdfLimit":"PDF exceeds the 20-page, 2,500-character or 80-line extraction limit. Select a smaller text excerpt.","pdfNoText":"No selectable text was found. Scanned PDFs require OCR, which is not available yet.","pdfPassword":"Protected or encrypted PDFs are not supported.","pdfEngine":"Local PDF engine unavailable. Rebuild or reinstall Samith AI.","pdfTimeout":"PDF extraction timed out. Choose a smaller PDF."};
+taskLabels.km.document={"label":"AI ឯកសារ","primaryLabel":"ការវិភាគ","secondaryLabel":"ភាសាចម្លើយ","placeholder":"បញ្ចូលអត្ថបទ ឬជ្រើសឯកសារអត្ថបទ Office ឬ PDF រហូតដល់ ៣…","primary":{"summarize":"សង្ខេប","report":"របាយការណ៍ស្រាវជ្រាវ","key_points":"ចំណុចសំខាន់ៗ","actions":"សេចក្ដីសម្រេច និងកិច្ចការ","compare":"ប្រៀបធៀបប្រភព","ask":"សួរសំណួរ"},"secondary":{"en":"អង់គ្លេស","km":"ខ្មែរ"},"file":"ជ្រើសឯកសាររហូតដល់ ៣ (TXT, MD, CSV, JSON, DOCX, XLSX, PPTX, PDF)","help":"សរុបមិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។ ឯកសារយោងបង្ហាញលេខបន្ទាត់ មិនមែនការបញ្ជាក់ការពិតទេ។","webPrivacy":"ឯកសារត្រូវបានអានក្នុងកម្មវិធីរុករក។ ការដំណើរការផ្ញើអត្ថបទដែលបានពិនិត្យ និងសំណួរទៅម៉ាស៊ីន AI ហើយរក្សាទុកក្នុងការសន្ទនាឯកជន។","desktopPrivacy":"អានតែឯកសារដែលបានជ្រើស។ ការដំណើរការផ្ញើអត្ថបទដែលបានពិនិត្យ និងសំណួរទៅ Ollama ក្នុងម៉ាស៊ីន ហើយរក្សាទុកក្នុងកុំព្យូទ័រនេះ។","reading":"កំពុងអានឯកសារ…","loaded":"បានបញ្ចូលអត្ថបទ។ សូមពិនិត្យអត្ថបទដែលបានស្រង់ចេញ មុនដំណើរការវិភាគ។","fileError":"ជ្រើសឯកសារមិនទទេ ១–៣៖ TXT/MD/CSV/JSON, DOCX/XLSX/PPTX ឬ PDF។ ទំហំសរុបមិនលើស ២ MiB ឯកសារអត្ថបទ ១២,០០០ បៃ អត្ថបទស្រង់ចេញ ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។ ស្រង់តែអត្ថបទ Office និង PDF។","invalid":"បញ្ចូលអត្ថបទមិនទទេ មិនលើស ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់។","questionLabel":"សំណួរអំពីប្រភព","questionPlaceholder":"តើអ្នកចង់ដឹងអ្វី?","questionInvalid":"បញ្ចូលសំណួរមួយ មិនលើស ៣០០ តួអក្សរ។","clear":"សម្អាតប្រភព","characters":"តួអក្សរ","lines":"បន្ទាត់","pdfInvalid":"ឯកសារ PDF នេះខូច ឬមិនគាំទ្រ។","pdfLimit":"PDF លើស ២០ ទំព័រ ២,៥០០ តួអក្សរ ឬ ៨០ បន្ទាត់។ សូមជ្រើសអត្ថបទខ្លីជាងនេះ។","pdfNoText":"រកមិនឃើញអត្ថបទដែលអាចជ្រើសរើសបាន។ PDF ស្កេនត្រូវការ OCR ដែលមិនទាន់មាន។","pdfPassword":"មិនទទួល PDF ការពារដោយពាក្យសម្ងាត់ ឬអ៊ិនគ្រីបទេ។","pdfEngine":"ម៉ាស៊ីន PDF ក្នុងឧបករណ៍មិនអាចប្រើបាន។ សូមបង្កើត ឬដំឡើង Samith AI ម្តងទៀត។","pdfTimeout":"ការស្រង់ PDF អស់ពេលកំណត់។ សូមជ្រើស PDF តូចជាងនេះ។"};
 Object.assign(copy.en,{export:'Export text',exported:'Conversation exported.',copy:'Copy',copied:'Copied'});
 Object.assign(copy.km,{export:'នាំចេញជាអត្ថបទ',exported:'បាននាំចេញការសន្ទនា។',copy:'ចម្លង',copied:'បានចម្លង'});
+Object.assign(copy.en,{reportCoverage:'Cited source lines:',reportUncited:'Uncited source lines:',reportInspectUncited:'Review uncited lines',exportReportMd:'Latest report (.md)',exportReportJson:'Latest report (.json)',reportSources:'Inspect cited source lines',reportWarning:'Line references are not fact verification.',searchMessages:'Search conversations',searchQuery:'Search titles and messages',searchSubmit:'Search',searchResults:'Matching conversations',searchHelp:'Search local saved conversations, including message text. No AI request is made.',searchInvalid:'Enter a search phrase of 1–100 characters.',searchDraft:'Open this conversation and discard the unsent draft?',noResults:'No matching conversations.',reuse:'Use as draft',reused:'Message placed in the draft. Review it before sending.',exportFormat:'Export format',exportTxt:'Text (.txt)',exportMd:'Markdown (.md)',exportJson:'JSON (.json)',exportFile:'Export'});
+Object.assign(copy.km,{reportCoverage:'បន្ទាត់ប្រភពដែលបានយោង៖',reportUncited:'បន្ទាត់ប្រភពដែលមិនបានយោង៖',reportInspectUncited:'ពិនិត្យបន្ទាត់ដែលមិនបានយោង',exportReportMd:'របាយការណ៍ចុងក្រោយ (.md)',exportReportJson:'របាយការណ៍ចុងក្រោយ (.json)',reportSources:'ពិនិត្យបន្ទាត់ប្រភពដែលបានយោង',reportWarning:'លេខបន្ទាត់យោងមិនមែនជាការផ្ទៀងផ្ទាត់ការពិតទេ។',searchMessages:'ស្វែងរកការសន្ទនា',searchQuery:'ស្វែងរកចំណងជើង និងសារ',searchSubmit:'ស្វែងរក',searchResults:'ការសន្ទនាដែលត្រូវគ្នា',searchHelp:'ស្វែងរកការសន្ទនាដែលបានរក្សាទុកក្នុងម៉ាស៊ីន រួមទាំងអត្ថបទសារ។ មិនផ្ញើសំណើទៅ AI ទេ។',searchInvalid:'បញ្ចូលពាក្យស្វែងរកពី ១ ដល់ ១០០ តួអក្សរ។',searchDraft:'បើកការសន្ទនានេះ ហើយបោះបង់សេចក្ដីព្រាងមិនទាន់ផ្ញើ?',noResults:'រកមិនឃើញការសន្ទនាដែលត្រូវគ្នា។',reuse:'ប្រើជាសេចក្ដីព្រាង',reused:'បានដាក់សារក្នុងសេចក្ដីព្រាង។ សូមពិនិត្យមុនផ្ញើ។',exportFormat:'ទ្រង់ទ្រាយនាំចេញ',exportTxt:'អត្ថបទ (.txt)',exportMd:'Markdown (.md)',exportJson:'JSON (.json)',exportFile:'នាំចេញ'});
 const getPref=(key)=>{try{return localStorage.getItem(key)}catch{return null}};
 const setPref=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 let lang=getPref('samith-lang')==='km'?'km':'en', modelList=[],selectedModel='', state={conversations:[],selectedId:null}, working=false, loading=false, storage=true, view='chat', engine='checking', systemInfo=null, noticeKey='',noticeError=false, activeKind='',pendingPrompt='',partialReply='',catalog=[],downloadKey='',downloadProgress=null,cancelling=false;
 const t=key=>copy[lang][key]??copy.en[key]??key;
 const chat=()=>state.conversations.find(c=>c.id===state.selectedId);
 let documentReadId=0,readingDocument=false;
+const hasDraft=()=>!!$('prompt').value.trim()||!!$('document-question').value.trim()||readingDocument;
 const docMode=()=>$('task-mode').value==='document';
 const docText=value=>value.replace(/\r\n?/g,'\n').trim();
 const docValid=value=>{const text=docText(value);return !!text&&[...text].length<=2500&&text.split('\n').length<=80&&!/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(text)&&!/[\uD800-\uDFFF]/u.test(text);};
 function documentNotice(value,error=false){$('document-status').textContent=value;$('document-status').dataset.error=String(error);}
 function resetDocumentRead(){documentReadId++;readingDocument=false;$('document-file').value='';documentNotice('');}
-const chosenTask=()=>$('task-mode').value==='assistant'?null:{kind:$('task-mode').value,primary:$('task-primary').value,secondary:$('task-secondary').value};
+const asksQuestion=()=>docMode()&&$('task-primary').value==='ask';
+const questionValid=()=>{const value=$('document-question').value;return !!value.trim()&&[...value].length<=300&&!/[\x00-\x1F\x7F]/.test(value)&&!/[\uD800-\uDFFF]/u.test(value);};
+const chosenTask=()=>$('task-mode').value==='assistant'?null:{kind:$('task-mode').value,primary:$('task-primary').value,secondary:$('task-secondary').value,...(asksQuestion()?{question:$('document-question').value.trim()}:{})};
 const sameLanguages=()=>$('task-mode').value==='translator'&&$('task-primary').value===$('task-secondary').value;
 function renderTask(reset=false){
  const mode=$('task-mode').value,strings=taskLabels[lang],opts=strings[mode];
  $('task-label').textContent=strings.tool;
  for(const option of $('task-mode').options)option.textContent=option.value==='assistant'?strings.assistant:strings[option.value].label;
  $('task-options').hidden=mode==='assistant';
- if(reset&&!$('document-panel').hidden&&mode!=='document')$('prompt').value='';
+ if(!$('document-panel').hidden&&mode!=='document'){$('prompt').value='';$('document-question').value='';}
  $('document-panel').hidden=mode!=='document';resetDocumentRead();
- $('document-label').textContent=strings.document.file;$('document-privacy').textContent=strings.document.desktopPrivacy;
+ $('document-label').textContent=strings.document.file;$('document-question-label').textContent=strings.document.questionLabel;$('document-question').placeholder=strings.document.questionPlaceholder;$('document-privacy').textContent=strings.document.desktopPrivacy;
  $('welcome').querySelector('h1').textContent=mode==='assistant'?t('greeting'):opts.label;
  $('welcome').querySelector('p').textContent=mode==='assistant'?t('intro'):opts.placeholder;
  $('welcome').querySelector('.starters').hidden=mode!=='assistant';
@@ -225,6 +230,11 @@ function renderTask(reset=false){
 }
 function resetTask(){$('task-mode').value='assistant';renderTask();}
 $('task-mode').addEventListener('change',()=>renderTask(true));
+$('document-question').addEventListener('input',sync);
+$('document-clear').addEventListener('click',()=>{
+ if(!docMode()||working||!storage)return;
+ $('prompt').value='';$('document-question').value='';resetDocumentRead();sync();$('prompt').focus();
+});
 $('task-primary').addEventListener('change',sync);$('task-secondary').addEventListener('change',sync);
 const narrow=matchMedia('(max-width:700px)');
 const collapse=v=>{$('workspace').dataset.collapsed=String(v);$('sidebar-toggle').setAttribute('aria-expanded',String(!v));};
@@ -240,15 +250,25 @@ function sync(){
  $('stop-pull').hidden=activeKind!=='pull';$('stop-pull').disabled=cancelling;
  for(const id of ['assistant-nav','models-nav','setup','setup-models','installer-models','installer-dialog','open-models'])$(id).disabled=working;
  $('catalog').querySelectorAll('button').forEach(b=>b.disabled=working||loading||engine==='unavailable'||engine==='checking'||b.dataset.installed==='true');
- const invalidTask=chosenTask()&&(sameLanguages()||(docMode()?!!$('prompt').value.trim()&&!docValid($('prompt').value):[...$('prompt').value.trim()].length>3600));
+ const questionMissing=asksQuestion()&&!questionValid();
+ $('document-question-wrap').hidden=!asksQuestion();
+ if($('document-question-wrap').hidden)$('document-question').value='';
+ $('document-question').disabled=working||!storage;
+ const excerpt=docText($('prompt').value),labels=taskLabels[lang].document;
+ $('document-review').hidden=!docMode()||(!excerpt&&!readingDocument&&!$('document-question').value);
+ $('document-count').textContent=[...excerpt].length+'/2500 '+labels.characters+' · '+(excerpt?excerpt.split('\n').length:0)+'/80 '+labels.lines;
+ $('document-clear').textContent=labels.clear;$('document-clear').disabled=working||!storage;
+ const invalidTask=chosenTask()&&(sameLanguages()||(docMode()?(!!$('prompt').value.trim()&&!docValid($('prompt').value))||questionMissing:[...$('prompt').value.trim()].length>3600));
  $('send').disabled=readingDocument||working||loading||!storage||!selectedModel||!$('prompt').value.trim()||!!invalidTask;
  for(const id of ['task-mode','task-primary','task-secondary'])$(id).disabled=working||!storage;
  $('document-file').disabled=working||!storage||readingDocument;
- $('task-hint').textContent=docMode()?(invalidTask?taskLabels[lang].document.invalid:taskLabels[lang].document.help):sameLanguages()?taskLabels[lang].same:invalidTask?taskLabels[lang].invalid:taskLabels[lang].help;
+ $('task-hint').textContent=docMode()?(questionMissing?taskLabels[lang].document.questionInvalid:invalidTask?taskLabels[lang].document.invalid:taskLabels[lang].document.help):sameLanguages()?taskLabels[lang].same:invalidTask?taskLabels[lang].invalid:taskLabels[lang].help;
  $('task-hint').dataset.error=String(!!invalidTask);
  $('prompt').readOnly=working||!storage;
- for(const id of ['new','rename','delete','export']) $(id).disabled=working||!storage;
- $('messages').querySelectorAll('button').forEach(button=>button.disabled=working||!storage);
+ for(const id of ['new','rename','delete','export','export-format','search-open']) $(id).disabled=working||!storage;
+ $('messages').querySelectorAll('button').forEach(button=>button.disabled=working||!storage||(button.dataset.reuse==='true'&&hasDraft()));
+ $('search-submit').disabled=working||!storage||!$('search-query').value.trim();
+ $('knowledge-open').disabled=working||loading||readingDocument;
  $('model').disabled=working||loading||!modelList.length;$('refresh').disabled=working||loading;
  $('history').querySelectorAll('button').forEach(b=>b.disabled=working||!storage);
 }
@@ -266,7 +286,7 @@ $('close-setup').addEventListener('click',()=>$('setup-dialog').close());
 function applyLanguage(){
  root.lang=lang;$('language').value=lang;
  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
- renderTask();$('sidebar-toggle').setAttribute('aria-label',t('toggle'));$('theme').setAttribute('aria-label',t('theme'));$('close-setup').setAttribute('aria-label',t('close'));
+ renderTask();$('search-query').placeholder=t('searchQuery');$('sidebar-toggle').setAttribute('aria-label',t('toggle'));$('theme').setAttribute('aria-label',t('theme'));$('close-setup').setAttribute('aria-label',t('close'));
  renderHistory();renderChat();renderModels();renderDownload();setNotice(noticeKey,noticeError);sync();
 }
 $('language').addEventListener('change',()=>{lang=$('language').value;setPref('samith-lang',lang);applyLanguage();});
@@ -277,8 +297,35 @@ function renderHistory(){
    button.addEventListener('click',async()=>{if(await change(()=>api.selectChat(c.id))){$('prompt').value='';resetTask();sync();setView('chat');}});list.append(button);
  }
 }
+function clearSearch(){
+ $('search-results').replaceChildren();$('search-status').textContent='';$('search-status').dataset.error='false';
+}
+$('search-open').addEventListener('click',()=>{
+ if(working||!storage)return;clearSearch();$('search-query').value='';$('search-dialog').showModal();sync();$('search-query').focus();
+});
+$('search-close').addEventListener('click',()=>$('search-dialog').close());
+$('search-dialog').addEventListener('close',()=>{clearSearch();$('search-query').value='';sync();});
+$('search-query').addEventListener('input',()=>{clearSearch();sync();});
+$('search-form').addEventListener('submit',event=>{
+ event.preventDefault();if(working||!storage||!$('search-dialog').open)return;clearSearch();
+ let matches;
+ try{matches=globalThis.SamithConversationExport.searchLocal(state.conversations,$('search-query').value);}
+ catch{$('search-status').dataset.error='true';$('search-status').textContent=t('searchInvalid');return;}
+ $('search-status').textContent=matches.length?t('searchResults')+': '+matches.length:t('noResults');
+ for(const result of matches){
+   const button=document.createElement('button');button.type='button';button.className='chat-item';button.textContent=result.title||t('untitled');
+   button.addEventListener('click',async()=>{
+     if(working||!storage)return;
+     if(hasDraft()&&!window.confirm(t('searchDraft')))return;
+     $('search-dialog').close();
+     if(await change(()=>api.selectChat(result.id))){$('prompt').value='';resetTask();sync();setView('chat');}
+   });
+   $('search-results').append(button);
+ }
+});
 function renderChat(){
  const current=chat(), messages=[...(current?.messages??[]),...(pendingPrompt?[{role:'user',content:pendingPrompt}]:[]),...(partialReply?[{role:'assistant',content:partialReply}]:[])];
+ globalThis.SamithConversationExport.updateReportFormats($('export-format'),current?.messages??[]);
  $('chat-tools').hidden=!current;$('chat-title').textContent=current?.title||t('untitled');
  $('welcome').hidden=messages.length>0;$('messages').hidden=messages.length===0;$('messages').replaceChildren();
  for(const [index,message] of messages.entries()){
@@ -287,10 +334,17 @@ function renderChat(){
    label.textContent=t(message.role==='user'?'you':'reply');body.textContent=message.content;
    el.append(label,body);
    if(index<(current?.messages.length??0)){
+     const evidence=globalThis.SamithConversationExport.evidenceDetails(document,current.messages,index,copy[lang]);
+     if(evidence)el.append(evidence);
      const tools=document.createElement('div'),button=document.createElement('button');
      tools.className='message-tools';button.className='subtle';button.type='button';button.textContent=t('copy');button.disabled=working;
      button.addEventListener('click',async()=>{try{const result=await api.copyMessage(current.id,index);if(!result.ok)throw Error();button.textContent=t('copied');}catch{error('error');}});
-     tools.append(button);el.append(tools);
+     const reuse=document.createElement('button');reuse.type='button';reuse.className='subtle';reuse.dataset.reuse='true';reuse.textContent=t('reuse');reuse.disabled=working||hasDraft();
+     reuse.addEventListener('click',()=>{
+       if(working||!storage||hasDraft())return;
+       resetTask();$('prompt').value=message.content;setNotice('reused');sync();$('prompt').focus();
+     });
+     tools.append(button,reuse);el.append(tools);
    }
    $('messages').append(el);
  }
@@ -382,7 +436,7 @@ $('new').addEventListener('click',async()=>{if(await change(()=>api.newChat())){
 $('export').addEventListener('click',async()=>{
  const current=chat();if(!current||working)return;
  working=true;sync();setNotice('');
- try{const result=await api.exportChat(current.id);if(!result.ok){error(result.error);return;}if(result.data)setNotice('exported');}
+ try{const result=await api.exportChat(current.id,$('export-format').value);if(!result.ok){error(result.error);return;}if(result.data)setNotice('exported');}
  catch{error('error');}finally{working=false;sync();}
 });
 $('rename').addEventListener('click',async()=>{
@@ -399,17 +453,15 @@ $('delete').addEventListener('click',async()=>{
 document.querySelectorAll('[data-starter]').forEach(b=>b.addEventListener('click',()=>{if(!working&&storage){resetTask();$('prompt').value=t(b.dataset.starter+'Prompt');sync();$('prompt').focus();}}));
 $('prompt').addEventListener('input',()=>{if(docMode())resetDocumentRead();sync();});
 $('document-file').addEventListener('change',async()=>{
- const file=$('document-file').files?.[0];
- if(!file||!docMode()||working||!storage)return;
+ const files=Array.from($('document-file').files||[]);
+ if(!files.length||!docMode()||working||!storage)return;
  const id=++documentReadId;readingDocument=true;$('prompt').value='';documentNotice(taskLabels[lang].document.reading);sync();
  try{
-   if(!/\.(txt|md|markdown)$/i.test(file.name)||!file.size||file.size>12000)throw new Error();
-   const text=docText(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
-   if(!docValid(text))throw new Error();
-   if(id!==documentReadId||!docMode())return;
+   const text=await globalThis.SamithOfficeText.readSelection(files,()=>id===documentReadId&&docMode());
+   if(id!==documentReadId||!docMode()||!docValid(text))return;
    $('prompt').value=text;documentNotice(taskLabels[lang].document.loaded);
- }catch{
-   if(id===documentReadId&&docMode())documentNotice(taskLabels[lang].document.fileError,true);
+ }catch(error){
+   if(id===documentReadId&&docMode()){const labels=taskLabels[lang].document;documentNotice(Object.hasOwn(labels,error?.code)?labels[error.code]:labels.fileError,true);}
  }finally{
    if(id===documentReadId){readingDocument=false;$('document-file').value='';sync();}
  }
@@ -417,16 +469,42 @@ $('document-file').addEventListener('change',async()=>{
 $('composer').addEventListener('submit',async e=>{
  e.preventDefault();const prompt=$('prompt').value.trim(),model=selectedModel,task=chosenTask();
  if(readingDocument||working||loading||!storage||!prompt||!model)return;
- if(task&&(sameLanguages()||(docMode()?!docValid(prompt):[...prompt].length>3600)))return;
+ if(task&&(sameLanguages()||(docMode()?(!docValid(prompt)||(asksQuestion()&&!questionValid())):[...prompt].length>3600)))return;
  working=true;sync();setNotice('working');
  try{
    if(!chat()||(task&&chat().messages.length)){const created=await api.newChat();if(!created.ok){error(created.error);return;}state=created.data;renderHistory();}
    pendingPrompt=prompt;partialReply='';activeKind='chat';cancelling=false;renderChat();sync();
    const result=await api.send(state.selectedId,model,prompt,task);
    if(!result.ok){error(result.error);return;}
-   state=result.data;$('prompt').value='';resetDocumentRead();setNotice('');
+   state=result.data;$('prompt').value='';$('document-question').value='';resetDocumentRead();setNotice('');
  }catch{error('error');}
  finally{working=false;activeKind='';pendingPrompt='';partialReply='';cancelling=false;renderHistory();renderChat();sync();$('prompt').focus();}
+});
+const resultData=async pending=>{
+ const result=await pending;if(!result?.ok)throw Object.assign(Error('Knowledge request failed'),{code:result?.error});return result.data;
+};
+globalThis.SamithKnowledgeLibrary.mount({
+ platform:'desktop',indexEnabled:true,semanticEnabled:true,canOpen:()=>!working&&!loading&&!readingDocument,
+ readDraft:()=>docMode()&&!readingDocument&&docValid($('prompt').value)?docText($('prompt').value):null,
+ useDraft:(body,confirmation,compare=false,question=null,action=null)=>{
+   if(working||loading||!storage||readingDocument||!docValid(body))return false;
+   if(hasDraft()&&!window.confirm(confirmation))return false;
+   $('task-mode').value='document';renderTask(true);if(question!==null)$('task-primary').value='ask';else if(action==='summarize'||action==='report')$('task-primary').value=action;else if(compare)$('task-primary').value='compare';$('document-question').value=question??'';$('prompt').value=body;
+   documentNotice(taskLabels[lang].document.loaded);sync();setView('chat');return true;
+ },focusDraft:()=>$('prompt').focus(),
+ transport:{
+  list:q=>resultData(api.knowledgeList(q)),show:id=>resultData(api.knowledgeShow(id)),
+  selection:picks=>resultData(api.knowledgeSelection(picks)),
+  exportEvidence:(picks,format,question)=>resultData(api.knowledgeExport(picks,format,question)),
+  semantic:q=>resultData(api.knowledgeSemantic(q)),
+  indexState:()=>resultData(api.knowledgeIndexState()),
+  indexBuild:(id,revision)=>resultData(api.knowledgeIndexBuild(id,revision)),
+  indexRemove:(id,revision)=>resultData(api.knowledgeIndexRemove(id,revision)),
+  indexSearch:q=>resultData(api.knowledgeIndexSearch(q)),
+  create:(title,body)=>resultData(api.knowledgeCreate(title,body)),
+  update:(id,revision,title,body)=>resultData(api.knowledgeUpdate(id,revision,title,body)),
+  remove:(id,revision)=>resultData(api.knowledgeDelete(id,revision))
+ }
 });
 (async()=>{
  applyLanguage();

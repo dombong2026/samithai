@@ -10,3 +10,72 @@ A source-only pass is not a production release. Website-only scope is samithai.c
 6. Real AI activation, tested mail delivery, legal review, independent security assessment, native-language QA, physical desktop OS testing and signed native installers remain separate. Do not claim completion or turn them on to pass a website-only release.
 
 Do not rewrite Git history. Do not remove validated backups; this request removes previous code from the current product tree, not user records.
+
+Meaning search has a separate Web flag, `SAMITH_AI_V2_SEMANTIC_ENABLED=false` by default. Do not activate until the approved local embedding model, engine privacy/logging, response limits, resource contention and real English/Khmer retrieval have been reviewed and tested. Desktop must pass equivalent local-only acceptance independently.
+
+Persistent indexing is separately gated by `SAMITH_AI_V2_INDEX_ENABLED=false` by default. Rehearse additive migration and owner-scoped encrypted index lifecycle on restored data using existing APP_KEY; review model digest, vector privacy, local file limits and downgrade procedure. Test real retrieval accuracy and capacity on each independent platform before enabling.
+
+Passage review and evidence export: verify both formats, exact Unicode/line mapping, mixed selections, stale revision rejection and native save/cancel on installed macOS and Windows builds. No model inference or new dependency; treat exported files as private unencrypted data.
+
+Staged larger-file review: verify local-only file parsing, exact section coordinates, save-only excerpt transfer, stale read cancellation and release of temporary review state. Keep the existing storage and document limits. Run the bilingual evaluation separately on isolated real Web and native engines; record model digest, metrics, timings and hardware context, review Khmer quality and actual capacity before enabling hosted meaning search or indexing. Fixture metrics are not real-model scores.
+
+Research reports: verify exact compiled prompt and bounded history, bilingual UI, explicit Run, no pending/failed turn export, exact numbered excerpt and safe text-only Markdown/JSON. Check malformed, blank-line, missing and out-of-range references. Physical native save/cancel and real-model report quality remain separate acceptance gates. Line checks are syntactic, not factual verification; report format recognition is not identity/provenance verification.
+
+Source-line coverage and report benchmark: verify exact uncited line numbers, blank/invalid/duplicate handling, both export formats and bilingual review UI. Developer synthetic fixtures are not real-model scores. Record actual model digest, inputs, target metrics, latency/memory and human factual-citation review independently on Web, macOS and Windows before enlarging context or claiming quality. Keep OCR separate.
+
+Staged PDF review: exercise actual dedicated worker in Web and each independent
+native package; verify exact page/part coordinates, textless/empty, encrypted,
+damaged, stale/cancelled and over-limit documents, explicit save only, no
+original-file transmission or model request, and direct-import caps unchanged.
+Inspect desktop/mobile screenshots. OCR remains unreleased; isolated English
+CLI feasibility is not cross-platform or Khmer OCR acceptance.
+
+Local image review: confirm PNG/JPEG validation, byte/pixel bounds, metadata
+stripping, actual browser decoding, rotation/contrast/zoom, bilingual controls,
+clear/close cleanup, stale decode rejection and explicit save of text only.
+Verify no image bytes, path, name, inference or new IPC is transmitted; inspect
+desktop and mobile screenshots. Automatic OCR remains gated on actual
+redistribution notices, isolated worker security, real multilingual accuracy,
+and each platform's resource/cancellation acceptance.
+
+
+Image OCR pilot: source preview only until actual-host and physical desktop
+acceptance. Verify exact independently locked core and official traineddata
+checksums, notice inventory (including Independent JPEG Group acknowledgement),
+the deterministic 256 MiB WebAssembly linear-memory modification, and the
+worker-only CSP (`connect-src 'none'`, no nested workers). Audit compiled
+third-party dependencies separately; npm audit alone is not a complete
+vulnerability assessment. Validate measured total memory, 30-second timeout,
+cancellation and worker cleanup under adversarial bounded images, offline
+desktop operation, and printed/noisy/rotated English/Khmer samples with native
+language review. OCR errors must never be saved or submitted automatically.
+Verify Web worker route and no global CSP change. Scanned PDFs remain
+unrecognized until the independently bounded rasterization phase is reviewed.
+
+
+Scanned PDF pilot acceptance: verify both isolated worker response policies,
+simple 2 MiB / 20-page limits, malformed and protected PDFs, unsupported
+operators/annotations, actual English/Khmer recognition on separate pages,
+page-switch/clear/cancel cleanup, draft-only results and no file upload or
+inference. Record actual installed-device memory and latency with difficult
+scans; decoder allocations are not fully bounded by the output pixel cap.
+Run actual Web and native CI and individual physical-host acceptance before
+release; do not enable batch scans or expand context on synthetic tests alone.
+
+
+Recognition reliability pilot: validate the fixed block/page/line modes,
+rotation/contrast/inversion composition, exact selected image before OCR,
+option-change/clear/cancel invalidation, and preserved editable drafts.
+Record actual source-bundle synthetic metrics without presenting them as
+real-document accuracy. Automatic page reading order and Khmer block
+recognition remain imperfect; measure real printed/photographed documents
+and total-process resource use on each physical OS/actual hosted Web
+browser before any broader OCR claims or activation.
+
+Selected-region pilot: verify pointer and keyboard selection, integer bounds
+(minimum 16 × 16 pixels), exact selected pixels rather than the visual overlay,
+region invalidation on page change/rotation/clear, rejection of invalid
+coordinates, draft preservation, and actual recognition on a rotated RGB
+JPEG PDF. Compare column and line benchmark results without claiming general
+accuracy improvement. Review real documents and total resource consumption
+on physical devices and hosted Web before production release.

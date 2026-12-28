@@ -27,6 +27,31 @@ final class AiConversationStore
             ->map(fn (AiConversation $chat) => $this->summary($chat))->all();
     }
 
+    /**
+     * Search only the authenticated owner's bounded, completed history.
+     * Decrypt small batches in memory; never store search terms or an index.
+     * Summaries only: no matching message text is returned.
+     */
+    public function search(int $user, string $query): array
+    {
+        $matches = [];
+        foreach ($this->owned($user)->lazyById(2, 'id')->take(self::MAX_CONVERSATIONS) as $chat) {
+            if (mb_stripos($chat->title, $query, 0, 'UTF-8') !== false) {
+                $matches[] = $this->summary($chat);
+                continue;
+            }
+            foreach ($chat->messages as $message) {
+                if (mb_stripos($message['content'], $query, 0, 'UTF-8') !== false) {
+                    $matches[] = $this->summary($chat);
+                    break;
+                }
+            }
+        }
+        usort($matches, static fn (array $a, array $b) =>
+            strcmp($b['updated_at'], $a['updated_at']) ?: strcmp($b['id'], $a['id']));
+        return $matches;
+    }
+
     public function find(int $user, string $id): AiConversation
     {
         return $this->owned($user)->whereKey($id)->firstOrFail();

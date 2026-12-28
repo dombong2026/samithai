@@ -30,4 +30,29 @@ class SecurityHeadersTest extends TestCase
         $this->withServerVariables(['HTTPS'=>'on'])->get('https://localhost/')->assertOk()
             ->assertHeader('Strict-Transport-Security','max-age=31536000');
     }
+    public function test_ocr_worker_has_isolated_policy_and_no_network_permission(): void
+    {
+        $worker = $this->get(route('ocr.worker'));
+        $worker->assertOk()->assertHeader('Content-Type','text/javascript; charset=utf-8')
+            ->assertHeader('X-Content-Type-Options','nosniff');
+        $policy = $worker->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("script-src 'self' 'wasm-unsafe-eval'", $policy);
+        $this->assertStringContainsString("connect-src 'none'", $policy);
+        $this->assertStringContainsString("worker-src 'none'", $policy);
+        $this->assertStringNotContainsString('wasm-unsafe-eval', (string) $this->get(route('home'))->headers->get('Content-Security-Policy'));
+        $this->assertFileDoesNotExist(public_path('assets/ocr-worker.js'));
+    }
+
+    public function test_scan_worker_has_no_network_or_wasm_permission(): void
+    {
+        $worker = $this->get(route('scan.worker'));
+        $worker->assertOk()->assertHeader('Content-Type','text/javascript; charset=utf-8')
+            ->assertHeader('X-Content-Type-Options','nosniff');
+        $policy = $worker->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("script-src 'self'", $policy);
+        $this->assertStringContainsString("worker-src 'self'", $policy);
+        $this->assertStringContainsString("connect-src 'none'", $policy);
+        $this->assertStringNotContainsString('wasm-unsafe-eval', $policy);
+        $this->assertFileDoesNotExist(public_path('assets/scan-worker.js'));
+    }
 }

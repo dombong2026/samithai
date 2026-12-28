@@ -31,12 +31,15 @@ jobs:
           php artisan key:generate --force
           php artisan migrate --force
       - name: Focused Laravel workspace contract tests (release audit remains mandatory separately)
-        run: php artisan test --filter='AiWorkspaceTest|AiConversationTest'
+        run: php artisan test --filter='AiWorkspaceTest|AiConversationTest|AiKnowledgeTest|AiSemanticSearchTest|AiKnowledgeIndexTest'
       - name: Check independent workspace JavaScript
-        run: node --check public/assets/ai-v2.js
+        run: |
+          node --check public/assets/ai-v2.js
+          node --check public/assets/knowledge-library.js
       - name: Install browser dependencies
         run: |
           npm ci --ignore-scripts
+          npm run prepare:assets
           npm install --no-save @playwright/test@^1.56
           npx playwright install chromium --with-deps
       - name: Test preview desktop and mobile UX through real loopback HTTP fixture
@@ -45,7 +48,7 @@ jobs:
           fixture=$!
           (
             cd public
-            exec setsid env SAMITH_AI_V2_ENABLED=true SAMITH_AI_V2_MODELS=test:local PHP_CLI_SERVER_WORKERS=4 CACHE_STORE=database php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+            exec setsid env SAMITH_AI_V2_ENABLED=true SAMITH_AI_V2_SEMANTIC_ENABLED=true SAMITH_AI_V2_INDEX_ENABLED=true SAMITH_AI_V2_MODELS=test:local PHP_CLI_SERVER_WORKERS=4 CACHE_STORE=database php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
           ) > "$RUNNER_TEMP/samith-php.log" 2>&1 &
           server=$!
           cleanup() {
@@ -66,6 +69,8 @@ jobs:
           done
           curl --silent --fail http://127.0.0.1:8000/register >/dev/null
           SAMITH_AI_EXTERNAL_TEST_SERVER=1 timeout --signal=TERM --kill-after=10s 420s npx playwright test -c playwright.ai-v2.config.mjs
+      - name: Measure synthetic document recognition with the actual Web bundle
+        run: node scripts/evaluate-local-ocr.cjs web
       - name: Upload verified workspace screenshots
         if: success()
         uses: actions/upload-artifact@v4

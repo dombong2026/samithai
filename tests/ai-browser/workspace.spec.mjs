@@ -1,5 +1,10 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
+import {reviewLargerTextFile} from './knowledge-file-flow.mjs';
+import {reviewLargerPdf} from './pdf-review-flow.mjs';
+import {reviewImage} from './image-review-flow.mjs';
+import office from '../../apps/desktop/tests/office-fixtures.cjs';
+import pdf from '../../apps/desktop/tests/pdf-fixtures.cjs';
 
 test('private workspace history, streamed turn, stop, theme, Khmer and responsive UI', async ({page}) => {
   await page.goto('/register');
@@ -21,12 +26,12 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('#ai-prompt')).toHaveValue(/Help me draft/);
   await page.locator('#ai-prompt').fill('Test workspace');
   await page.locator('#ai-send').click();
-  await expect(page.locator('[data-role="assistant"] p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
+  await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
   await expect(page.locator('[data-role="assistant"] img')).toHaveCount(0);
   await expect(page.locator('#ai-stop')).toBeHidden();
   await expect(page.locator('#ai-conversation-title')).toHaveText('Test workspace');
   await page.reload();
-  await expect(page.locator('[data-role="assistant"] p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
+  await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
   await expect(page.locator('#ai-model')).toHaveValue('test:local');
   await page.locator('#ai-rename').click();
   await page.locator('#ai-rename-input').fill('My private chat');
@@ -37,6 +42,286 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   const download=await downloadPromise;
   expect(download.suggestedFilename()).toBe('samith-ai-conversation.txt');
   expect(await readFile(await download.path(),'utf8')).toContain('safe literal');
+  // All formats preserve literal text and the JSON export excludes account UUIDs.
+  for(const format of ['md','json']){
+    await page.locator('#ai-export-format').selectOption(format);
+    const nextDownload=page.waitForEvent('download');await page.locator('#ai-export').click();
+    const exported=await nextDownload;expect(exported.suggestedFilename()).toBe('samith-ai-conversation.'+format);
+    const content=await readFile(await exported.path(),'utf8');
+    if(format==='json'){
+      expect(JSON.parse(content)).toEqual({format:'samith-ai-conversation',schema:1,title:'My private chat',messages:[
+        {role:'user',content:'Test workspace'},{role:'assistant',content:'<img src=x onerror=alert(1)> safe literal'}]});
+    }else expect(content).toContain('```text\n<img src=x onerror=alert(1)> safe literal\n```');
+  }
+  await page.locator('#ai-export-format').selectOption('txt');
+  const reuse=page.locator('[data-role="assistant"] [data-reuse]');
+  await page.locator('#ai-prompt').fill('Keep this draft');
+  await expect(reuse).toBeDisabled();
+  await page.locator('#ai-prompt').fill('');
+  await reuse.click();
+  await expect(page.locator('#ai-prompt')).toHaveValue('<img src=x onerror=alert(1)> safe literal');
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
+  await page.locator('#ai-prompt').fill('');
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  // On compact windows the sidebar must scroll instead of having its footer
+  // overlap the search or history controls.
+  await expect.poll(()=>page.evaluate(()=>{
+    const history=document.querySelector('.ai-history').getBoundingClientRect();
+    const footer=document.querySelector('.ai-sidebar-bottom').getBoundingClientRect();
+    return history.bottom<=footer.top+1;
+  })).toBe(true);
+  await page.locator('#ai-search-open').click({timeout:10000});
+  await expect(page.locator('#ai-search-dialog')).toBeVisible();
+  await page.locator('#ai-search-query').fill('safe literal');
+  const searchResponse=page.waitForResponse(r=>r.url().endsWith('/conversations/search')&&r.request().method()==='POST');
+  await page.locator('#ai-search-submit').click();
+  const searchData=await (await searchResponse).json();
+  expect(searchData.conversations).toHaveLength(1);expect(searchData.conversations[0].title).toBe('My private chat');
+  expect(searchData.conversations[0]).not.toHaveProperty('messages');
+  await expect(page.locator('#ai-search-results button')).toHaveText('My private chat');
+  await page.screenshot({path:test.info().outputPath('private-search-preview.png')});
+  await page.locator('#ai-search-results button').click();
+  await expect(page.locator('#ai-search-dialog')).toBeHidden();
+  // The search result selects the same active chat asynchronously. Its old
+  // message text can match before the GET finishes and the mobile sidebar closes.
+  // Wait for the mutation to finish and the actual mobile nav state before reopening.
+  await expect(page.locator('#ai-export')).toBeEnabled();
+  if((await page.evaluate(()=>innerWidth))<768)await expect(page.locator('#ai-menu')).toHaveAttribute('aria-expanded','false');
+  await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
+
+  // Explicit private library CRUD and draft reuse; no model request or automatic turn.
+  let libraryTurns=0;
+  const countTurn=request=>{if(request.method()==='POST' && /\/conversations\/[^/]+\/turn$/.test(request.url()))libraryTurns++};
+  page.on('request',countTurn);
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  await page.locator('#knowledge-open').click();
+  await expect(page.locator('#knowledge-dialog')).toBeVisible();
+  await expect(page.locator('#knowledge-list-status')).toHaveText('No saved sources match.');
+  const excerpt='Fixture decision <img src=x onerror=alert(1)>\nខ្មែរ';
+  await page.locator('#knowledge-title').fill('Private source <img src=x>');
+  await page.locator('#knowledge-body').fill(excerpt);
+  await page.locator('#knowledge-save').click();
+  await expect(page.locator('#knowledge-status')).toHaveText('Source saved.');
+  await expect(page.locator('#knowledge-list button')).toHaveText('Private source <img src=x>');
+  await expect(page.locator('#knowledge-list img')).toHaveCount(0);
+  await page.locator('#knowledge-search').fill('ខ្មែរ');
+  const sourceSearch=page.waitForResponse(r=>r.url().endsWith('/knowledge/search')&&r.request().method()==='POST');
+  await page.locator('#knowledge-find').click();
+  const sourceData=await (await sourceSearch).json();
+  expect(sourceData.sources).toHaveLength(1);expect(sourceData.sources[0]).not.toHaveProperty('body');
+  await page.locator('#knowledge-list button').click();
+  await expect(page.locator('#knowledge-body')).toHaveValue(excerpt);
+  await page.locator('#knowledge-title').fill('Reviewed source');
+  await page.locator('#knowledge-save').click();
+  await expect(page.locator('#knowledge-list button')).toHaveText('Reviewed source');
+  await expect(page.locator('#knowledge-use')).toBeEnabled();
+  await page.screenshot({path:test.info().outputPath('private-knowledge-preview.png')});
+  await page.locator('#knowledge-use').click();
+  await expect(page.locator('#knowledge-dialog')).toBeHidden();
+  await expect(page.locator('#ai-task-mode')).toHaveValue('document');
+  await expect(page.locator('#ai-prompt')).toHaveValue(excerpt);
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
+  await page.locator('#ai-task-mode').selectOption('assistant');
+  await expect(page.locator('#ai-prompt')).toHaveValue('');
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  await page.locator('#knowledge-open').click();
+  await page.locator('#knowledge-list button').click();
+  await expect(page.locator('#knowledge-title')).toHaveValue('Reviewed source');
+  await page.locator('#knowledge-add').click();
+  await expect(page.locator('#knowledge-selection-list li')).toHaveCount(1);
+  await page.locator('#knowledge-new').click();
+  await page.locator('#knowledge-title').fill('Second source');
+  await page.locator('#knowledge-body').fill('Second reviewed excerpt');
+  await page.locator('#knowledge-save').click();
+  await expect(page.locator('#knowledge-add')).toBeEnabled();
+  await page.locator('#knowledge-add').click();
+  await expect(page.locator('#knowledge-selection-list li')).toHaveCount(2);
+  await expect(page.locator('#knowledge-selection-list small')).toHaveText(['L2–L3','L6']);
+  await expect(page.locator('#knowledge-add')).toBeDisabled();
+  // Saving another revision must not silently change an already selected snapshot.
+  await page.locator('#knowledge-title').fill('Revised second source');
+  await page.locator('#knowledge-save').click();
+  await expect(page.locator('#knowledge-use-selection')).toBeEnabled();
+  const conflict=page.waitForResponse(r=>r.url().endsWith('/knowledge/selection')&&r.request().method()==='POST');
+  await page.locator('#knowledge-use-selection').click();
+  expect((await conflict).status()).toBe(409);
+  await expect(page.locator('#knowledge-selection-notice')).toContainText('A selected source changed or was deleted.');
+  await expect(page.locator('#knowledge-dialog')).toBeVisible();
+  await expect(page.locator('#ai-prompt')).toHaveValue('');
+  await page.locator('#knowledge-selection-list').getByRole('button',{name:'Remove Second source',exact:true}).click();
+  await page.locator('#knowledge-add').click();
+  await expect(page.locator('#knowledge-selection-list li')).toHaveCount(2);
+  await expect(page.locator('#knowledge-selection-count')).toContainText('2/3');
+  await page.screenshot({path:test.info().outputPath('multi-source-knowledge-preview.png')});
+  const selection=page.waitForResponse(r=>r.url().endsWith('/knowledge/selection')&&r.request().method()==='POST');
+  await page.locator('#knowledge-use-selection').click();
+  const selectionResponse=await selection;
+  expect(selectionResponse.status()).toBe(200);
+  expect(selectionResponse.request().postDataJSON().sources.every(s=>Object.keys(s).sort().join(',')==='id,revision')).toBe(true);
+  await expect(page.locator('#knowledge-dialog')).toBeHidden();
+  await expect(page.locator('#ai-task-mode')).toHaveValue('document');
+  await expect(page.locator('#ai-task-primary')).toHaveValue('compare');
+  await expect(page.locator('#ai-prompt')).toHaveValue(['--- Source 1: "Reviewed source" ---',excerpt,'','--- Source 2: "Revised second source" ---','Second reviewed excerpt'].join('\n'));
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
+  await page.locator('#ai-task-mode').selectOption('assistant');
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  await page.locator('#knowledge-open').click();
+  let semanticCalls=0;
+  const countSemantic=request=>{if(request.method()==='POST'&&request.url().endsWith('/knowledge/semantic'))semanticCalls++};
+  page.on('request',countSemantic);
+  await page.locator('#knowledge-search').fill('policy change');
+  await expect(page.locator('#knowledge-semantic')).toBeEnabled();
+  page.once('dialog',d=>d.dismiss());
+  await page.locator('#knowledge-semantic').click();
+  expect(semanticCalls).toBe(0);
+  page.once('dialog',d=>d.accept());
+  const ranked=page.waitForResponse(r=>r.url().endsWith('/knowledge/semantic')&&r.request().method()==='POST');
+  await page.locator('#knowledge-semantic').click();
+  const rankedResponse=await ranked;
+  expect(rankedResponse.status()).toBe(200);
+  expect(rankedResponse.request().postDataJSON()).toEqual({query:'policy change'});
+  const rankedData=await rankedResponse.json();
+  expect(rankedData.examined).toBe(2);
+  expect(rankedData.sources.map(s=>s.title)).toEqual(['Reviewed source','Revised second source']);
+  expect(rankedData.sources.every(s=>!Object.hasOwn(s,'body'))).toBe(true);
+  expect(rankedData).not.toHaveProperty('embeddings');
+  expect(semanticCalls).toBe(1);page.off('request',countSemantic);
+  await expect(page.locator('#knowledge-list button')).toHaveText(['Reviewed source','Revised second source']);
+  for(const name of ['Reviewed source','Revised second source']){
+    await page.locator('#knowledge-list').getByRole('button',{name,exact:true}).click();
+    await page.locator('#knowledge-add').click();
+  }
+  await expect(page.locator('#knowledge-use-qa')).toBeEnabled();
+  await expect(page.locator('#knowledge-semantic-question')).toContainText('policy change');
+  await page.screenshot({path:test.info().outputPath('semantic-knowledge-preview.png')});
+  await page.locator('#knowledge-use-qa').click();
+  await expect(page.locator('#knowledge-dialog')).toBeHidden();
+  await expect(page.locator('#ai-task-primary')).toHaveValue('ask');
+  await expect(page.locator('#ai-document-question')).toHaveValue('policy change');
+  await expect(page.locator('#ai-prompt')).toHaveValue(['--- Source 1: "Reviewed source" ---',excerpt,'','--- Source 2: "Revised second source" ---','Second reviewed excerpt'].join('\n'));
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
+  await page.locator('#ai-task-mode').selectOption('assistant');
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  await page.locator('#knowledge-open').click();
+  await expect(page.locator('#knowledge-index-count')).toContainText('0/50');
+  let builds=0;const countBuild=r=>{if(r.method()==='POST'&&r.url().endsWith('/index'))builds++};page.on('request',countBuild);
+  await page.locator('#knowledge-list').getByRole('button',{name:'Reviewed source',exact:true}).click();
+  await expect(page.locator('#knowledge-index-build')).toBeEnabled();
+  page.once('dialog',d=>d.dismiss());await page.locator('#knowledge-index-build').click();expect(builds).toBe(0);
+  for(const name of ['Reviewed source','Revised second source']){
+    await page.locator('#knowledge-list').getByRole('button',{name,exact:true}).click();
+    page.once('dialog',d=>d.accept());
+    const build=page.waitForResponse(r=>r.url().endsWith('/index')&&r.request().method()==='POST');
+    await page.locator('#knowledge-index-build').click();
+    const response=await build;expect(response.status()).toBe(200);
+    expect(Object.keys(response.request().postDataJSON())).toEqual(['revision']);
+    const data=await response.json();expect(data.indexed.every(s=>Object.keys(s).sort().join(',')==='id,revision')).toBe(true);
+    await expect(page.locator('#knowledge-index-build')).toHaveText('Rebuild index');
+    await expect(page.locator('#knowledge-status')).toHaveText('Search index saved.');
+  }
+  expect(builds).toBe(2);page.off('request',countBuild);
+  await expect(page.locator('#knowledge-index-count')).toContainText('2/50');
+  await page.locator('#knowledge-search').fill('policy change');
+  page.once('dialog',d=>d.accept());
+  const indexed=page.waitForResponse(r=>r.url().endsWith('/knowledge/index-search')&&r.request().method()==='POST');
+  await page.locator('#knowledge-index-search').click();
+  const indexedResponse=await indexed;expect(indexedResponse.status()).toBe(200);
+  expect(indexedResponse.request().postDataJSON()).toEqual({query:'policy change'});
+  const indexedData=await indexedResponse.json();
+  expect(indexedData.examined).toBe(2);expect(indexedData.stale).toBe(0);
+  expect(indexedData.sources.every(s=>!Object.hasOwn(s,'body')&&!Object.hasOwn(s,'vectors')&&s.part===1&&s.parts===1)).toBe(true);
+  await expect(page.locator('#knowledge-list button')).toHaveText(['Reviewed source','Revised second source']);
+  await page.locator('#knowledge-list').getByRole('button',{name:'Reviewed source',exact:true}).click();
+  await expect(page.locator('#knowledge-index-part')).toHaveText('Best matching passage: 1 of 1');
+  await expect(page.locator('#knowledge-passage-position')).toContainText('Passage 1 of 1');
+  await expect(page.locator('#knowledge-passage-preview')).toHaveText(excerpt.trim());
+  await page.locator('#knowledge-add-passage').click();
+  await expect(page.locator('#knowledge-add')).toBeDisabled();
+  await page.locator('#knowledge-export-format').selectOption('json');
+  const evidenceDownloadPromise=page.waitForEvent('download');
+  await page.locator('#knowledge-export').click();
+  const evidenceDownload=await evidenceDownloadPromise;
+  expect(evidenceDownload.suggestedFilename()).toBe('samith-knowledge-evidence.json');
+  const evidence=JSON.parse(await readFile(await evidenceDownload.path(),'utf8'));
+  expect(evidence.question).toBe('policy change');
+  expect(evidence.sources[0]).toMatchObject({title:'Reviewed source',part:1,parts:1,text:excerpt.trim(),startChar:1,endChar:[...excerpt.trim()].length});
+  expect(evidence.draft).toContain('passage 1/1');
+  expect(JSON.stringify(evidence)).not.toContain(indexedData.sources[0].id);
+  await expect(page.locator('#knowledge-selection-notice')).toHaveText('Evidence exported.');
+  await expect(page.locator('#knowledge-use-qa')).toBeEnabled();
+  await page.screenshot({path:test.info().outputPath('indexed-knowledge-preview.png')});
+  await page.locator('#knowledge-use-qa').click();
+  await expect(page.locator('#knowledge-dialog')).toBeHidden();
+  await expect(page.locator('#ai-task-primary')).toHaveValue('ask');
+  await expect(page.locator('#ai-document-question')).toHaveValue('policy change');
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
+  await page.locator('#ai-task-mode').selectOption('assistant');
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  await page.locator('#knowledge-open').click();
+  await expect(page.locator('#knowledge-index-count')).toContainText('2/50');
+  await page.locator('#knowledge-list').getByRole('button',{name:'Reviewed source',exact:true}).click();
+  page.once('dialog',d=>d.accept());
+  await page.locator('#knowledge-index-remove').click();
+  await expect(page.locator('#knowledge-index-count')).toContainText('1/50');
+  await expect(page.locator('#knowledge-status')).toHaveText('Search index removed.');
+  await expect(page.locator('#knowledge-body')).toHaveValue(excerpt);
+  await page.locator('#knowledge-list').getByRole('button',{name:'Revised second source',exact:true}).click();
+  await page.locator('#knowledge-body').fill('Edited source must invalidate index');
+  await page.locator('#knowledge-save').click();
+  await expect(page.locator('#knowledge-index-count')).toContainText('0/50');
+  await expect(page.locator('#knowledge-index-build')).toHaveText('Build index');
+  for(const name of ['Reviewed source','Revised second source']){
+    await page.locator('#knowledge-list').getByRole('button',{name,exact:true}).click();
+    await expect(page.locator('#knowledge-delete')).toBeEnabled();
+    page.once('dialog',d=>d.accept());
+    await page.locator('#knowledge-delete').click();
+    await expect(page.locator('#knowledge-status')).toHaveText('Source deleted.');
+  }
+  await expect(page.locator('#knowledge-list button')).toHaveCount(0);
+  const longExcerpt='a'.repeat(719)+'\n Khmer 😀\n'+'b'.repeat(100);
+  await page.locator('#knowledge-title').fill('Passage navigation fixture');
+  await page.locator('#knowledge-body').fill(longExcerpt);
+  await page.locator('#knowledge-save').click();
+  await expect(page.locator('#knowledge-passage-position')).toContainText('Passage 1 of 2');
+  await page.locator('#knowledge-passage-next').click();
+  await expect(page.locator('#knowledge-passage-position')).toContainText('Passage 2 of 2 · L2–L3 · characters 722–');
+  await expect(page.locator('#knowledge-passage-preview')).toHaveText('Khmer 😀\n'+'b'.repeat(100));
+  await page.locator('#knowledge-passage-prev').click();
+  await expect(page.locator('#knowledge-passage-position')).toContainText('Passage 1 of 2');
+  await page.locator('#knowledge-passage-next').click();
+  await page.locator('#knowledge-add-passage').click();
+  await page.locator('#knowledge-export-format').selectOption('md');
+  const markdownPromise=page.waitForEvent('download');
+  await page.locator('#knowledge-export').click();
+  const markdown=await markdownPromise;
+  expect(markdown.suggestedFilename()).toBe('samith-knowledge-evidence.md');
+  expect(await readFile(await markdown.path(),'utf8')).toContain('passage 2/2');
+  await expect(page.locator('#knowledge-selection-notice')).toHaveText('Evidence exported.');
+  await page.locator('#knowledge-summary').click();
+  await expect(page.locator('#knowledge-dialog')).toBeHidden();
+  await expect(page.locator('#ai-task-primary')).toHaveValue('summarize');
+  await expect(page.locator('#ai-prompt')).toHaveValue(/passage 2\/2/);
+  await page.locator('#ai-task-mode').selectOption('assistant');
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  await page.locator('#knowledge-open').click();
+  await page.locator('#knowledge-list').getByRole('button',{name:'Passage navigation fixture',exact:true}).click();
+  await expect(page.locator('#knowledge-passage-position')).toContainText('Passage 1 of 2');
+  await page.locator('#knowledge-passage-next').click();
+  await page.locator('#knowledge-add-passage').click();
+  await page.locator('#knowledge-report').click();
+  await expect(page.locator('#knowledge-dialog')).toBeHidden();
+  await expect(page.locator('#ai-task-primary')).toHaveValue('report');
+  await expect(page.locator('#ai-prompt')).toHaveValue(/passage 2\/2/);
+  await page.locator('#ai-task-mode').selectOption('assistant');
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  await page.locator('#knowledge-open').click();
+  await page.locator('#knowledge-list').getByRole('button',{name:'Passage navigation fixture',exact:true}).click();
+  page.once('dialog',d=>d.accept());await page.locator('#knowledge-delete').click();
+  await expect(page.locator('#knowledge-list button')).toHaveCount(0);
+  await page.locator('#knowledge-close').click();
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='true' && (await page.evaluate(()=>innerWidth))<768)await page.locator('#ai-menu').click();
+  expect(libraryTurns).toBe(0);page.off('request',countTurn);
+
   await page.locator('#ai-prompt').fill('Cancel fixture turn');
   await page.locator('#ai-send').click();
   await expect(page.locator('[data-role="assistant"][data-pending="true"] p')).toContainText('Unfinished fixture');
@@ -60,7 +345,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.locator('#ai-history-search').fill('missing');
   await expect(page.locator('#ai-history-list button')).toHaveCount(0);
   await page.locator('#ai-history-search').fill('private');
-  await page.locator('#ai-history-list').getByRole('button',{name:'My private chat'}).click();
+  await page.locator('#ai-history-list').getByRole('button',{name:'My private chat'}).click({timeout:10000});
   await expect(page.locator('#ai-conversation-title')).toHaveText('My private chat');
   await page.locator('#ai-delete').click();
   await page.locator('#ai-delete-dialog button[type="submit"]').click();
@@ -85,7 +370,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
     await page.locator('#ai-send').click();
     await expect(page.locator('#ai-stop')).toBeHidden({timeout:18000});
     await expect(page.locator('[data-role="user"] p')).toHaveText(new RegExp(expected));
-    await expect(page.locator('[data-role="assistant"] p')).toHaveText('Task fixture result');
+    await expect(page.locator('[data-role="assistant"] > p')).toHaveText('Task fixture result');
     await expect(page.locator('#ai-task-mode')).toHaveValue(kind);
   }
   await expect(page.locator('#ai-history-list button')).toHaveCount(3);
@@ -127,7 +412,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
 });
 
 
-test('bounded document import, citation grounding and honest file boundaries', async ({page}) => {
+test('bounded text and Office import, citation grounding and honest file boundaries', async ({page}) => {
   await page.goto('/register');
   await page.locator('#name').fill('Document Browser Test');
   await page.locator('#email').fill('doc-browser-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@example.test');
@@ -136,6 +421,9 @@ test('bounded document import, citation grounding and honest file boundaries', a
   await page.getByRole('button',{name:'Create account'}).click();
   await page.goto('/account/ai');
   await expect(page.locator('#ai-model')).toHaveValue('test:local');
+  await reviewLargerTextFile(page);
+  await reviewLargerPdf(page);
+  await reviewImage(page);
   await page.locator('#ai-task-mode').selectOption('document');
   await expect(page.getByRole('heading',{name:'AI Documents'})).toBeVisible();
   await expect(page.locator('[data-ai-tool="document"]')).toHaveAttribute('aria-pressed','true');
@@ -164,13 +452,72 @@ test('bounded document import, citation grounding and honest file boundaries', a
   }
   await page.locator('#ai-theme').click();
   await page.screenshot({path:test.info().outputPath('documents-desktop-preview.png')});
+  await page.locator('#ai-task-primary').selectOption('report');
   await send.click();
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('Document fixture result [L1]');
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check: cited line numbers exist');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Report fixture findings [L1]');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check: cited line numbers exist');
   await expect(page.locator('[data-role="user"] p')).toContainText('L2: Fixture document line two.');
   await expect(page.locator('#ai-conversation-title')).toHaveText('AI Documents');
   await page.reload();
-  await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check');
+  const details=page.locator('.research-evidence');
+  await expect(details.locator(':scope > summary')).toHaveText('Inspect cited source lines (1)');
+  await details.locator(':scope > summary').click();
+  await expect(details.locator(':scope > ul li')).toHaveText(['L1: Fixture document line one.']);
+  await expect(details.locator('.research-coverage')).toHaveText('Cited source lines: 1/2 · Uncited source lines: 1');
+  await details.locator('.research-uncited summary').click();
+  await expect(details.locator('.research-uncited li')).toHaveText('Fixture document line two.');
+  await expect(details.locator('.research-uncited li')).toHaveAttribute('value','2');
+  await details.locator('.research-uncited li').scrollIntoViewIfNeeded();
+  await page.screenshot({path:test.info().outputPath('research-report-evidence-preview.png')});
+  await page.setViewportSize({width:390,height:844});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await details.locator('.research-uncited li').scrollIntoViewIfNeeded();
+  await page.screenshot({path:test.info().outputPath('research-report-mobile-preview.png')});
+  await page.setViewportSize({width:1440,height:900});
+  for(const format of ['report-md','report-json']){
+    await page.locator('#ai-export-format').selectOption(format);
+    const promise=page.waitForEvent('download');await page.locator('#ai-export').click();
+    const exported=await promise,content=await readFile(await exported.path(),'utf8');
+    expect(exported.suggestedFilename()).toBe('samith-ai-research-report.'+format.slice(7));
+    if(format==='report-json'){
+      const parsed=JSON.parse(content);
+      expect(parsed.references).toEqual({status:'valid',valid:[1],invalid:[]});
+      expect(parsed.coverage).toEqual({nonblank:2,cited:1,uncited:[2]});
+      expect(parsed.source).toEqual([{line:1,text:'Fixture document line one.'},{line:2,text:'Fixture document line two.'}]);
+    }else expect(content).toContain('L2: Fixture document line two.');
+  }
+  await page.locator('[data-ai-tool="document"]').click();
+  await page.locator('#ai-task-primary').selectOption('compare');
+  const inputs=[{name:'private-report.csv',mimeType:'text/csv',buffer:Buffer.from('status,open')},{name:'private-report.json',mimeType:'application/json',buffer:Buffer.from('{"status":"closed"}')}];
+  await file.setInputFiles([...inputs,{name:'third.txt',mimeType:'text/plain',buffer:Buffer.from('text')},{name:'fourth.txt',mimeType:'text/plain',buffer:Buffer.from('text')}]);
+  await expect(page.locator('#ai-document-status')).toHaveAttribute('data-error','true');
+  await expect(send).toBeDisabled();
+  await file.setInputFiles([...inputs,{name:'bad.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7')}]);
+  await expect(page.locator('#ai-document-status')).toHaveAttribute('data-error','true');
+  await expect(prompt).toHaveValue('');
+  await expect(send).toBeDisabled();
+  await file.setInputFiles(inputs);
+  await expect(prompt).toHaveValue('--- Source 1 ---\nstatus,open\n\n--- Source 2 ---\n{"status":"closed"}');
+  await expect(prompt).not.toHaveValue(/private-report/);
+  await send.click();
+  await expect(page.locator('[data-role="user"] p')).toContainText('Compare the supplied source excerpts');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check');
+  await page.locator('#ai-task-primary').selectOption('ask');
+  await file.setInputFiles(inputs);
+  const question=page.locator('#ai-document-question');
+  await expect(question).toBeVisible();
+  await expect(send).toBeDisabled();
+  await question.fill('What changed?');
+  await expect(send).toBeEnabled();
+  await page.screenshot({path:test.info().outputPath('documents-question-preview.png')});
+  await send.click();
+  await expect(page.locator('[data-role="user"] p')).toContainText('User question: What changed?');
+  await expect(page.locator('[data-role="user"] p')).toContainText('L5: {"status":"closed"}');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check');
+  await expect(question).toHaveValue('');
+  await test.step('Office extraction, privacy and malformed package rejection',()=>checkOffice(page));
+  await test.step('PDF extraction, worker and privacy boundaries',()=>checkPdf(page));
   await page.locator('#ai-new-chat').click();
   await page.setViewportSize({width:390,height:844});
   await page.locator('#ai-menu').click();
@@ -181,3 +528,105 @@ test('bounded document import, citation grounding and honest file boundaries', a
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
   await page.screenshot({path:test.info().outputPath('documents-khmer-mobile-preview.png')});
 });
+
+
+// Reuse this test's isolated document account. Creating six accounts in one
+// minute would intentionally hit the unchanged production registration throttle.
+async function checkOffice(page){
+  await page.locator('#ai-new-chat').click();
+  await page.locator('#ai-task-mode').selectOption('document');
+  await page.locator('#ai-task-primary').selectOption('compare');
+  const file=page.locator('#ai-document-file'),prompt=page.locator('#ai-prompt'),send=page.locator('#ai-send'),status=page.locator('#ai-document-status');
+  let turns=0,external=0;
+  page.on('request',request=>{if(request.url().includes('/turn'))turns++;if(request.url().includes('example.invalid'))external++;});
+  const item=(name,buffer)=>({name,mimeType:'application/octet-stream',buffer});
+  for(const invalid of [
+    [item('broken.docx',Buffer.from('not a zip'))],
+    [item('macro.docm',office.docx())],
+    [item('wrong.xlsx',office.docx())],
+    [item('entity.docx',office.dtd())],
+    [item('oversized.docx',office.docx('<w:p><w:r><w:t>'+ 'x'.repeat(2501)+'</w:t></w:r></w:p>'))],
+    [item('valid.docx',office.docx()),item('broken.pptx',Buffer.from('x'))],
+  ]){
+    await file.setInputFiles(invalid);
+    await expect(status).toHaveAttribute('data-error','true');
+    await expect(prompt).toHaveValue('');
+    await expect(send).toBeDisabled();
+  }
+  await file.setInputFiles(office.officeFiles().map(([name,bytes])=>item(name,bytes)));
+  await expect(prompt).toHaveValue(office.expected);
+  await expect(status).toContainText('Text loaded');
+  await expect(page.locator('#ai-document-count')).toContainText('13/80 lines');
+  await page.locator('#ai-document-clear').click();
+  await expect(prompt).toHaveValue('');
+  await expect(send).toBeDisabled();
+  await expect(page.locator('#ai-document-review')).toBeHidden();
+  await file.setInputFiles(office.officeFiles().map(([name,bytes])=>item(name,bytes)));
+  await expect(prompt).toHaveValue(office.expected);
+  await expect(send).toBeEnabled();
+  expect(turns).toBe(0);expect(external).toBe(0);
+  await expect(page.locator('#ai-history-list button')).toHaveCount(3);
+  await page.screenshot({path:test.info().outputPath('office-extracted-preview.png')});
+  await send.click();
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Office fixture result [L2] [L7] [L12]');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check: cited line numbers exist');
+  await expect(page.locator('[data-role="user"] p')).toContainText('L7: A1: Revenue | B1: 42 | C1: [formula omitted]');
+  await expect(page.locator('[data-role="user"] p')).not.toContainText('private-quarter.docx');
+  await expect(page.locator('[data-role="user"] p')).not.toContainText('999');
+  expect(turns).toBe(1);expect(external).toBe(0);
+  await page.reload();
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Office fixture result');
+}
+
+
+async function checkPdf(page){
+  await page.locator('#ai-new-chat').click();
+  await page.locator('#ai-task-mode').selectOption('document');
+  await page.locator('#ai-task-primary').selectOption('compare');
+  const file=page.locator('#ai-document-file'),prompt=page.locator('#ai-prompt'),send=page.locator('#ai-send'),status=page.locator('#ai-document-status');
+  const item=(name,buffer)=>({name,mimeType:name.endsWith('.pdf')?'application/pdf':'text/plain',buffer});
+  const captured=[],workers=[];
+  const workerListener=worker=>workers.push(worker.url());
+  page.on('worker',workerListener);
+  const listener=request=>captured.push({url:request.url(),method:request.method(),body:request.postData()});
+  page.on('request',listener);
+  for(const [bytes,message] of [
+    [Buffer.from('%PDF-1.7 damaged'),'damaged or unsupported'],
+    [pdf.pdf(['','']),'No selectable text'],
+    [pdf.pdf(Array(21).fill('x')),'exceeds the 20-page'],
+    [pdf.pdf([Array(55).fill('x'.repeat(55)).join('\n')]),'exceeds the 20-page'],
+    [pdf.encrypted(),'Protected or encrypted'],
+  ]){
+    await file.setInputFiles([item('bad.pdf',bytes)]);
+    await expect(status).toContainText(message,{timeout:18000});
+    await expect(prompt).toHaveValue('');
+    await expect(send).toBeDisabled();
+  }
+  const input=[item('private-pdf.pdf',pdf.pdf()),item('comparison.txt',Buffer.from('Comparison text'))];
+  await file.setInputFiles(input);
+  const expected='--- Source 1 ---\n'+pdf.expected+'\n\n--- Source 2 ---\nComparison text';
+  await expect(prompt).toHaveValue(expected,{timeout:18000});
+  await expect(page.locator('#ai-document-count')).toContainText('8/80 lines');
+  await expect(send).toBeEnabled();
+  expect(captured.filter(x=>x.url.includes('/turn'))).toHaveLength(0);
+  expect(captured.every(x=>x.url.startsWith('http://127.0.0.1:8000/'))).toBeTruthy();
+  expect(workers.some(url=>url.includes('/pdfjs/pdf.worker.js'))).toBeTruthy();
+  await expect(page.locator('#ai-history-list button')).toHaveCount(4);
+  await page.setViewportSize({width:390,height:844});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await send.scrollIntoViewIfNeeded();
+  await page.screenshot({path:test.info().outputPath('pdf-mobile-preview.png')});
+  await page.setViewportSize({width:1440,height:900});
+  await page.screenshot({path:test.info().outputPath('pdf-desktop-preview.png')});
+  await send.click();
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('PDF fixture result [L3] [L5] [L8]');
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('Reference check: cited line numbers exist');
+  await expect(page.locator('[data-role="user"] p')).toContainText('L5: Fixture second page.');
+  const turns=captured.filter(x=>x.url.includes('/turn'));
+  expect(turns).toHaveLength(1);expect(JSON.parse(turns[0].body).prompt).toBe(expected);
+  expect(turns[0].body).not.toContain('private-pdf.pdf');
+  expect(turns[0].body).not.toContain('%PDF-');
+  page.off('request',listener);page.off('worker',workerListener);
+  await page.reload();
+  await expect(page.locator('[data-role="assistant"] > p')).toContainText('PDF fixture result');
+}

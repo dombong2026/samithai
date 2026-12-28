@@ -230,3 +230,40 @@ html[lang="km"],[lang="km"]{font-family:"Noto Sans Khmer Variable","Noto Sans Kh
     [data-ai-entry] .ai-entry-chat .ai-welcome>p{margin-bottom:14px}
     [data-ai-entry] .ai-entry-notice{margin-top:14px}
 }
+
+.ai-document-question{display:grid;gap:4px;min-width:0}
+.ai-document-question[hidden]{display:none}
+.ai-document-question input{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--surface);min-height:44px;font-size:14px}
+@media(max-height:940px){.ai-shell:has(.ai-document-question:not([hidden])),.ai-main:has(.ai-document-question:not([hidden])){height:auto;min-height:100dvh;overflow:visible}.ai-chat:has(.ai-document-question:not([hidden])){min-height:calc(100dvh - 60px);overflow:visible}.ai-chat:has(.ai-document-question:not([hidden])) .ai-content{min-height:160px;overflow:visible}}
+.ai-document-review{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap}
+.ai-document-review[hidden]{display:none}
+.ai-document-review button{min-height:40px;font-size:12px;padding:6px 10px}
+.ai-chat:has(#ai-document-review:not([hidden])) .ai-content:has(#ai-welcome:not([hidden])){flex:0;min-height:0}
+.ai-chat:has(#ai-document-review:not([hidden])) #ai-welcome{display:none}
+.ai-composer:has(#ai-document-review:not([hidden])) textarea{min-height:110px}
+
+/* Private conversation search and format selection. */
+.ai-search-open{width:100%;text-align:start;min-height:42px;font-size:13px}
+.ai-search-dialog{max-width:560px;width:calc(100% - 32px);max-height:calc(100dvh - 32px);overflow:auto}
+.ai-search-dialog>p{color:var(--muted);font-size:13px}
+.ai-search-dialog .ai-history-status[data-error="true"]{color:var(--error)}
+.ai-search-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ai-search-form input{flex:1;min-width:150px}
+.ai-search-results{display:grid;gap:4px;max-height:min(42vh,350px);overflow:auto}
+.ai-search-results .ai-history-item{white-space:normal;overflow-wrap:anywhere}
+.ai-export-format{max-width:100%;min-height:38px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:6px 8px;font:inherit;font-size:12px}
+.ai-message-tools{flex-wrap:wrap;gap:4px}
+/* Keep all sidebar controls in normal flow. On short windows the sidebar itself
+   scrolls, instead of shrinking the history grid beneath its footer. */
+[data-ai-workspace] .ai-sidebar > *{flex-shrink:0;min-width:0}
+[data-ai-workspace] .ai-history{flex:0 0 auto}
+
+/* Saved report evidence, kept literal and collapsed until reviewed. */
+.research-evidence{margin:12px 0;border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:0.875rem;overflow-wrap:anywhere}
+.research-evidence summary{cursor:pointer;font-weight:600}
+.research-evidence li{white-space:pre-wrap;margin:6px 0}
+.research-evidence ul{padding-inline-start:22px}
+
+.research-evidence .research-coverage{margin-top:12px;padding-top:8px;border-top:1px solid var(--line);font-size:.85rem}
+.research-uncited{margin-top:8px}
+.research-uncited ol{padding-inline-start:26px}

@@ -23,4 +23,30 @@ Run npm ci, npm test, npm run smoke, npm run smoke:fixture (port 11434 must be f
 
 Electron version is pinned and dependency lock is committed. Review dependency notices, runtime/model licenses and npm audit before release. Catalog reviewed on 2026-12-27: https://ollama.com/library/qwen2.5:1.5b-instruct (~986 MB, Apache-2.0) and https://ollama.com/library/qwen2.5:7b-instruct (~4.7 GB, Apache-2.0). These public tags are mutable, not pinned digests; no model weights are redistributed or guaranteed to meet Khmer quality or hardware targets. Recheck exact digest/license and capacity before a production model distribution. API references: https://docs.ollama.com/api/chat and https://docs.ollama.com/api/pull. Original application source remains proprietary. See https://www.electronjs.org/docs/latest/tutorial/security/ for security guidance.
 
-Document analysis supports explicit bounded UTF-8 TXT/Markdown import using the local Ollama model; see ../../docs/ai/DOCUMENTS.md. It does not upload documents to the web service.
+Document analysis supports explicit bounded UTF-8 TXT/Markdown/CSV/JSON import and local DOCX/XLSX/PPTX/PDF text extraction, multi-source comparison and document Q&A using the local Ollama model; see ../../docs/ai/DOCUMENTS.md. It does not upload documents to the web service.
+
+PDF support uses a pinned local PDF.js build. The desktop npm commands prepare the bundled library and worker automatically from the independently locked desktop dependencies. No external PDF service or runtime web dependency is needed. OCR and image-only PDFs remain unsupported.
+
+### Private conversation tools (Phase 5B3A)
+
+Use **Search conversations** in the sidebar to find saved title or message text, without Ollama or network access. Select a result to open it. **Use as draft** fills an empty composer with a saved message; it never sends or replaces an unsent draft. Select Text, Markdown or JSON before choosing Export; the native save dialog selects the destination. Exported files are plaintext and may contain private information. No website, account, sync or new data schema is needed. See [workspace history](../../docs/ai/WORKSPACE_HISTORY.md).
+
+The private knowledge library stores bounded reviewed excerpts in a separate local file; Web is not required. See [Knowledge library](../../docs/ai/KNOWLEDGE_LIBRARY.md).
+
+Phase 5C2 adds revision-checked selection and comparison of up to three local knowledge excerpts, with labeled unsent draft and no Web dependency.
+
+Phase 5C3A: optional meaning search ranks only up to 12 recent local saved excerpts after explicit consent. It requires an independently installed, approved local `bge-m3:latest` model; no automatic download, persisted vectors or Web access. See [usage and limits](../../docs/ai/KNOWLEDGE_LIBRARY.md).
+
+Phase 5C3B: optional per-source index includes derived vectors (not app-encrypted) in the existing local knowledge file. It has an 8 MiB cap with indexes and 1 MiB otherwise; edit/delete atomically invalidate vectors. Model digest pins compatibility. Remove indexes and verify backup before downgrade; never synchronize with Web. See [knowledge index lifecycle](../../docs/ai/KNOWLEDGE_LIBRARY.md).
+
+Phase 5C3C: browse exact saved passages offline, select passages or whole excerpts, prepare editable drafts and save revision-checked evidence in Markdown/JSON through a native save dialog. Evidence files contain private text and are not app-encrypted. See [knowledge library](../../docs/ai/KNOWLEDGE_LIBRARY.md).
+
+Phase 5C3D: locally review a UTF-8 TXT/MD/CSV/JSON file up to 64 KiB as smaller editable source excerpts. No full file upload or automatic save/indexing. Developer-only [retrieval benchmark](../../docs/ai/RETRIEVAL_EVALUATION.md) uses the installed approved local engine; no website dependency, model pull or version change.
+
+Phase 5C3E: prepare a local research report from reviewed excerpts, inspect cited lines in saved replies, and explicitly export the latest report as Markdown or JSON using the native save dialog. Same local engine and history, no website access, migration, new dependency or version change. See [document workflow](../../docs/ai/DOCUMENTS.md).
+
+Phase 5C3F: inspect cited/uncited source lines from completed local reports, and export coverage with the reviewed source. [Developer report evaluation](../../docs/ai/REPORT_EVALUATION.md) is an explicit source-checkout benchmark on the installed local engine, with no website dependency or new model/dependency.
+
+Phase 5C3G: locally review selectable-text PDFs up to 2 MiB and 20 pages, one
+page/section at a time; explicit save only and no Web dependency. Textless
+pages cannot be loaded. No OCR engine installed or bundled; see the [review scope](../../docs/ai/KNOWLEDGE_LIBRARY.md).

@@ -7,10 +7,28 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <title>{{ __('ai.workspace') }} — Samith AI</title>
     <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
+    <script defer src="{{ asset('assets/pdf-text.js') }}?v={{ filemtime(public_path('assets/pdf-text.js')) }}"></script>
+    <script defer src="{{ asset('assets/office-text.js') }}?v={{ filemtime(public_path('assets/office-text.js')) }}"></script>
+    <script defer src="{{ asset('assets/conversation-export.js') }}?v={{ filemtime(public_path('assets/conversation-export.js')) }}"></script>
+    <link rel="stylesheet" href="{{ asset('assets/knowledge-library.css') }}?v={{ filemtime(public_path('assets/knowledge-library.css')) }}">
+    <script defer src="{{ asset('assets/image-review.js') }}?v={{ filemtime(public_path('assets/image-review.js')) }}"></script>
+    <script defer src="{{ asset('assets/ocr.js') }}?v={{ filemtime(public_path('assets/ocr.js')) }}"></script>
+    <script defer src="{{ asset('assets/scan-pdf.js') }}?v={{ filemtime(public_path('assets/scan-pdf.js')) }}"></script>
+    <script defer src="{{ asset('assets/knowledge-library.js') }}?v={{ filemtime(public_path('assets/knowledge-library.js')) }}"></script>
     <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
 </head>
 <body class="ai-body" data-ai-workspace
     data-models-url="{{ route('ai.models') }}" data-history-url="{{ route('ai.conversations.index') }}"
+    data-knowledge-index-enabled="{{ config('ai_workspace.semantic_enabled') === true && config('ai_workspace.index_enabled') === true ? 'true' : 'false' }}"
+    data-knowledge-semantic-enabled="{{ config('ai_workspace.semantic_enabled') === true ? 'true' : 'false' }}"
+    data-knowledge-url="{{ route('ai.knowledge.index') }}"
+    data-search-url="{{ route('ai.conversations.search') }}"
+    data-searching="{{ __('ai.searching') }}" data-search-results="{{ __('ai.search_results') }}"
+    data-search-invalid="{{ __('ai.search_invalid') }}" data-search-draft="{{ __('ai.search_draft') }}"
+    data-report-coverage="{{ __('ai.report_coverage') }}" data-report-uncited="{{ __('ai.report_uncited') }}"
+    data-report-inspect-uncited="{{ __('ai.report_inspect_uncited') }}"
+    data-report-sources="{{ __('ai.report_sources') }}" data-report-warning="{{ __('ai.report_warning') }}"
+    data-reuse="{{ __('ai.reuse') }}" data-reused="{{ __('ai.reused') }}"
     data-loading="{{ __('ai.loading_models') }}" data-ready="{{ __('ai.ready') }}"
     data-empty="{{ __('ai.no_models') }}" data-unavailable="{{ __('ai.unavailable') }}"
     data-invalid="{{ __('ai.invalid') }}" data-busy="{{ __('ai.busy') }}"
@@ -36,6 +54,7 @@
                 @foreach(['writer'=>'edit','developer'=>'pages','translator'=>'language','document'=>'pages'] as $tool => $icon)
                     <button type="button" class="ai-tool-link" data-ai-tool="{{ $tool }}" aria-pressed="false"><x-nav-icon :name="$icon"/> {{ __('ai.tasks.'.$tool.'.label') }}</button>
                 @endforeach
+                <button type="button" class="ai-tool-link" id="knowledge-open"><x-nav-icon name="knowledge"/> <span data-knowledge-label="open">Knowledge library</span></button>
                 <a href="{{ route('account.settings') }}"><x-nav-icon name="account"/> {{ __('ai.account') }}</a>
                 @if(auth()->user()->isAdmin())
                     <a href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>
@@ -46,6 +65,7 @@
                     <button type="button" class="ai-history-refresh" id="ai-history-refresh" aria-label="{{ __('ai.refresh_history') }}">{{ __('ai.refresh_history') }}</button></div>
                 <label class="ai-sr-only" for="ai-history-search">{{ __('ai.search_history') }}</label>
                 <input id="ai-history-search" type="search" maxlength="100" placeholder="{{ __('ai.search_history') }}" autocomplete="off">
+                <button type="button" class="ai-secondary ai-search-open" id="ai-search-open">{{ __('ai.search_messages') }}</button>
                 <div id="ai-history-status" class="ai-history-status" role="status"></div>
                 <div id="ai-history-list" class="ai-history-list"></div>
             </section>
@@ -83,7 +103,15 @@
                     <h2 id="ai-conversation-title"></h2>
                     <div class="ai-conversation-actions">
                         <button type="button" class="ai-secondary" id="ai-rename">{{ __('ai.rename') }}</button>
-                        <button type="button" class="ai-secondary" id="ai-export">{{ __('ai.export') }}</button>
+                        <label class="ai-sr-only" for="ai-export-format">{{ __('ai.export_format') }}</label>
+                        <select id="ai-export-format" class="ai-export-format">
+                            <option value="txt">{{ __('ai.export_txt') }}</option>
+                            <option value="md">{{ __('ai.export_md') }}</option>
+                            <option value="json">{{ __('ai.export_json') }}</option>
+                            <option value="report-md" disabled>{{ __('ai.export_report_md') }}</option>
+                            <option value="report-json" disabled>{{ __('ai.export_report_json') }}</option>
+                        </select>
+                        <button type="button" class="ai-secondary" id="ai-export">{{ __('ai.export_file') }}</button>
                         <button type="button" class="ai-secondary ai-danger" id="ai-delete">{{ __('ai.delete') }}</button>
                     </div>
                 </div>
@@ -118,7 +146,15 @@
                         </div>
                         <div id="ai-document-panel" class="ai-document-panel" hidden>
                             <label for="ai-document-file">{{ __('ai.tasks.document.file') }}</label>
-                            <input id="ai-document-file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" aria-describedby="ai-document-status ai-document-privacy">
+                            <input id="ai-document-file" type="file" multiple accept=".txt,.md,.markdown,.csv,.json,.docx,.xlsx,.pptx,.pdf" aria-describedby="ai-document-status ai-document-privacy">
+                            <div class="ai-document-question" id="ai-document-question-wrap" hidden>
+                                <label for="ai-document-question">{{ __('ai.tasks.document.questionLabel') }}</label>
+                                <input id="ai-document-question" type="text" maxlength="300" placeholder="{{ __('ai.tasks.document.questionPlaceholder') }}" autocomplete="off" aria-describedby="ai-task-hint">
+                            </div>
+                            <div class="ai-document-review" id="ai-document-review" hidden>
+                                <p id="ai-document-count"></p>
+                                <button class="ai-secondary" id="ai-document-clear" type="button">{{ __('ai.tasks.document.clear') }}</button>
+                            </div>
                             <p id="ai-document-status" role="status"></p>
                             <p id="ai-document-privacy">{{ __('ai.tasks.document.webPrivacy') }}</p>
                         </div>
@@ -138,6 +174,204 @@
             </section>
         </main>
     </div>
+<dialog id="knowledge-dialog" class="knowledge-dialog" aria-labelledby="knowledge-heading">
+    <header class="knowledge-heading"><h2 id="knowledge-heading" data-knowledge-label="heading">Private knowledge library</h2><button type="button" id="knowledge-close" class="knowledge-button" data-knowledge-label="close">Close</button></header>
+    <p data-knowledge-label="description">Save reviewed text excerpts for later document analysis. AI processing requires an explicit action.</p>
+    <div class="knowledge-grid">
+        <section class="knowledge-panel" aria-label="Saved sources">
+            <button type="button" id="knowledge-new" class="knowledge-button" data-knowledge-label="new">New source</button>
+            <form id="knowledge-search-form" class="knowledge-panel-search">
+                <label for="knowledge-search" data-knowledge-label="search">Search saved excerpts</label>
+                <div class="knowledge-search-row">
+                    <input id="knowledge-search" type="search" maxlength="200" autocomplete="off">
+                    <button type="submit" id="knowledge-find" class="knowledge-button" data-knowledge-label="find">Search</button>
+                </div>
+                <button type="button" id="knowledge-semantic" class="knowledge-button" data-knowledge-label="semantic" disabled>Search by meaning</button>
+                <p id="knowledge-semantic-help" class="knowledge-caption"></p>
+                <p id="knowledge-semantic-status" class="knowledge-caption" role="status"></p>
+                <button type="button" id="knowledge-index-search" class="knowledge-button" data-knowledge-label="indexSearch" disabled>Search indexed sources</button>
+                <p id="knowledge-index-count" class="knowledge-caption"></p>
+            </form>
+            <p id="knowledge-list-status" class="knowledge-caption" role="status"></p>
+            <div id="knowledge-list" class="knowledge-list"></div>
+            <div id="knowledge-basket" class="knowledge-basket" hidden>
+                <h3 data-knowledge-label="selected">Selected sources</h3>
+                <p id="knowledge-selection-count" class="knowledge-caption" role="status"></p>
+                <ol id="knowledge-selection-list" class="knowledge-selection-list"></ol>
+                <p class="knowledge-caption" data-knowledge-label="selectionHelp">Choose up to three saved sources. Titles and excerpts share the document limit.</p>
+                <p id="knowledge-semantic-question" class="knowledge-caption" hidden></p>
+                <div class="knowledge-actions">
+                    <button type="button" id="knowledge-use-selection" class="knowledge-button knowledge-primary" data-knowledge-label="useSelected">Use selected sources</button>
+                    <button type="button" id="knowledge-use-qa" class="knowledge-button knowledge-primary" data-knowledge-label="qa" hidden>Prepare Q&amp;A draft</button>
+                    <button type="button" id="knowledge-report" class="knowledge-button" data-knowledge-label="reportDraft">Prepare research report</button>
+                    <button type="button" id="knowledge-summary" class="knowledge-button" data-knowledge-label="summaryDraft">Prepare summary draft</button>
+                    <button type="button" id="knowledge-clear-selection" class="knowledge-button" data-knowledge-label="clearSelected">Clear selection</button>
+                </div>
+                <div class="knowledge-actions">
+                    <label for="knowledge-export-format" data-knowledge-label="exportFormat">Evidence format</label>
+                    <select id="knowledge-export-format" class="knowledge-button"><option value="md">Markdown</option><option value="json">JSON</option></select>
+                    <button type="button" id="knowledge-export" class="knowledge-button" data-knowledge-label="exportEvidence">Export evidence</button>
+                </div>
+                <p class="knowledge-caption" data-knowledge-label="exportHelp">Evidence files contain private excerpts and are not encrypted.</p>
+                <p id="knowledge-selection-notice" class="knowledge-caption" role="status"></p>
+            </div>
+        </section>
+        <form id="knowledge-editor" class="knowledge-panel">
+            <button type="button" id="knowledge-copy" class="knowledge-button" data-knowledge-label="copy">Copy current document excerpt</button>
+            <details id="knowledge-file-review" class="knowledge-file-review">
+                <summary data-knowledge-label="fileImport">Review larger text and PDF files</summary>
+                <div class="knowledge-file-content">
+                    <p class="knowledge-caption" data-knowledge-label="fileHelp">Review local text and selectable-text PDF files, one section at a time.</p>
+                    <label class="knowledge-button knowledge-file-picker" for="knowledge-file-input">
+                        <span data-knowledge-label="chooseFile">Choose text or PDF file</span>
+                        <input id="knowledge-file-input" type="file" accept=".txt,.md,.csv,.json,.pdf" aria-describedby="knowledge-file-status">
+                    </label>
+                    <p id="knowledge-file-status" class="knowledge-caption" role="status"></p>
+                    <button type="button" id="knowledge-file-clear" class="knowledge-button" data-knowledge-label="fileClear" disabled>Clear file</button>
+                    <div id="knowledge-file-controls" class="knowledge-file-content" hidden>
+                        <p id="knowledge-file-position" class="knowledge-caption" role="status"></p>
+                        <pre id="knowledge-file-preview" class="knowledge-preview" tabindex="0"></pre>
+                        <div class="knowledge-actions">
+                            <button type="button" id="knowledge-file-prev" class="knowledge-button" data-knowledge-label="previous">Previous</button>
+                            <button type="button" id="knowledge-file-next" class="knowledge-button" data-knowledge-label="next">Next</button>
+                            <button type="button" id="knowledge-file-load" class="knowledge-button knowledge-primary" data-knowledge-label="fileLoad">Load section as new source</button>
+                        </div>
+                    </div>
+                </div>
+            </details>
+            <details id="knowledge-image-review" class="knowledge-file-review">
+                <summary data-knowledge-label="imageReview">Review image or scanned PDF</summary>
+                <div class="knowledge-file-content">
+                    <p class="knowledge-caption" data-knowledge-label="imageHelp">Local PNG, JPEG or simple scanned PDF. Review one page at a time, then verify and correct the recognized text.</p>
+                    <label class="knowledge-button knowledge-file-picker" for="knowledge-image-input">
+                        <span data-knowledge-label="imageChoose">Choose image or PDF</span>
+                        <input id="knowledge-image-input" type="file" accept=".png,.jpg,.jpeg,.pdf" aria-describedby="knowledge-image-status">
+                    </label>
+                    <p id="knowledge-image-status" class="knowledge-caption" role="status"></p>
+                    <button type="button" id="knowledge-image-clear" class="knowledge-button" data-knowledge-label="imageClear" disabled>Clear preview</button>
+                    <div id="knowledge-scan-controls" hidden>
+                        <p id="knowledge-scan-position" class="knowledge-caption" role="status"></p>
+                        <div class="knowledge-actions">
+                            <button type="button" id="knowledge-scan-prev" class="knowledge-button" data-knowledge-label="scanPrev">Previous page</button>
+                            <button type="button" id="knowledge-scan-next" class="knowledge-button" data-knowledge-label="scanNext">Next page</button>
+                        </div>
+                    </div>
+                    <div id="knowledge-image-controls" class="knowledge-file-content" hidden>
+                        <p id="knowledge-image-size" class="knowledge-caption"></p>
+                        <div id="knowledge-image-viewport" class="knowledge-image-viewport" tabindex="0">
+                            <div id="knowledge-image-stage" class="knowledge-image-stage">
+                                <canvas id="knowledge-image-canvas" width="1" height="1" role="img" aria-label="Local image preview"></canvas>
+                                <svg id="knowledge-region-overlay" class="knowledge-region-overlay" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false" hidden>
+                                    <rect id="knowledge-region-box" class="knowledge-region-box" x="0" y="0" width="0" height="0"></rect>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="knowledge-actions">
+                            <button type="button" id="knowledge-image-rotate" class="knowledge-button" data-knowledge-label="imageRotate">Rotate 90°</button>
+                            <button type="button" id="knowledge-image-contrast" class="knowledge-button" data-knowledge-label="imageContrast" aria-pressed="false">High contrast</button>
+                            <button type="button" id="knowledge-image-invert" class="knowledge-button" data-knowledge-label="imageInvert" aria-pressed="false">Invert colors</button>
+                            <button type="button" id="knowledge-image-zoom" class="knowledge-button" data-knowledge-label="imageZoom" aria-pressed="false">Actual size</button>
+                            <button type="button" id="knowledge-image-draft" class="knowledge-button" data-knowledge-label="imageDraft">Start transcription</button>
+                        </div>
+                        <div class="knowledge-actions">
+                            <button type="button" id="knowledge-region-select" class="knowledge-button" data-knowledge-label="regionSelect" aria-expanded="false" aria-controls="knowledge-region-editor">Select area</button>
+                            <button type="button" id="knowledge-region-clear" class="knowledge-button" data-knowledge-label="regionClear" hidden>Full image</button>
+                        </div>
+                        <p id="knowledge-region-status" class="knowledge-caption" role="status" hidden></p>
+                        <div id="knowledge-region-editor" class="knowledge-file-content knowledge-region-editor" hidden>
+                            <p class="knowledge-caption" data-knowledge-label="regionHelp">Drag on the preview or enter pixel coordinates.</p>
+                            <div class="knowledge-region-fields">
+                                <label><span data-knowledge-label="regionX">Left (px)</span><input id="knowledge-region-x" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+                                <label><span data-knowledge-label="regionY">Top (px)</span><input id="knowledge-region-y" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+                                <label><span data-knowledge-label="regionW">Width (px)</span><input id="knowledge-region-width" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+                                <label><span data-knowledge-label="regionH">Height (px)</span><input id="knowledge-region-height" type="text" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+                            </div>
+                            <p id="knowledge-region-error" class="knowledge-caption" data-error="true" role="status" hidden data-knowledge-label="regionInvalid">Choose at least 16 × 16 px inside the image.</p>
+                            <div class="knowledge-actions">
+                                <button type="button" id="knowledge-region-apply" class="knowledge-button knowledge-primary" data-knowledge-label="regionApply">Use area</button>
+                                <button type="button" id="knowledge-region-cancel" class="knowledge-button" data-knowledge-label="regionCancel">Cancel selection</button>
+                            </div>
+                        </div>
+                        <div class="knowledge-ocr-panel">
+                            <label for="knowledge-ocr-language" data-knowledge-label="ocrLanguage">OCR language</label>
+                            <select id="knowledge-ocr-language" class="knowledge-button">
+                                <option value="eng" data-knowledge-label="ocrEnglish">English</option>
+                                <option value="khm" data-knowledge-label="ocrKhmer">Khmer</option>
+                            </select>
+                            <label for="knowledge-ocr-profile" data-knowledge-label="ocrProfile">Text layout</label>
+                            <select id="knowledge-ocr-profile" class="knowledge-button">
+                                <option value="block" data-knowledge-label="ocrBlock">Uniform text block</option>
+                                <option value="page" data-knowledge-label="ocrPage">Automatic page layout (experimental)</option>
+                                <option value="line" data-knowledge-label="ocrLine">Single line</option>
+                            </select>
+                            <p class="knowledge-caption" data-knowledge-label="ocrHelp">Choose a layout and adjust the preview if needed. OCR runs locally; verify every line before saving.</p>
+                            <div class="knowledge-actions">
+                                <button type="button" id="knowledge-ocr-start" class="knowledge-button knowledge-primary" data-knowledge-label="ocrStart">Recognize text</button>
+                                <button type="button" id="knowledge-ocr-cancel" class="knowledge-button" data-knowledge-label="ocrCancel" hidden>Cancel OCR</button>
+                            </div>
+                            <p id="knowledge-ocr-status" class="knowledge-caption" role="status"></p>
+                            <div id="knowledge-ocr-result" class="knowledge-file-content" hidden>
+                                <p id="knowledge-ocr-position" class="knowledge-caption" role="status"></p>
+                                <pre id="knowledge-ocr-preview" class="knowledge-preview" tabindex="0"></pre>
+                                <div class="knowledge-actions">
+                                    <button type="button" id="knowledge-ocr-prev" class="knowledge-button" data-knowledge-label="previous">Previous</button>
+                                    <button type="button" id="knowledge-ocr-next" class="knowledge-button" data-knowledge-label="next">Next</button>
+                                    <button type="button" id="knowledge-ocr-load" class="knowledge-button knowledge-primary" data-knowledge-label="ocrLoad">Load text for review</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </details>
+            <label for="knowledge-title" data-knowledge-label="title">Source title</label>
+            <input id="knowledge-title" type="text" maxlength="200" autocomplete="off" required>
+            <label for="knowledge-body" data-knowledge-label="body">Reviewed text</label>
+            <textarea id="knowledge-body" rows="7" maxlength="5000" required aria-describedby="knowledge-count knowledge-privacy"></textarea>
+            <p id="knowledge-count" class="knowledge-caption"></p>
+            <div class="knowledge-actions">
+                <button type="submit" id="knowledge-save" class="knowledge-button knowledge-primary" data-knowledge-label="save">Save source</button>
+                <button type="button" id="knowledge-use" class="knowledge-button" data-knowledge-label="use">Use as document draft</button>
+                <button type="button" id="knowledge-add" class="knowledge-button" data-knowledge-label="add">Select for comparison</button>
+                <button type="button" id="knowledge-delete" class="knowledge-button knowledge-danger" data-knowledge-label="remove">Delete source</button>
+            </div>
+            <div class="knowledge-basket" id="knowledge-passage-controls" hidden>
+                <h3 data-knowledge-label="passages">Review saved passages</h3>
+                <p class="knowledge-caption" data-knowledge-label="passageHelp">Overlapping passages may split lines.</p>
+                <p id="knowledge-passage-position" class="knowledge-caption" role="status"></p>
+                <pre id="knowledge-passage-preview" class="knowledge-preview" tabindex="0"></pre>
+                <div class="knowledge-actions">
+                    <button type="button" id="knowledge-passage-prev" class="knowledge-button" data-knowledge-label="previous">Previous</button>
+                    <button type="button" id="knowledge-passage-next" class="knowledge-button" data-knowledge-label="next">Next</button>
+                    <button type="button" id="knowledge-add-passage" class="knowledge-button" data-knowledge-label="selectPassage">Select passage</button>
+                </div>
+            </div>
+            <div class="knowledge-basket" id="knowledge-index-controls" hidden>
+                <h3 data-knowledge-label="indexHeading">Persistent search index</h3>
+                <p id="knowledge-index-help" class="knowledge-caption"></p>
+                <p id="knowledge-index-part" class="knowledge-caption" hidden></p>
+                <div class="knowledge-actions">
+                    <button type="button" id="knowledge-index-build" class="knowledge-button" disabled>Build index</button>
+                    <button type="button" id="knowledge-index-remove" class="knowledge-button knowledge-danger" data-knowledge-label="indexRemove" disabled>Remove index</button>
+                </div>
+            </div>
+            <p id="knowledge-status" class="knowledge-caption" role="status"></p>
+            <p id="knowledge-privacy" class="knowledge-caption"></p>
+        </form>
+    </div>
+
+</dialog>
+    <dialog id="ai-search-dialog" aria-labelledby="ai-search-heading" class="ai-search-dialog">
+        <h2 id="ai-search-heading">{{ __('ai.search_messages') }}</h2>
+        <p>{{ __('ai.search_help') }}</p>
+        <form id="ai-search-form" class="ai-search-form">
+            <label class="ai-sr-only" for="ai-search-query">{{ __('ai.search_query') }}</label>
+            <input id="ai-search-query" type="search" maxlength="100" required autocomplete="off" placeholder="{{ __('ai.search_query') }}">
+            <button type="submit" class="ai-send" id="ai-search-submit">{{ __('ai.search_submit') }}</button>
+        </form>
+        <p id="ai-search-status" class="ai-history-status" role="status"></p>
+        <div id="ai-search-results" class="ai-search-results"></div>
+        <div class="ai-dialog-actions"><button type="button" class="ai-secondary" id="ai-search-close">{{ __('ai.close') }}</button></div>
+    </dialog>
     <dialog id="ai-rename-dialog" aria-labelledby="ai-rename-heading">
         <form id="ai-rename-form">
             <h2 id="ai-rename-heading">{{ __('ai.rename') }}</h2>

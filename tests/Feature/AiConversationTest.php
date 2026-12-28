@@ -62,10 +62,12 @@ final class AiConversationTest extends TestCase
     {
         $id = (string) Str::uuid();
         $this->getJson(route('ai.conversations.index'))->assertUnauthorized();
+        $this->postJson(route('ai.conversations.search'), ['query'=>'Private'])->assertUnauthorized();
         $this->postJson(route('ai.conversations.turn',$id),$this->turnInput())->assertUnauthorized();
         $this->actingAs(User::factory()->create());
         config(['ai_workspace.enabled'=>false]);
         $this->getJson(route('ai.conversations.index'))->assertNotFound();
+        $this->postJson(route('ai.conversations.search'), ['query'=>'Private'])->assertNotFound();
         $this->postJson(route('ai.conversations.create'),['title'=>'No'])->assertNotFound();
         $this->getJson(route('ai.conversations.show',$id))->assertNotFound();
         $this->patchJson(route('ai.conversations.rename',$id),['title'=>'No','revision'=>0])->assertNotFound();
@@ -99,6 +101,48 @@ final class AiConversationTest extends TestCase
         $this->deleteJson(route('ai.conversations.destroy',$id),['revision'=>0])->assertStatus(409);
         $this->deleteJson(route('ai.conversations.destroy',$id),['revision'=>1])->assertOk();
         $this->assertDatabaseMissing('ai_conversations',['id'=>$id]);
+        Http::assertNothingSent();
+    }
+
+    public function test_private_literal_full_history_search_includes_titles_prompts_and_replies(): void
+    {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $store = app(\App\Support\AiConversationStore::class);
+        $title = $store->create($owner->id, 'My UNIQUE title');
+        $body = $store->create($owner->id, 'Body chat');
+        $store->append($body, 0, 'test:local', 'Source contains 100%_MATCH', 'តេស្ត ខ្មែរ ការឆ្លើយ');
+        $outsider = User::factory()->create();
+        $private = $store->create($outsider->id, 'Private outsider');
+        $store->append($private, 0, 'test:local', '100%_MATCH', 'ខ្មែរ');
+        $search = fn (string $query) => $this->postJson(route('ai.conversations.search'), ['query'=>$query]);
+        $search('unique')->assertOk()->assertJsonCount(1, 'conversations')
+            ->assertJsonPath('conversations.0.id', $title->id)
+            ->assertJsonMissingPath('conversations.0.messages')
+            ->assertHeader('Cache-Control', 'no-store, private');
+        $search('100%_match')->assertOk()->assertJsonCount(1, 'conversations')
+            ->assertJsonPath('conversations.0.id', $body->id)->assertJsonMissingPath('conversations.0.messages');
+        $search('ខ្មែរ')->assertOk()->assertJsonCount(1, 'conversations')
+            ->assertJsonPath('conversations.0.id', $body->id);
+        $search('100XXMATCH')->assertOk()->assertExactJson(['conversations'=>[]]);
+        $search('outsider')->assertOk()->assertExactJson(['conversations'=>[]]);
+        $this->actingAs($outsider);
+        $search('unique')->assertOk()->assertExactJson(['conversations'=>[]]);
+        $search('100%_match')->assertOk()->assertJsonCount(1, 'conversations')
+            ->assertJsonPath('conversations.0.id', $private->id);
+        $this->assertStringNotContainsString('100%_MATCH', DB::table('ai_conversations')->where('id', $body->id)->value('messages'));
+        Http::assertNothingSent();
+    }
+
+    public function test_full_history_search_rejects_invalid_input_and_is_rate_limited(): void
+    {
+        $this->actingAs(User::factory()->create());
+        foreach ([[], ['query'=>[]], ['query'=>''], ['query'=>str_repeat('ខ',101)], ['query'=>"a\nb"], ['query'=>'ok','user_id'=>1]] as $input) {
+            $this->postJson(route('ai.conversations.search'), $input)->assertUnprocessable();
+        }
+        $this->postJson(route('ai.conversations.search'), ['query'=>'one'])->assertOk();
+        $this->postJson(route('ai.conversations.search'), ['query'=>'two'])->assertOk();
+        $this->postJson(route('ai.conversations.search'), ['query'=>'three'])->assertTooManyRequests();
         Http::assertNothingSent();
     }
 
@@ -246,6 +290,68 @@ final class AiConversationTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson(route('ai.conversations.show',$id))->assertNotFound();
     }
 
+    public function test_research_report_is_compiled_on_server_and_saved_with_numbered_source(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $source="First finding\n\nបន្ទាត់ទីបី";
+        $task=['kind'=>'document','primary'=>'report','secondary'=>'km'];
+        $id=$this->createChat()['id'];
+        $this->fakeStream($this->frames('Findings [L1] [L3].'));
+        $events=$this->events($this->postJson(route('ai.conversations.turn',$id),[...$this->turnInput(),'prompt'=>$source,'task'=>$task]));
+        $done=end($events);
+        $this->assertSame('done',$done['type']);
+        $compiled=$done['conversation']['messages'][0]['content'];
+        $this->assertStringStartsWith('Write a research report with sections for executive summary, findings, disagreements or gaps, and limitations. Answer in Khmer.',$compiled);
+        $this->assertStringContainsString("L1: First finding\nL2: \nL3: បន្ទាត់ទីបី",$compiled);
+        $this->assertStringContainsString('លេខបន្ទាត់ដែលបានយោង',$done['conversation']['messages'][1]['content']);
+        Http::assertSent(fn (Request $request)=>$request->url()===self::CHAT && $request['messages']===[['role'=>'user','content'=>$compiled]]);
+        $this->getJson(route('ai.conversations.show',$id))->assertJsonPath('conversation.messages.0.content',$compiled);
+        $this->assertLessThanOrEqual(4000,mb_strlen(\App\Support\AiDocumentPrompt::compile(implode("\n",array_fill(0,80,str_repeat('ខ',30))),'report','en')));
+    }
+
+    public function test_research_report_benchmark_uses_both_languages_and_the_same_streaming_contract(): void
+    {
+        $corpus = \Tests\Support\ResearchReportBenchmark::corpus();
+        $calls = 0;
+        $checks = 0;
+        $digest = str_repeat('a',64);
+        Http::fake([
+            self::TAGS=>Http::response(['models'=>[['name'=>'test:local','size'=>100,'digest'=>$digest]]]),
+            self::SHOW=>Http::response(['capabilities'=>['completion']]),
+            self::CHAT=>function(Request $request) use (&$calls,$corpus) {
+                $item = $corpus['cases'][$calls++];
+                $prompt = \App\Support\AiDocumentPrompt::compile(implode("\n",$item['lines']),'report',$item['language']);
+                $this->assertSame([['role'=>'user','content'=>$prompt]],$request['messages']);
+                $this->assertTrue($request['stream']);
+                $this->assertSame(['num_ctx'=>4096,'num_predict'=>512],$request['options']);
+                $reply = 'Synthetic '.implode(' ',array_map(static fn($n)=>'[L'.$n.']',$item['targets']));
+                return Http::response($this->frames($reply),200,['Content-Type'=>'application/x-ndjson']);
+            },
+        ]);
+        $engine=app(\App\Support\HostedOllama::class);
+        $result=\Tests\Support\ResearchReportBenchmark::evaluate('test:local',
+            static fn($model,$messages)=>$engine->streamChat($model,$messages,static function($text){},static fn()=>false),
+            static function($model) use (&$checks,$digest){$checks++;return $digest;});
+        $this->assertSame(6,$calls);
+        $this->assertSame(7,$checks);
+        $this->assertEquals(1,$result['overall']['targetLineRecall']);
+        $this->assertEquals(1,$result['overall']['validUniqueReferenceRate']);
+        $this->assertSame(3,$result['byLanguage']['en']['cases']);
+        $this->assertSame(3,$result['byLanguage']['km']['cases']);
+        $this->assertCount(2,array_filter($result['records'],static fn($r)=>$r['sourceChars']===2500&&$r['sourceLines']===80));
+        $this->assertStringNotContainsString('Synthetic ',json_encode($result,JSON_THROW_ON_ERROR));
+        $scored=\Tests\Support\ResearchReportBenchmark::scoreCase($corpus['cases'][0],'[L1] [L1] [L3] [L99] [L99]');
+        $this->assertSame([2,4,5],$scored['missingTargets']);
+        $this->assertSame(1,$scored['validUnique']);
+        $this->assertSame(2,$scored['invalidUnique']);
+        $this->assertSame(0,\Tests\Support\ResearchReportBenchmark::scoreCase($corpus['cases'][0],'No citations')['validUnique']);
+        $checks=0;
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Model changed');
+        \Tests\Support\ResearchReportBenchmark::evaluate('test:local',static fn()=> '[L1]',
+            static function() use (&$checks,$digest){return ++$checks===1?$digest:str_repeat('b',64);});
+    }
+
     public function test_document_boundaries_and_reference_states(): void
     {
         $this->actingAs(User::factory()->create());
@@ -269,6 +375,45 @@ final class AiConversationTest extends TestCase
         $this->assertStringContainsString('shortened',$long);
         $max=implode("\n",array_fill(0,80,str_repeat('ខ',30)));
         $this->assertLessThanOrEqual(4000,mb_strlen(\App\Support\AiDocumentPrompt::compile($max,'actions','km')));
+    }
+
+    public function test_document_comparison_and_question_use_exact_bounded_sources(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $source="--- Source 1 ---\nstatus,open\n\n--- Source 2 ---\n{\"status\":\"closed\"}";
+        $this->fakeStream($this->frames('Changed [L2] [L5].'));
+        foreach ([
+            ['kind'=>'document','primary'=>'compare','secondary'=>'en'],
+            ['kind'=>'document','primary'=>'ask','secondary'=>'en','question'=>'What changed?'],
+        ] as $task) {
+            $id=$this->createChat()['id'];
+            $events=$this->events($this->postJson(route('ai.conversations.turn',$id),[...$this->turnInput(),'prompt'=>$source,'task'=>$task]));
+            $done=end($events);
+            $this->assertSame('done',$done['type']);
+            $compiled=$done['conversation']['messages'][0]['content'];
+            $this->assertStringContainsString("L2: status,open\nL3: \nL4: --- Source 2 ---\nL5: {\"status\":\"closed\"}",$compiled);
+            if ($task['primary']==='ask') {
+                $this->assertStringContainsString("User question: What changed?\n\n--- BEGIN NUMBERED SOURCE ---",$compiled);
+            } else {
+                $this->assertStringStartsWith('Compare the supplied source excerpts.',$compiled);
+            }
+            Http::assertSent(fn (Request $request)=>$request->url()===self::CHAT && $request['messages']===[['role'=>'user','content'=>$compiled]]);
+            $this->assertStringContainsString('Reference check: cited line numbers exist',$done['conversation']['messages'][1]['content']);
+        }
+        $max=implode("\n",array_fill(0,80,str_repeat('ខ',30)));
+        $this->assertLessThanOrEqual(4000,mb_strlen(\App\Support\AiDocumentPrompt::compile($max,'ask','km',str_repeat('ខ',300))));
+    }
+
+    public function test_document_question_rejects_wrong_shape_without_upstream_access(): void
+    {
+        $base=['kind'=>'document','primary'=>'ask','secondary'=>'en'];
+        foreach ([$base,[...$base,'question'=>''],[...$base,'question'=>1],[...$base,'question'=>str_repeat('x',301)],[...$base,'question'=>"a\nb"],[...$base,'question'=>"a\0b"],[...$base,'question'=>'x','extra'=>true],[...$base,'primary'=>'compare','question'=>'x'],['kind'=>'writer','primary'=>'draft','secondary'=>'neutral','question'=>'x']] as $task) {
+            $this->actingAs(User::factory()->create());
+            $id=$this->createChat()['id'];
+            $this->postJson(route('ai.conversations.turn',$id),[...$this->turnInput(),'prompt'=>'Text','task'=>$task])->assertUnprocessable();
+            $this->getJson(route('ai.conversations.show',$id))->assertJsonCount(0,'conversation.messages');
+        }
+        Http::assertNothingSent();
     }
 
 }

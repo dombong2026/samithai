@@ -11,7 +11,9 @@
     const welcome = byId('ai-welcome'), log = byId('ai-messages'), chatStatus = byId('ai-chat-status');
     const history = byId('ai-history-list'), historyStatus = byId('ai-history-status'), search = byId('ai-history-search');
     const historyRefresh = byId('ai-history-refresh'), bar = byId('ai-conversation-bar');
-    const rename = byId('ai-rename'), remove = byId('ai-delete'), exportChat = byId('ai-export');
+    const rename = byId('ai-rename'), remove = byId('ai-delete'), exportChat = byId('ai-export'), exportFormat=byId('ai-export-format');
+    const searchDialog=byId('ai-search-dialog'),searchOpen=byId('ai-search-open'),searchQuery=byId('ai-search-query'),searchSubmit=byId('ai-search-submit'),searchStatus=byId('ai-search-status'),searchResults=byId('ai-search-results');
+    let searchPending=false,searchVersion=0;
     const taskMode=byId('ai-task-mode'), taskPrimary=byId('ai-task-primary'), taskSecondary=byId('ai-task-secondary');
     const taskLabels=JSON.parse(copy.taskLabels);
     const taskFields=byId('ai-task-options'), taskHint=byId('ai-task-hint');
@@ -19,6 +21,7 @@
     const welcomeTitle=welcome.querySelector('h1'),welcomeIntro=welcome.querySelector('p'),starters=welcome.querySelector('.ai-starters');
     const defaultTitle=welcomeTitle.textContent,defaultIntro=welcomeIntro.textContent;
     const documentPanel=byId('ai-document-panel'),documentFile=byId('ai-document-file'),documentStatus=byId('ai-document-status');
+    const documentQuestion=byId('ai-document-question'),questionWrap=byId('ai-document-question-wrap');
     let documentReadId=0,readingDocument=false;
     const docMode=()=>taskMode.value==='document';
     const docText=value=>value.replace(/\r\n?/g,'\n').trim();
@@ -26,14 +29,16 @@
     function resetDocumentRead(){
         documentReadId++;readingDocument=false;documentFile.value='';documentStatus.textContent='';documentStatus.dataset.error='false';
     }
-    const selectedTask=()=>taskMode.value==='assistant'?null:{kind:taskMode.value,primary:taskPrimary.value,secondary:taskSecondary.value};
+    const asksQuestion=()=>docMode()&&taskPrimary.value==='ask';
+    const questionValid=()=>{const value=documentQuestion.value;return !!value.trim()&&[...value].length<=300&&!/[\x00-\x1F\x7F]/.test(value)&&!/[\uD800-\uDFFF]/u.test(value);};
+    const selectedTask=()=>taskMode.value==='assistant'?null:{kind:taskMode.value,primary:taskPrimary.value,secondary:taskSecondary.value,...(asksQuestion()?{question:documentQuestion.value.trim()}:{})};
     const sameLanguages=()=>taskMode.value==='translator'&&taskPrimary.value===taskSecondary.value;
     function renderTask(reset=false){
         const mode=taskMode.value, options=taskLabels[mode];
         document.querySelectorAll('[data-ai-tool]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.aiTool===mode)));
         taskFields.hidden=mode==='assistant';
         // Leaving the document workflow must not send its sensitive draft as another tool.
-        if(reset&&!documentPanel.hidden&&mode!=='document')prompt.value='';
+        if(!documentPanel.hidden&&mode!=='document'){prompt.value='';documentQuestion.value='';}
         documentPanel.hidden=mode!=='document';
         resetDocumentRead();
         welcomeTitle.textContent=mode==='assistant'?defaultTitle:options.label;
@@ -61,6 +66,7 @@
     let chats = [], active = null, generating = false, checking = false, historyLoading = false, mutating = false;
     let operation = null, cancelling = false;
     const locked = () => generating || mutating;
+    const hasDraft=()=>!!prompt.value.trim()||!!documentQuestion.value.trim()||readingDocument;
     const setTheme = value => { root.dataset.theme = value; theme.setAttribute('aria-pressed', String(value === 'dark')); };
     let preferred;
     try { preferred = localStorage.getItem('samith-theme') || localStorage.getItem('samith-ai-v2-theme'); } catch {}
@@ -85,10 +91,18 @@
     };
     const sync = () => {
         const busy = locked();
-        const task=selectedTask(), invalidTask=task&&(sameLanguages()||(docMode()?!!prompt.value.trim()&&!docValid(prompt.value):[...prompt.value.trim()].length>3600));
+        const questionMissing=asksQuestion()&&!questionValid();
+        questionWrap.hidden=!asksQuestion();
+        if(questionWrap.hidden)documentQuestion.value='';
+        documentQuestion.disabled=busy;
+        const excerpt=docText(prompt.value), labels=taskLabels.document;
+        byId('ai-document-review').hidden=!docMode()||(!excerpt&&!readingDocument&&!documentQuestion.value);
+        byId('ai-document-count').textContent=[...excerpt].length+'/2500 '+labels.characters+' · '+(excerpt?excerpt.split('\n').length:0)+'/80 '+labels.lines;
+        byId('ai-document-clear').disabled=busy;
+        const task=selectedTask(), invalidTask=task&&(sameLanguages()||(docMode()?(!!prompt.value.trim()&&!docValid(prompt.value))||questionMissing:[...prompt.value.trim()].length>3600));
         send.disabled = readingDocument || busy || checking || historyLoading || !model.value || !prompt.value.trim() || !!invalidTask;
         taskMode.disabled=busy;taskPrimary.disabled=busy;taskSecondary.disabled=busy;documentFile.disabled=busy||readingDocument;
-        taskHint.textContent=docMode()?(invalidTask?taskLabels.document.invalid:taskLabels.document.help):sameLanguages()?taskLabels.same:invalidTask?taskLabels.invalid:taskLabels.help;
+        taskHint.textContent=docMode()?(questionMissing?taskLabels.document.questionInvalid:invalidTask?taskLabels.document.invalid:taskLabels.document.help):sameLanguages()?taskLabels.same:invalidTask?taskLabels.invalid:taskLabels.help;
         taskHint.dataset.error=String(!!invalidTask);
         model.disabled = busy || checking || model.options.length < 2;
         fresh.disabled = busy || historyLoading; refresh.disabled = busy || checking || historyLoading;
@@ -98,7 +112,11 @@
         stop.disabled = cancelling;
         for (const button of document.querySelectorAll('[data-ai-tool]')) button.disabled = busy || historyLoading;
         for (const button of history.querySelectorAll('button')) button.disabled = busy || historyLoading || checking;
-        for (const button of [rename, remove, exportChat]) button.disabled = busy || historyLoading || checking || !active;
+        searchOpen.disabled=busy||historyLoading||checking;
+        byId('knowledge-open').disabled=busy||historyLoading||checking||readingDocument;
+        searchSubmit.disabled=searchPending||busy||!searchQuery.value.trim();
+        for(const button of log.querySelectorAll('[data-reuse]'))button.disabled=busy||hasDraft();
+        for (const button of [rename, remove, exportChat, exportFormat]) button.disabled = busy || historyLoading || checking || !active;
     };
     const headers = {'Accept':'application/json','X-CSRF-TOKEN':csrf};
     const codeFor = code => ({conflict:copy.conflict,limit:copy.limit,cancelled:copy.cancelled,model:copy.modelUnavailable,
@@ -145,6 +163,7 @@
               else sessionStorage.removeItem('samith-ai-v2-active'); } catch {}
     };
     function render(list, pending = false) {
+        globalThis.SamithConversationExport.updateReportFormats(exportFormat,active?.messages??[]);
         welcome.hidden = list.length > 0;
         log.hidden = list.length === 0;
         log.replaceChildren();
@@ -158,13 +177,22 @@
             if (partial) article.dataset.pending = 'true';
             article.append(label,content);
             if (!partial) {
+                const evidence=globalThis.SamithConversationExport.evidenceDetails(document,active?.messages??[],index,copy);
+                if(evidence)article.append(evidence);
                 const tools=document.createElement('div'),button=document.createElement('button');
                 tools.className='ai-message-tools';button.className='ai-copy';button.type='button';button.textContent=copy.copy;
                 button.addEventListener('click',async()=>{
                     try { await navigator.clipboard.writeText(message.content);button.textContent=copy.copied; }
                     catch { notice(chatStatus,copy.error,true); }
                 });
-                tools.append(button);article.append(tools);
+                const reuse=document.createElement('button');
+                reuse.type='button';reuse.className='ai-copy';reuse.dataset.reuse='true';reuse.textContent=copy.reuse;
+                reuse.disabled=locked()||hasDraft();
+                reuse.addEventListener('click',()=>{
+                    if(locked()||hasDraft())return;
+                    resetTask();prompt.value=message.content;notice(chatStatus,copy.reused);sync();prompt.focus();
+                });
+                tools.append(button,reuse);article.append(tools);
             }
             log.append(article);
         }
@@ -249,6 +277,43 @@
     });
     search.addEventListener('input',renderHistory);
     historyRefresh.addEventListener('click',()=>loadHistory(!active));
+    // Full-text search is an explicit, owner-scoped POST, independent of Ollama.
+    // Invalidate prior results on edit or close, including in-flight responses.
+    function clearSearch(){
+        searchVersion++;searchResults.replaceChildren();notice(searchStatus,'');
+    }
+    searchOpen.addEventListener('click',()=>{
+        if(locked()||historyLoading||checking)return;
+        searchQuery.value=search.value;clearSearch();searchDialog.showModal();sync();searchQuery.focus();
+    });
+    byId('ai-search-close').addEventListener('click',()=>searchDialog.close());
+    searchDialog.addEventListener('close',()=>{clearSearch();searchQuery.value='';sync();});
+    searchQuery.addEventListener('input',()=>{clearSearch();sync();});
+    byId('ai-search-form').addEventListener('submit',async event=>{
+        event.preventDefault();
+        if(searchPending||locked()||!searchDialog.open)return;
+        const query=searchQuery.value.trim();
+        clearSearch();
+        if(!query||[...query].length>100||/[\x00-\x1F\x7F]/.test(query)){notice(searchStatus,copy.searchInvalid,true);return;}
+        const version=searchVersion;searchPending=true;notice(searchStatus,copy.searching);sync();
+        try{
+            const data=await json(copy.searchUrl,'POST',{query});
+            if(version!==searchVersion||!searchDialog.open)return;
+            if(!Array.isArray(data.conversations)||data.conversations.length>100||!data.conversations.every(validSummary))throw new Error(copy.error);
+            notice(searchStatus,data.conversations.length?copy.searchResults+': '+data.conversations.length:copy.noResults);
+            for(const result of data.conversations){
+                const button=document.createElement('button');button.type='button';button.className='ai-history-item';button.textContent=result.title;
+                button.addEventListener('click',()=>{
+                    if(locked()||historyLoading||checking)return;
+                    if(hasDraft()&&!window.confirm(copy.searchDraft))return;
+                    searchDialog.close();void selectChat(result.id);
+                });
+                searchResults.append(button);
+            }
+        }catch(error){if(version===searchVersion&&searchDialog.open)notice(searchStatus,error.message||copy.error,true);}
+        finally{searchPending=false;sync();}
+    });
+
     document.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => {
         if (locked()) return;
         resetTask();prompt.value = button.dataset.prompt; sync(); prompt.focus();
@@ -261,21 +326,24 @@
         if (mobile.matches) collapse(true);
         prompt.focus({preventScroll:true});
     }));
+    documentQuestion.addEventListener('input',sync);
+    byId('ai-document-clear').addEventListener('click',()=>{
+        if(!docMode()||locked())return;
+        prompt.value='';documentQuestion.value='';resetDocumentRead();sync();prompt.focus();
+    });
     taskPrimary.addEventListener('change',sync);taskSecondary.addEventListener('change',sync);
     prompt.addEventListener('input',()=>{if(docMode())resetDocumentRead();sync();}); model.addEventListener('change',sync);
     documentFile.addEventListener('change',async()=>{
-        const file=documentFile.files?.[0];
-        if(!file||!docMode()||locked())return;
+        const files=Array.from(documentFile.files||[]);
+        if(!files.length||!docMode()||locked())return;
         const id=++documentReadId;
         readingDocument=true;prompt.value='';notice(documentStatus,taskLabels.document.reading);sync();
         try{
-            if(!/\.(txt|md|markdown)$/i.test(file.name)||!file.size||file.size>12000)throw new Error();
-            const text=docText(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
-            if(!docValid(text))throw new Error();
-            if(id!==documentReadId||!docMode())return;
+            const text=await globalThis.SamithOfficeText.readSelection(files,()=>id===documentReadId&&docMode());
+            if(id!==documentReadId||!docMode()||!docValid(text))return;
             prompt.value=text;notice(documentStatus,taskLabels.document.loaded);
-        }catch{
-            if(id===documentReadId&&docMode())notice(documentStatus,taskLabels.document.fileError,true);
+        }catch(error){
+            if(id===documentReadId&&docMode()){const labels=taskLabels.document;notice(documentStatus,Object.hasOwn(labels,error?.code)?labels[error.code]:labels.fileError,true);}
         }finally{
             if(id===documentReadId){readingDocument=false;documentFile.value='';sync();}
         }
@@ -306,9 +374,11 @@
     });
     exportChat.addEventListener('click',()=>{
         if(!active||locked())return;
-        const content=[active.title,...active.messages.map(message=>(message.role==='user'?copy.user:copy.assistant)+'\n'+message.content)].join('\n\n');
-        const url=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));
-        const link=document.createElement('a');link.href=url;link.download='samith-ai-conversation.txt';document.body.append(link);link.click();link.remove();
+        let exported;
+        try{exported=globalThis.SamithConversationExport.serialize(active,exportFormat.value,{user:copy.user,assistant:copy.assistant});}
+        catch{notice(chatStatus,copy.error,true);return;}
+        const url=URL.createObjectURL(new Blob([exported.content],{type:exported.mime}));
+        const link=document.createElement('a');link.href=url;link.download=exported.filename;document.body.append(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),1000);
     });
     async function readStream(response,onEvent) {
@@ -350,7 +420,7 @@
         event.preventDefault();
         const text=prompt.value.trim(),chosen=model.value,task=selectedTask();
         if (readingDocument || locked() || checking || historyLoading || !chosen || !text) return;
-        if(task&&(sameLanguages()||(docMode()?!docValid(text):[...text].length>3600))){notice(chatStatus,docMode()?taskLabels.document.invalid:taskLabels.invalid,true);return;}
+        if(task&&(sameLanguages()||(docMode()?(!docValid(text)||(asksQuestion()&&!questionValid())):[...text].length>3600))){notice(chatStatus,docMode()?taskLabels.document.invalid:taskLabels.invalid,true);return;}
         if([...text].length>4000||(!task&&((active?.messages.length??0)+2)>80)){notice(chatStatus,copy.limit,true);return;}
         generating=true;sync();notice(chatStatus,copy.working);
         let completed=false,serverError=null,partial='';
@@ -382,13 +452,44 @@
                     adopt(event.conversation);completed=true;
                 }else if(event.type==='error')serverError=event.code;
             });
-            if(completed){prompt.value='';resetDocumentRead();notice(chatStatus,'');}
+            if(completed){prompt.value='';documentQuestion.value='';resetDocumentRead();notice(chatStatus,'');}
             else if(serverError){if(serverError==='conflict')await reconcile();notice(chatStatus,codeFor(serverError),serverError!=='cancelled');}
             else throw new Error(copy.error);
         }catch(error){
             await reconcile();notice(chatStatus,operation?copy.interrupted:(error.message||copy.error),true);
         }finally{
             generating=false;operation=null;cancelling=false;render(active?.messages??[]);sync();prompt.focus({preventScroll:true});
+        }
+    });
+    const knowledgeEndpoint=id=>{
+        if(typeof id!=='string'||!uuid.test(id))throw Error('Invalid source');
+        return copy.knowledgeUrl+'/'+encodeURIComponent(id);
+    };
+    globalThis.SamithKnowledgeLibrary.mount({
+        platform:'web',indexEnabled:copy.knowledgeIndexEnabled==='true',semanticEnabled:copy.knowledgeSemanticEnabled==='true',canOpen:()=>!locked()&&!checking&&!historyLoading&&!readingDocument,
+        readDraft:()=>docMode()&&!readingDocument&&docValid(prompt.value)?docText(prompt.value):null,
+        useDraft:(body,confirmation,compare=false,question=null,action=null)=>{
+            if(locked()||readingDocument||checking||historyLoading||!docValid(body))return false;
+            if(hasDraft()&&!window.confirm(confirmation))return false;
+            taskMode.value='document';renderTask(true);if(question!==null)taskPrimary.value='ask';else if(action==='summarize'||action==='report')taskPrimary.value=action;else if(compare)taskPrimary.value='compare';documentQuestion.value=question??'';prompt.value=body;
+            notice(documentStatus,taskLabels.document.loaded);sync();if(mobile.matches)collapse(true);return true;
+        },focusDraft:()=>prompt.focus({preventScroll:true}),
+        transport:{
+            list:q=>q?json(copy.knowledgeUrl+'/search','POST',{query:q}):json(copy.knowledgeUrl),
+            show:id=>json(knowledgeEndpoint(id)),
+            selection:picks=>json(copy.knowledgeUrl+'/selection','POST',{sources:picks}),
+            exportEvidence:async(_picks,_format,_question,exported)=>{
+                const url=URL.createObjectURL(new Blob([exported.content],{type:exported.mime}));
+                const a=document.createElement('a');a.href=url;a.download=exported.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);return true;
+            },
+            semantic:q=>json(copy.knowledgeUrl+'/semantic','POST',{query:q}),
+            indexState:()=>json(copy.knowledgeUrl+'/index-state'),
+            indexBuild:(id,revision)=>json(knowledgeEndpoint(id)+'/index','POST',{revision}),
+            indexRemove:(id,revision)=>json(knowledgeEndpoint(id)+'/index','DELETE',{revision}),
+            indexSearch:q=>json(copy.knowledgeUrl+'/index-search','POST',{query:q}),
+            create:(title,body)=>json(copy.knowledgeUrl,'POST',{title,body}),
+            update:(id,revision,title,body)=>json(knowledgeEndpoint(id),'PATCH',{revision,title,body}),
+            remove:(id,revision)=>json(knowledgeEndpoint(id),'DELETE',{revision})
         }
     });
     renderTask();
