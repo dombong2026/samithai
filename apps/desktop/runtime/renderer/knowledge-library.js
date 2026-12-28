@@ -33,18 +33,18 @@
  Object.assign(words.km,{fileImport:'ពិនិត្យឯកសារអត្ថបទធំជាងមុន',fileHelp:'TXT, MD, CSV ឬ JSON · UTF-8 រហូតដល់ ៦៤ KiB · បែងចែកជាផ្នែករហូតដល់ ២,៤០០ តួអក្សរ និង ៨០ បន្ទាត់។ មានតែផ្នែកដែលអ្នកបញ្ចូល និងរក្សាទុកដោយផ្ទាល់ប៉ុណ្ណោះចូលបណ្ណាល័យ។ ឯកសារស្ថិតលើឧបករណ៍នេះជាបណ្ដោះអាសន្ន។ ទីតាំងឯកសារដើមមិនត្រូវបានរក្សាទុកទេ។',chooseFile:'ជ្រើសឯកសារអត្ថបទ',fileSection:'ផ្នែកឯកសារ',fileClear:'សម្អាតឯកសារ',fileLoad:'បញ្ចូលផ្នែកជាប្រភពថ្មី',fileLoaded:'បានពិនិត្យឯកសារ។ ជ្រើសផ្នែកដើម្បីបញ្ចូល។',fileDraft:'បានបញ្ចូលផ្នែកជាប្រភពមិនទាន់រក្សាទុក។ ពិនិត្យចំណងជើង និងអត្ថបទ រួចរក្សាទុក។',fileSource:'អត្ថបទនាំចូល',fileInvalid:'ជ្រើសឯកសារ TXT, MD, CSV ឬ JSON UTF-8 មិនទទេ ទំហំមិនលើស ៦៤ KiB និងមិនលើស ១០០ ផ្នែក។',fileReading:'កំពុងអានឯកសារអត្ថបទ…',fileOriginal:'ទីតាំងឯកសារ (LF)',filePreview:'ផ្នែកឯកសារដែលបានជ្រើស'});
  Object.assign(words.en,{
   fileImport:'Review larger text and PDF files',chooseFile:'Choose text or PDF file',
-  fileHelp:'TXT, MD, CSV or JSON up to 64 KiB, or selectable-text PDF up to 2 MiB / 20 pages (65,536 extracted characters). Review one section at a time; only explicitly saved excerpts enter your library. Scanned pages require OCR, not yet available.',
-  pdfReading:'Extracting selectable PDF text locally…',pdfPage:'PDF page',pdfPart:'part',pdfCoordinates:'Extracted page text',pdfSource:'Imported PDF page',pdfEmptyPage:'No selectable text on this page. OCR is not available yet.',
+  fileHelp:'TXT, MD, CSV or JSON up to 64 KiB, or selectable-text PDF up to 2 MiB / 20 pages (65,536 extracted characters). Review one section at a time; only explicitly saved excerpts enter your library. For simple scans, use image or scanned PDF review.',
+  pdfReading:'Extracting selectable PDF text locally…',pdfPage:'PDF page',pdfPart:'part',pdfCoordinates:'Extracted page text',pdfSource:'Imported PDF page',pdfEmptyPage:'No selectable text on this page. Try image or scanned PDF review.',
   pdfInvalid:'This PDF is damaged or unsupported.',pdfLimit:'PDF review exceeds the 2 MiB, 20-page, 65,536-character or 100-section limit.',
-  pdfPassword:'Protected or encrypted PDFs are not supported.',pdfNoText:'No selectable text found. Scanned PDFs require OCR, not yet available.',
+  pdfPassword:'Protected or encrypted PDFs are not supported.',pdfNoText:'No selectable text found. Try image or scanned PDF review.',
   pdfEngine:'Local PDF engine unavailable. Rebuild or reinstall Samith AI.',pdfTimeout:'PDF review timed out. Choose a smaller PDF.',pdfCancelled:'PDF review cancelled.'
  });
  Object.assign(words.km,{
   fileImport:'ពិនិត្យឯកសារអត្ថបទ និង PDF ធំៗ',chooseFile:'ជ្រើសឯកសារអត្ថបទ ឬ PDF',
-  fileHelp:'TXT, MD, CSV ឬ JSON រហូតដល់ ៦៤ KiB ឬ PDF មានអត្ថបទអាចជ្រើសរើសបាន រហូតដល់ ២ MiB / ២០ ទំព័រ (៦៥,៥៣៦ តួអក្សរស្រង់ចេញ)។ ពិនិត្យម្តងមួយផ្នែក។ រក្សាទុកតែអត្ថបទដែលបានជ្រើស។ ទំព័រស្កេនត្រូវការ OCR ដែលមិនទាន់មាន។',
-  pdfReading:'កំពុងស្រង់អត្ថបទ PDF លើឧបករណ៍នេះ…',pdfPage:'ទំព័រ PDF',pdfPart:'ផ្នែក',pdfCoordinates:'អត្ថបទស្រង់ពីទំព័រ',pdfSource:'ទំព័រ PDF នាំចូល',pdfEmptyPage:'ទំព័រនេះគ្មានអត្ថបទដែលអាចជ្រើសរើសបាន។ OCR មិនទាន់មានទេ។',
+  fileHelp:'TXT, MD, CSV ឬ JSON រហូតដល់ ៦៤ KiB ឬ PDF មានអត្ថបទអាចជ្រើសរើសបាន រហូតដល់ ២ MiB / ២០ ទំព័រ (៦៥,៥៣៦ តួអក្សរស្រង់ចេញ)។ ពិនិត្យម្តងមួយផ្នែក។ រក្សាទុកតែអត្ថបទដែលបានជ្រើស។ សម្រាប់ឯកសារស្កេនសាមញ្ញ ប្រើការពិនិត្យរូបភាព ឬ PDF ស្កេន។',
+  pdfReading:'កំពុងស្រង់អត្ថបទ PDF លើឧបករណ៍នេះ…',pdfPage:'ទំព័រ PDF',pdfPart:'ផ្នែក',pdfCoordinates:'អត្ថបទស្រង់ពីទំព័រ',pdfSource:'ទំព័រ PDF នាំចូល',pdfEmptyPage:'ទំព័រនេះគ្មានអត្ថបទដែលអាចជ្រើសរើសបាន។ សាកល្បងពិនិត្យរូបភាព ឬ PDF ស្កេន។',
   pdfInvalid:'ឯកសារ PDF នេះខូច ឬមិនគាំទ្រ។',pdfLimit:'PDF លើស ២ MiB, ២០ ទំព័រ, ៦៥,៥៣៦ តួអក្សរ ឬ ១០០ ផ្នែក។',
-  pdfPassword:'មិនទទួល PDF ការពារដោយពាក្យសម្ងាត់ ឬអ៊ិនគ្រីបទេ។',pdfNoText:'រកមិនឃើញអត្ថបទដែលអាចជ្រើសរើសបាន។ PDF ស្កេនត្រូវការ OCR ដែលមិនទាន់មាន។',
+  pdfPassword:'មិនទទួល PDF ការពារដោយពាក្យសម្ងាត់ ឬអ៊ិនគ្រីបទេ។',pdfNoText:'រកមិនឃើញអត្ថបទដែលអាចជ្រើសរើសបាន។ សាកល្បងពិនិត្យរូបភាព ឬ PDF ស្កេន។',
   pdfEngine:'ម៉ាស៊ីន PDF ក្នុងឧបករណ៍មិនអាចប្រើបាន។ សូមដំឡើង Samith AI ម្តងទៀត។',pdfTimeout:'ការស្រង់ PDF អស់ពេលកំណត់។ សូមជ្រើស PDF តូចជាងនេះ។',pdfCancelled:'បានបោះបង់ការពិនិត្យ PDF។'
  });
  const FILE_BYTES=65536,FILE_CHARS=2400,FILE_LINES=80,FILE_SECTIONS=100;
@@ -69,6 +69,23 @@
 
  Object.assign(words.en,{ocrLanguage:'OCR language',ocrEnglish:'English',ocrKhmer:'Khmer',ocrHelp:'Experimental OCR runs on this device, using the current rotation and contrast. Review every line; only corrected text you explicitly save is stored.',ocrStart:'Recognize text',ocrCancel:'Cancel OCR',ocrLoad:'Load text for review',ocrWorking:'Recognizing text locally…',ocrReady:'Recognition complete. Review and correct the text before saving.',ocrEmpty:'No text recognized. Try a clearer image or manual transcription.',ocrLimit:'Recognition exceeded the review limit. Try a smaller image.',ocrTimeout:'OCR timed out. Try a smaller or clearer image.',ocrCancelled:'OCR cancelled.',ocrFailed:'Local OCR unavailable or failed. Manual transcription is still available.',ocrSource:'Recognized image',ocrDraft:'OCR text loaded as an unsaved source. Correct it before saving.',ocrSection:'Recognized section',ocrPreview:'Unverified OCR text'});
  Object.assign(words.km,{ocrLanguage:'ភាសា OCR',ocrEnglish:'អង់គ្លេស',ocrKhmer:'ខ្មែរ',ocrHelp:'OCR សាកល្បងដំណើរការលើឧបករណ៍នេះ ដោយប្រើការបង្វិល និងភាពផ្ទុយបច្ចុប្បន្ន។ ពិនិត្យគ្រប់បន្ទាត់។ មានតែអត្ថបទកែតម្រូវដែលអ្នករក្សាទុកដោយផ្ទាល់ប៉ុណ្ណោះត្រូវបានរក្សាទុក។',ocrStart:'ស្គាល់អត្ថបទ',ocrCancel:'បោះបង់ OCR',ocrLoad:'បញ្ចូលអត្ថបទដើម្បីពិនិត្យ',ocrWorking:'កំពុងស្គាល់អត្ថបទលើឧបករណ៍…',ocrReady:'បានស្គាល់អត្ថបទ។ ពិនិត្យ និងកែតម្រូវមុនរក្សាទុក។',ocrEmpty:'រកមិនឃើញអត្ថបទ។ សាករូបភាពច្បាស់ជាងនេះ ឬចម្លងដោយដៃ។',ocrLimit:'លទ្ធផលលើសដែនកំណត់។ សាករូបភាពតូចជាងនេះ។',ocrTimeout:'OCR អស់ពេល។ សាករូបភាពតូច ឬច្បាស់ជាងនេះ។',ocrCancelled:'បានបោះបង់ OCR។',ocrFailed:'OCR មិនអាចដំណើរការ។ អ្នកនៅតែអាចចម្លងអត្ថបទដោយដៃ។',ocrSource:'អត្ថបទស្គាល់ពីរូបភាព',ocrDraft:'បានបញ្ចូលអត្ថបទ OCR ជាប្រភពមិនទាន់រក្សាទុក។ កែតម្រូវមុនរក្សាទុក។',ocrSection:'ផ្នែកអត្ថបទដែលស្គាល់',ocrPreview:'អត្ថបទ OCR មិនទាន់ផ្ទៀងផ្ទាត់'});
+
+ Object.assign(words.en,{
+  imageReview:'Review image or scanned PDF',imageChoose:'Choose image or PDF',imageClear:'Clear preview',
+  imageHelp:'PNG/JPEG up to 2 MiB and 4 megapixels, or simple scanned PDF up to 2 MiB / 20 pages. Review one page locally at a time. Source files are never uploaded. Save only corrected text.',
+  scanPrev:'Previous page',scanNext:'Next page',scanPage:'Scanned PDF page',scanRendering:'Preparing scan page locally…',scanReady:'Scan page ready. Check the preview before recognizing text.',
+  scanUnsupported:'This page is not a supported simple image scan. Try another page or use selectable-text PDF review. No partial preview was shown.',
+  pdfEmptyPage:'No selectable text on this page. Try image or scanned PDF review.',pdfNoText:'No selectable text found. Try image or scanned PDF review.',
+  fileHelp:'TXT, MD, CSV or JSON up to 64 KiB, or selectable-text PDF up to 2 MiB / 20 pages (65,536 extracted characters). Review one section at a time; only explicitly saved excerpts enter your library. For simple scans, use image or scanned PDF review.'
+ });
+ Object.assign(words.km,{
+  imageReview:'ពិនិត្យរូបភាព ឬ PDF ស្កេន',imageChoose:'ជ្រើសរូបភាព ឬ PDF',imageClear:'សម្អាតការមើលជាមុន',
+  imageHelp:'PNG/JPEG រហូតដល់ ២ MiB និង ៤ មេហ្គាភិចសែល ឬ PDF ស្កេនសាមញ្ញរហូតដល់ ២ MiB / ២០ ទំព័រ។ ពិនិត្យម្តងមួយទំព័រលើឧបករណ៍នេះ។ មិនផ្ទុកឡើងឯកសារដើមទេ។ រក្សាទុកតែអត្ថបទកែតម្រូវ។',
+  scanPrev:'ទំព័រមុន',scanNext:'ទំព័របន្ទាប់',scanPage:'ទំព័រ PDF ស្កេន',scanRendering:'កំពុងរៀបចំទំព័រស្កេនលើឧបករណ៍…',scanReady:'ទំព័រស្កេនរួចរាល់។ ពិនិត្យរូបភាពមុនស្គាល់អត្ថបទ។',
+  scanUnsupported:'ទំព័រនេះមិនមែនជារូបភាពស្កេនសាមញ្ញដែលគាំទ្រទេ។ សាកល្បងទំព័រផ្សេង ឬពិនិត្យអត្ថបទ PDF។ មិនបង្ហាញរូបភាពមិនពេញលេញទេ។',
+  pdfEmptyPage:'ទំព័រនេះគ្មានអត្ថបទអាចជ្រើសរើសបាន។ សាកល្បងពិនិត្យរូបភាព ឬ PDF ស្កេន។',pdfNoText:'រកមិនឃើញអត្ថបទអាចជ្រើសរើសបាន។ សាកល្បងពិនិត្យរូបភាព ឬ PDF ស្កេន។',
+  fileHelp:'TXT, MD, CSV ឬ JSON រហូតដល់ ៦៤ KiB ឬ PDF មានអត្ថបទអាចជ្រើសរើសបាន រហូតដល់ ២ MiB / ២០ ទំព័រ (៦៥,៥៣៦ តួអក្សរស្រង់ចេញ)។ ពិនិត្យម្តងមួយផ្នែក។ រក្សាទុកតែអត្ថបទដែលបានជ្រើស។ សម្រាប់ឯកសារស្កេនសាមញ្ញ ប្រើការពិនិត្យរូបភាព ឬ PDF ស្កេន។'
+ });
 
  // Local-only larger-file review. No file path, upload, storage or inference.
  // Cut at line boundaries where practical; retain every non-whitespace character
@@ -184,6 +201,7 @@
   const $=id=>document.getElementById('knowledge-'+id),dialog=$('dialog'),open=$('open'),title=$('title'),body=$('body'),query=$('search');
   let current=null,items=[],selected=[],busy=false,semanticQuery=null,semanticExamined=0,indexMode=false,indexStale=0,indexed=[],indexKnown=false,currentPart=1,fileSections=[],filePart=0,fileReadId=0,fileReading=false,fileNotice='',fileError=false;
   let imageBitmap=null,imageReadId=0,imageInFlight=false,imageNotice='',imageError=false,imageRotation=0,imageContrast=false,imageZoom=false;
+  let scanBytes=null,scanPages=0,scanPage=1,scanOperation=null;
   let ocrOperation=null,ocrSections=[],ocrPart=0,ocrNotice='',ocrError=false;
   const t=k=>(words[document.documentElement.lang==='km'?'km':'en'][k]||words.en[k]||k);
   const clean=()=>current?title.value===current.title&&body.value===current.body:!title.value&&!body.value;
@@ -195,6 +213,7 @@
    const previous=ocrOperation;ocrOperation=null;previous?.cancel();ocrSections=[];ocrPart=0;ocrNotice=notice;ocrError=false;
   }
   function clearImage(){
+   const prior=scanOperation;scanOperation=null;prior?.cancel();scanBytes=null;scanPages=0;scanPage=1;
    clearOcr();$('ocr-language').value=document.documentElement.lang==='km'?'khm':'eng';
    imageReadId++;imageBitmap?.close();imageBitmap=null;imageRotation=0;imageContrast=false;imageZoom=false;imageNotice='';imageError=false;
    $('image-input').value='';$('image-canvas').width=1;$('image-canvas').height=1;
@@ -202,6 +221,25 @@
   }
   function imageStatus(key='',error=false){imageNotice=key;imageError=error;sync()}
   function drawImage(){root.SamithImageReview.draw($('image-canvas'),imageBitmap,imageRotation)}
+  async function loadScanPage(number){
+   if(!scanBytes||!dialog.open||scanOperation||ocrOperation)return;
+   scanPage=number;clearOcr();imageBitmap?.close();imageBitmap=null;imageRotation=0;imageContrast=false;imageZoom=false;
+   $('image-canvas').width=1;$('image-canvas').height=1;imageNotice='scanRendering';imageError=false;
+   let operation=null;
+   try{
+    if(!root.SamithScanPdf)throw Object.assign(Error(),{code:'pdfEngine'});
+    operation=root.SamithScanPdf.start(scanBytes,number);scanOperation=operation;sync();
+    const result=await operation.promise;
+    if(scanOperation!==operation||!dialog.open){result.bitmap.close();return}
+    scanOperation=null;scanPages=result.pages;imageBitmap=result.bitmap;drawImage();imageStatus('scanReady');
+   }catch(error){
+    if(operation&&scanOperation!==operation)return;
+    scanOperation=null;scanPages=error.pages||scanPages;
+    if(!scanPages){scanBytes=null;scanPage=1}
+    imageBitmap?.close();imageBitmap=null;$('image-canvas').width=1;$('image-canvas').height=1;
+    imageStatus(['pdfInvalid','pdfLimit','pdfPassword','pdfEngine','pdfTimeout','pdfCancelled','scanUnsupported'].includes(error?.code)?error.code:'pdfInvalid',true);
+   }
+  }
   function clearFile(){
    fileReadId++;fileReading=false;fileSections=[];filePart=0;fileNotice='';fileError=false;$('file-input').value='';
    $('file-review').open=false;
@@ -257,7 +295,11 @@
    $('file-status').textContent=fileNotice?t(fileNotice):'';$('file-status').dataset.error=String(fileError);
    $('file-preview').setAttribute('aria-label',t('filePreview'));
    $('image-input').disabled=busy||imageInFlight;
-   $('image-clear').disabled=busy||(!imageBitmap&&!imageNotice);
+   $('image-clear').disabled=busy||(!imageBitmap&&!imageNotice&&!scanOperation);
+   $('scan-controls').hidden=!scanBytes||!scanPages;
+   $('scan-position').textContent=scanPages?t('scanPage')+' '+scanPage+' '+t('indexPartOf')+' '+scanPages:'';
+   $('scan-prev').disabled=busy||!!scanOperation||!!ocrOperation||scanPage<=1;
+   $('scan-next').disabled=busy||!!scanOperation||!!ocrOperation||scanPage>=scanPages;
    $('image-controls').hidden=!imageBitmap;
    for(const id of ['image-rotate','image-contrast','image-draft','ocr-language','ocr-start'])$(id).disabled=busy||!imageBitmap||!!ocrOperation;
    $('image-zoom').disabled=busy||!imageBitmap;
@@ -353,7 +395,13 @@
    const readId=++imageReadId;imageInFlight=true;imageStatus('imageReading');
    const isCurrent=()=>readId===imageReadId&&dialog.open;
    let bitmap=null;
+   const isPdf=/\.pdf$/i.test(file.name);
    try{
+    if(isPdf){
+     if(!file.size||file.size>2*1024*1024)throw Object.assign(Error(),{code:'pdfLimit'});
+     const bytes=new Uint8Array(await file.arrayBuffer());if(!isCurrent())return;
+     scanBytes=bytes;await loadScanPage(1);return;
+    }
     const api=root.SamithImageReview;
     if(!api||typeof root.createImageBitmap!=='function')throw Object.assign(Error(),{code:'imageEngine'});
     if(file.size>api.MAX_BYTES)throw Object.assign(Error(),{code:'imageLimit'});
@@ -367,17 +415,19 @@
    }catch(error){
     if(isCurrent()){
      imageBitmap?.close();imageBitmap=null;$('image-canvas').width=1;$('image-canvas').height=1;
-     imageStatus(['imageLimit','imageEngine'].includes(error?.code)?error.code:'imageInvalid',true);
+     imageStatus(['imageLimit','imageEngine','pdfLimit','pdfInvalid'].includes(error?.code)?error.code:'imageInvalid',true);
     }
    }finally{bitmap?.close();imageInFlight=false;sync()}
   });
+  $('scan-prev').addEventListener('click',()=>{if(!busy&&scanPage>1)loadScanPage(scanPage-1)});
+  $('scan-next').addEventListener('click',()=>{if(!busy&&scanPage<scanPages)loadScanPage(scanPage+1)});
   $('image-clear').addEventListener('click',()=>{if(!busy){clearImage();sync()}});
   $('image-rotate').addEventListener('click',()=>{if(!busy&&imageBitmap&&!ocrOperation){clearOcr();imageRotation=(imageRotation+1)%4;drawImage();sync()}});
   $('image-contrast').addEventListener('click',()=>{if(!busy&&imageBitmap&&!ocrOperation){clearOcr();imageContrast=!imageContrast;sync()}});
   $('image-zoom').addEventListener('click',()=>{if(!busy&&imageBitmap){imageZoom=!imageZoom;sync()}});
   $('image-draft').addEventListener('click',()=>{
    if(busy||!imageBitmap||ocrOperation||!confirmDiscard())return;
-   reset();title.value=t('imageTitle');status('imageDraftReady');sync();body.focus();
+   reset();title.value=scanBytes?t('scanPage')+' '+scanPage+' · '+t('imageTitle'):t('imageTitle');status('imageDraftReady');sync();body.focus();
   });
   $('ocr-language').addEventListener('change',()=>{clearOcr();sync()});
   $('ocr-cancel').addEventListener('click',()=>{if(ocrOperation){clearOcr('ocrCancelled');sync()}});
@@ -400,7 +450,7 @@
   $('ocr-next').addEventListener('click',()=>{if(!busy&&ocrPart<ocrSections.length-1){ocrPart++;sync()}});
   $('ocr-load').addEventListener('click',()=>{
    const section=ocrSections[ocrPart];if(busy||!section||!confirmDiscard())return;
-   reset(section.text);title.value=t('ocrSource')+' · '+(ocrPart+1)+'/'+ocrSections.length;status('ocrDraft');sync();body.focus();
+   reset(section.text);title.value=(scanBytes?t('scanPage')+' '+scanPage:t('ocrSource'))+' · '+(ocrPart+1)+'/'+ocrSections.length;status('ocrDraft');sync();body.focus();
   });
   $('file-input').addEventListener('change',async()=>{
    const file=$('file-input').files?.[0];$('file-input').value='';

@@ -13,6 +13,14 @@ Route::get('/assets/ocr-worker.js', static fn () => response()->file(
      'Cache-Control' => 'no-cache', 'X-Content-Type-Options' => 'nosniff']
 ))->name('ocr.worker');
 
+// Dedicated raster-only scan worker: no WASM, network or arbitrary worker URLs.
+Route::get('/assets/scan-worker.js', static fn () => response()->file(
+    resource_path('js/scan-worker.js'),
+    ['Content-Type' => 'text/javascript; charset=utf-8',
+     'Content-Security-Policy' => "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+     'Cache-Control' => 'no-cache', 'X-Content-Type-Options' => 'nosniff']
+))->name('scan.worker');
+
 Route::get('/', [AiWorkspaceController::class, 'home'])->name('home');
 Route::get('/language/{locale}', [LanguageController::class, 'switch'])->name('language.switch');
 Route::get('/{locale}', [AiWorkspaceController::class, 'home'])->where('locale','en|km|zh|ko|ja|de|vi|th|id|ms|ar|fr|es')->name('locale.home');

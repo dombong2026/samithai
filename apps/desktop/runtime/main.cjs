@@ -14,7 +14,7 @@ const {serialize}=require('./renderer/conversation-export.js');
 const {evidencePicks,prepareEvidence,serializeEvidence}=require('./renderer/knowledge-library.js');
 
 const PAGE='samith://workspace/index.html';
-const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/image-review.js','/ocr.js','/ocr-worker.js','/ocr/core.js','/ocr/core-binary.js','/ocr/eng.js','/ocr/khm.js','/ocr/manifest.json','/conversation-export.js','/knowledge-library.js','/knowledge-library.css','/pdf-text.js','/pdfjs/pdf.module.js','/pdfjs/pdf.worker.js','/pdfjs/LICENSE.txt','/pdfjs/manifest.json','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
+const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/image-review.js','/ocr.js','/ocr-worker.js','/scan-pdf.js','/scan-worker.js','/ocr/core.js','/ocr/core-binary.js','/ocr/eng.js','/ocr/khm.js','/ocr/manifest.json','/conversation-export.js','/knowledge-library.js','/knowledge-library.css','/pdf-text.js','/pdfjs/pdf.module.js','/pdfjs/pdf.worker.js','/pdfjs/LICENSE.txt','/pdfjs/manifest.json','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
 const CSP="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
 const OCR_CSP="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const smoke=app.commandLine.hasSwitch('samith-smoke-test');
@@ -184,6 +184,7 @@ async function createWindow(){
     if(smoke){
         const pdfInputs=fixtureSmoke?require('../tests/pdf-fixtures.cjs').pdf().toString('base64'):'';
         const ocrInputs=fixtureSmoke?require('../tests/ocr-fixtures.cjs'):{};
+        const scanInput=fixtureSmoke?require('../tests/scan-fixtures.cjs').scanPdf().toString('base64'):'';
         const pdfReviewInput=fixtureSmoke?require('../tests/pdf-fixtures.cjs').reviewPdf().toString('base64'):'';
         const officeInputs=fixtureSmoke?require('../tests/office-fixtures.cjs').officeFiles().map(([name,bytes])=>[name,bytes.toString('base64')]):[];
         const result=await win.webContents.executeJavaScript(`(async()=>{
@@ -402,7 +403,26 @@ async function createWindow(){
                 const ocrAfter=await window.samithLocal.knowledgeList('');
                 ocrChecked=ocrChecked&&ocrAfter.ok&&ocrAfter.data.sources.length===3;
                 k('image-clear').click();
-                const imageChecked=ocrChecked&&imageReady&&rotated&&contrast&&zoom&&transcription&&imageCleared&&imageAfter.ok&&imageAfter.data.sources.length===3;
+                k('image-review').open=true;
+                const scanBytes=Uint8Array.from(atob(${JSON.stringify(scanInput)}),c=>c.charCodeAt(0)),scanFiles=new DataTransfer();
+                scanFiles.items.add(new File([scanBytes],'scan.pdf',{type:'application/pdf'}));
+                k('image-input').files=scanFiles.files;k('image-input').dispatchEvent(new Event('change',{bubbles:true}));
+                let scanChecked=await waitFor(()=>k('scan-position').textContent==='Scanned PDF page 1 of 3'&&k('image-canvas').width===2000,320);
+                for(const lang of ['eng','khm']){
+                    k('ocr-language').value=lang;k('ocr-language').dispatchEvent(new Event('change',{bubbles:true}));k('ocr-start').click();
+                    const recognized=await waitFor(()=>k('ocr-status').textContent.includes('Recognition complete')||k('ocr-status').dataset.error==='true',800);
+                    const recognizedText=k('ocr-preview').textContent;
+                    scanChecked=scanChecked&&recognized&&(lang==='eng'?recognizedText.includes('Synthetic document review'):recognizedText.includes('សូមអរគុណ'));
+                    k('scan-next').click();
+                    const ready=await waitFor(()=>k('image-status').textContent.includes(lang==='eng'?'Scan page ready':'not a supported simple image scan'),320);
+                    scanChecked=scanChecked&&ready&&k('ocr-preview').textContent==='';
+                }
+                scanChecked=scanChecked&&k('image-canvas').width===1&&k('scan-position').textContent==='Scanned PDF page 3 of 3';
+                k('scan-prev').click();scanChecked=(await waitFor(()=>k('image-status').textContent.includes('Scan page ready'),320))&&scanChecked;
+                k('image-clear').click();scanChecked=scanChecked&&k('scan-controls').hidden&&k('image-canvas').width===1;
+                const scanAfter=await window.samithLocal.knowledgeList('');
+                scanChecked=scanChecked&&scanAfter.ok&&scanAfter.data.sources.length===3;
+                const imageChecked=scanChecked&&ocrChecked&&imageReady&&rotated&&contrast&&zoom&&transcription&&imageCleared&&imageAfter.ok&&imageAfter.data.sources.length===3;
                 k('close').click();
                 const fileChecked=imageChecked&&pdfReviewChecked&&importReady&&importOpened&&fileReviewed&&thirdPreview&&draftImported&&priorSave.ok&&priorSave.data.sources.length===2&&importedSaved&&importedDetail?.ok&&importedDetail.data.source.body==='ខ្មែរ 😀'&&fileCleared&&!k('dialog').open;
                 let removed=true;

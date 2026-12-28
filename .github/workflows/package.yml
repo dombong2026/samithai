@@ -46,6 +46,8 @@ jobs:
           test -f "$RELEASE/public/assets/ocr/manifest.json"
           test -f "$RELEASE/public/assets/ocr/notices/Tessdata-fast.txt"
           test -f "$RELEASE/resources/js/ocr-worker.js"
+          test -f "$RELEASE/resources/js/scan-worker.js"
+          test -f "$RELEASE/public/assets/scan-pdf.js"
           test -f "$RELEASE/public/assets/pdfjs/pdf.module.js"
           test -f "$RELEASE/public/assets/pdfjs/pdf.worker.js"
           test -f "$RELEASE/public/assets/pdfjs/LICENSE.txt"
