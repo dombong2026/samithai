@@ -40,3 +40,24 @@ test('synthetic retrieval harness uses index chunks then query-only embeddings; 
  let n=0;await assert.rejects(evaluate(async input=>({digest:++n===1?digest:'b'.repeat(64),vectors:input.map(()=>vec(0))})),/changed/);
  await assert.rejects(evaluate(async()=>{throw Error('unavailable')}),/unavailable/);
 });
+
+test('staged PDF review preserves page-local positions, textless pages and all non-whitespace text',()=>{
+ const {reviewPdfPages}=require('../runtime/renderer/knowledge-library.js');
+ const first='x'.repeat(2401)+'\n'+('ខ្មែរ 😀 row\n'.repeat(100)).trim();
+ const pages=[{page:1,text:first},{page:2,text:''},{page:3,text:'Final page'}];
+ const sections=reviewPdfPages(pages);
+ const firstParts=sections.filter(p=>p.page===1);
+ assert.ok(firstParts.length>=3);
+ for(const [i,section] of firstParts.entries()){
+  assert.equal(section.pagePart,i+1);assert.equal(section.pageParts,firstParts.length);
+  assert.equal([...first].slice(section.startChar-1,section.endChar).join(''),section.text);
+  assert.ok(bodyValid(section.text));assert.ok([...section.text].length<=2400);
+  assert.equal(section.startLine,1+[...first].slice(0,section.startChar-1).filter(c=>c==='\n').length);
+ }
+ assert.equal(firstParts.map(p=>p.text).join('').replace(/\s/g,''),first.replace(/\s/g,''));
+ assert.deepEqual(sections.find(p=>p.page===2),{page:2,text:'',pagePart:0,pageParts:0});
+ assert.equal(sections.at(-1).page,3);assert.equal(sections.at(-1).text,'Final page');
+ assert.equal(reviewPdfPages([{page:1,text:''},{page:2,text:'a'.repeat(65536)}]).length,29);
+ for(const item of [[],[{page:2,text:'wrong page'}],[{page:1,text:'bad\x00'}],[{page:1,text:'x'.repeat(65537)}],[{page:1,text:'a\n'.repeat(8001)}],Array.from({length:21},(_,i)=>({page:i+1,text:'x'}))])assert.throws(()=>reviewPdfPages(item));
+ assert.throws(()=>reviewPdfPages([{page:1,text:''}]),{code:'pdfNoText'});
+});

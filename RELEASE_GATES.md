@@ -22,3 +22,10 @@ Staged larger-file review: verify local-only file parsing, exact section coordin
 Research reports: verify exact compiled prompt and bounded history, bilingual UI, explicit Run, no pending/failed turn export, exact numbered excerpt and safe text-only Markdown/JSON. Check malformed, blank-line, missing and out-of-range references. Physical native save/cancel and real-model report quality remain separate acceptance gates. Line checks are syntactic, not factual verification; report format recognition is not identity/provenance verification.
 
 Source-line coverage and report benchmark: verify exact uncited line numbers, blank/invalid/duplicate handling, both export formats and bilingual review UI. Developer synthetic fixtures are not real-model scores. Record actual model digest, inputs, target metrics, latency/memory and human factual-citation review independently on Web, macOS and Windows before enlarging context or claiming quality. Keep OCR separate.
+
+Staged PDF review: exercise actual dedicated worker in Web and each independent
+native package; verify exact page/part coordinates, textless/empty, encrypted,
+damaged, stale/cancelled and over-limit documents, explicit save only, no
+original-file transmission or model request, and direct-import caps unchanged.
+Inspect desktop/mobile screenshots. OCR remains unreleased; isolated English
+CLI feasibility is not cross-platform or Khmer OCR acceptance.

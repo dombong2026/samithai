@@ -54,3 +54,7 @@ Phase 5C3D adds staged larger text file review (up to 64 KiB, one reviewed excer
 Phase 5C3E adds bounded research reports, cited-line inspection and portable report exports. No new migration, package, engine or activation flag is required. Existing hosted inference gates stay unchanged.
 
 Phase 5C3F adds local saved-report coverage review and developer-only bilingual report measurement. No new migration, dependency, model setting or runtime flag. A real benchmark must use separately approved isolated engines; see [Report evaluation](docs/ai/REPORT_EVALUATION.md).
+
+Phase 5C3G uses the already locked and locally bundled PDF.js engine for
+staged selectable-text PDF review. No new dependency, schema or engine flag.
+See [Knowledge library](docs/ai/KNOWLEDGE_LIBRARY.md) and [OCR feasibility](docs/ai/OCR_FEASIBILITY.md).

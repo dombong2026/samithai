@@ -216,12 +216,12 @@
         <form id="knowledge-editor" class="knowledge-panel">
             <button type="button" id="knowledge-copy" class="knowledge-button" data-knowledge-label="copy">Copy current document excerpt</button>
             <details id="knowledge-file-review" class="knowledge-file-review">
-                <summary data-knowledge-label="fileImport">Review a larger text file</summary>
+                <summary data-knowledge-label="fileImport">Review larger text and PDF files</summary>
                 <div class="knowledge-file-content">
-                    <p class="knowledge-caption" data-knowledge-label="fileHelp">Review local UTF-8 text files, one section at a time.</p>
+                    <p class="knowledge-caption" data-knowledge-label="fileHelp">Review local text and selectable-text PDF files, one section at a time.</p>
                     <label class="knowledge-button knowledge-file-picker" for="knowledge-file-input">
-                        <span data-knowledge-label="chooseFile">Choose text file</span>
-                        <input id="knowledge-file-input" type="file" accept=".txt,.md,.csv,.json" aria-describedby="knowledge-file-status">
+                        <span data-knowledge-label="chooseFile">Choose text or PDF file</span>
+                        <input id="knowledge-file-input" type="file" accept=".txt,.md,.csv,.json,.pdf" aria-describedby="knowledge-file-status">
                     </label>
                     <p id="knowledge-file-status" class="knowledge-caption" role="status"></p>
                     <button type="button" id="knowledge-file-clear" class="knowledge-button" data-knowledge-label="fileClear" disabled>Clear file</button>

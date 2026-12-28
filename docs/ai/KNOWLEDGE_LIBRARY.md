@@ -278,7 +278,7 @@ remain release gates.
   Clear the file or close the dialog to release its temporary review state.
   Changing/clearing a file or closing invalidates pending reads. The saved
   excerpts stay unchanged; clearing file review does not delete an unsaved
-  editor draft. Larger Office/PDF and OCR stay gated.
+  editor draft. Larger Office, scanned-PDF OCR and direct AI context expansion stay gated. Staged selectable-text PDF review is available in Phase 5C3G.
 
 ### Bilingual retrieval evaluation
 Read [RETRIEVAL_EVALUATION.md](RETRIEVAL_EVALUATION.md). A checked-in
@@ -295,3 +295,27 @@ reports with evidence references and larger AI context only when model,
 capacity, privacy and quality evidence justify it.
 
 Phase 5C3E: the selection basket also supports **Prepare research report**. It uses the same revision-checked exact source snapshot, passage labels, selected-source limits and explicit unsent review flow as summary/compare/Q&A. Run is a separate action. Inspect the completed report's cited source lines and export the latest saved report with its exact numbered excerpt; see [Documents](DOCUMENTS.md). Research report export is distinct from pre-inference evidence export.
+
+### Phase 5C3G: staged PDF review
+
+Open **Review larger text and PDF files** and choose one local PDF. The same
+independent bundled PDF.js text-only engine accepts at most 2 MiB and 20 pages.
+The review-only result is bounded to 65,536 extracted Unicode code points,
+20,000 text items and 100 navigation entries (including textless pages).
+A page with over 2,400 characters or 80 lines is split into nonoverlapping
+review sections; no non-whitespace content is silently discarded. Navigate
+Previous/Next to inspect page/part and extracted-page LF line/character
+positions. Positions refer to normalized selectable text, not the original
+file byte offsets or visual layout. Empty/textless pages are visible but
+cannot be loaded as evidence. An entirely textless PDF is rejected with
+an honest OCR-not-available message.
+
+Load one selected section into the existing editable source form. The
+generic title identifies page and part by default; edit it if needed.
+Only explicit Save stores the reviewed text/title in the selected platform's
+private library. Original binary, filename, full review text and coordinates
+are not stored or submitted. Title labels are not authenticated provenance.
+Clear or close to release transient review data; changing the file or
+closing cancels stale worker results. Existing saved excerpts, unsent edits,
+source count and context limits remain unchanged. No extra inference,
+model installation, upload endpoint, dependency, or version increment.

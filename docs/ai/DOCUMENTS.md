@@ -80,3 +80,18 @@ Use the conversation's export format selector **Latest report (.md)** or **Lates
 Web uses owner-scoped saved history and browser-generated download. Desktop reads its own local saved history and exports through its native save dialog. No new schema, API, dependency, cloud service or increased model context. Real English/Khmer report quality and factual evidence matching still require separately approved model evaluation.
 
 Phase 5C3F: review coverage and exact uncited nonblank source lines in saved reports; export the same coverage in Markdown/JSON. This is a mechanical measure, never a fact score. For developer-only synthetic report benchmark instructions and manual bilingual factual-citation assessment, see [Report evaluation](REPORT_EVALUATION.md).
+
+### Phase 5C3G — staged selectable-text PDF review
+
+For a PDF whose complete text exceeds the direct Documents budget, use the
+knowledge library's **Review larger text and PDF files** workflow. It reads
+up to 2 MiB / 20 pages with a separate review-only cap of 65,536 extracted
+Unicode code points, 20,000 items, 100 review entries and the same 12-second
+dedicated local worker deadline. Only a selected, nonempty bounded section
+is loaded and explicitly saved as an editable excerpt. Textless pages remain
+visible but cannot be saved as evidence. Entirely textless, protected or
+malformed PDFs fail closed, as do over-limit documents. No OCR, rendering,
+silent truncation, external resources, automatic save or model request.
+The direct Documents import, 2,500-character / 80-line prompt and Ollama
+context settings are unchanged. See [Knowledge library](KNOWLEDGE_LIBRARY.md)
+and [OCR feasibility](OCR_FEASIBILITY.md).

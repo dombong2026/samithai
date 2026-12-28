@@ -31,6 +31,22 @@
  Object.assign(words.km,{passages:'ពិនិត្យផ្នែកអត្ថបទដែលបានរក្សាទុក',passageHelp:'ផ្នែកត្រួតគ្នារហូតដល់ ៨០០ តួអក្សរ។ ព្រំដែនអាចកាត់បន្ទាត់។ ចន្លោះទទេនៅដើមនិងចុងត្រូវបានដកចេញ។',passage:'ផ្នែក',draftLines:'សេចក្ដីព្រាង',savedLines:'អត្ថបទដែលបានរក្សាទុក',previous:'មុន',next:'បន្ទាប់',selectPassage:'ជ្រើសផ្នែក',blankPassage:'ផ្នែកនេះមានតែចន្លោះទទេ។',reportDraft:'រៀបចំរបាយការណ៍ស្រាវជ្រាវ',summaryDraft:'រៀបចំសេចក្ដីព្រាងសង្ខេប',exportEvidence:'នាំចេញភស្តុតាង',exportFormat:'ទម្រង់ភស្តុតាង',exportHelp:'ឯកសារនាំចេញមានអត្ថបទឯកជន និងសំណួរស្វែងរកតាមអត្ថន័យបច្ចុប្បន្ន ប្រសិនបើមាន។ បណ្ណាល័យមិនអ៊ិនគ្រីប ឬលុបឯកសារទាំងនេះទេ។ មិនបង្កើតចម្លើយ AI ទេ។',exported:'បាននាំចេញភស្តុតាង។',exportCancelled:'បានបោះបង់ការនាំចេញ។'});
  Object.assign(words.en,{fileImport:'Review a larger text file',fileHelp:'TXT, MD, CSV or JSON · up to 64 KiB UTF-8 · divided into excerpts of up to 2,400 characters and 80 lines. Only sections you load and explicitly save enter your library. The file is held temporarily on this device; original file positions are not retained after saving.',chooseFile:'Choose text file',fileSection:'File section',fileClear:'Clear file',fileLoad:'Load section as new source',fileLoaded:'File reviewed. Choose a section to load.',fileDraft:'Section loaded as an unsaved source. Review the title and text, then save.',fileSource:'Imported excerpt',fileInvalid:'Choose a nonempty valid UTF-8 TXT, MD, CSV or JSON file no larger than 64 KiB, with at most 100 review sections.',fileReading:'Reading text file…',fileOriginal:'File positions (LF-normalized)',filePreview:'Selected file section'});
  Object.assign(words.km,{fileImport:'ពិនិត្យឯកសារអត្ថបទធំជាងមុន',fileHelp:'TXT, MD, CSV ឬ JSON · UTF-8 រហូតដល់ ៦៤ KiB · បែងចែកជាផ្នែករហូតដល់ ២,៤០០ តួអក្សរ និង ៨០ បន្ទាត់។ មានតែផ្នែកដែលអ្នកបញ្ចូល និងរក្សាទុកដោយផ្ទាល់ប៉ុណ្ណោះចូលបណ្ណាល័យ។ ឯកសារស្ថិតលើឧបករណ៍នេះជាបណ្ដោះអាសន្ន។ ទីតាំងឯកសារដើមមិនត្រូវបានរក្សាទុកទេ។',chooseFile:'ជ្រើសឯកសារអត្ថបទ',fileSection:'ផ្នែកឯកសារ',fileClear:'សម្អាតឯកសារ',fileLoad:'បញ្ចូលផ្នែកជាប្រភពថ្មី',fileLoaded:'បានពិនិត្យឯកសារ។ ជ្រើសផ្នែកដើម្បីបញ្ចូល។',fileDraft:'បានបញ្ចូលផ្នែកជាប្រភពមិនទាន់រក្សាទុក។ ពិនិត្យចំណងជើង និងអត្ថបទ រួចរក្សាទុក។',fileSource:'អត្ថបទនាំចូល',fileInvalid:'ជ្រើសឯកសារ TXT, MD, CSV ឬ JSON UTF-8 មិនទទេ ទំហំមិនលើស ៦៤ KiB និងមិនលើស ១០០ ផ្នែក។',fileReading:'កំពុងអានឯកសារអត្ថបទ…',fileOriginal:'ទីតាំងឯកសារ (LF)',filePreview:'ផ្នែកឯកសារដែលបានជ្រើស'});
+ Object.assign(words.en,{
+  fileImport:'Review larger text and PDF files',chooseFile:'Choose text or PDF file',
+  fileHelp:'TXT, MD, CSV or JSON up to 64 KiB, or selectable-text PDF up to 2 MiB / 20 pages (65,536 extracted characters). Review one section at a time; only explicitly saved excerpts enter your library. Scanned pages require OCR, not yet available.',
+  pdfReading:'Extracting selectable PDF text locally…',pdfPage:'PDF page',pdfPart:'part',pdfCoordinates:'Extracted page text',pdfSource:'Imported PDF page',pdfEmptyPage:'No selectable text on this page. OCR is not available yet.',
+  pdfInvalid:'This PDF is damaged or unsupported.',pdfLimit:'PDF review exceeds the 2 MiB, 20-page, 65,536-character or 100-section limit.',
+  pdfPassword:'Protected or encrypted PDFs are not supported.',pdfNoText:'No selectable text found. Scanned PDFs require OCR, not yet available.',
+  pdfEngine:'Local PDF engine unavailable. Rebuild or reinstall Samith AI.',pdfTimeout:'PDF review timed out. Choose a smaller PDF.',pdfCancelled:'PDF review cancelled.'
+ });
+ Object.assign(words.km,{
+  fileImport:'ពិនិត្យឯកសារអត្ថបទ និង PDF ធំៗ',chooseFile:'ជ្រើសឯកសារអត្ថបទ ឬ PDF',
+  fileHelp:'TXT, MD, CSV ឬ JSON រហូតដល់ ៦៤ KiB ឬ PDF មានអត្ថបទអាចជ្រើសរើសបាន រហូតដល់ ២ MiB / ២០ ទំព័រ (៦៥,៥៣៦ តួអក្សរស្រង់ចេញ)។ ពិនិត្យម្តងមួយផ្នែក។ រក្សាទុកតែអត្ថបទដែលបានជ្រើស។ ទំព័រស្កេនត្រូវការ OCR ដែលមិនទាន់មាន។',
+  pdfReading:'កំពុងស្រង់អត្ថបទ PDF លើឧបករណ៍នេះ…',pdfPage:'ទំព័រ PDF',pdfPart:'ផ្នែក',pdfCoordinates:'អត្ថបទស្រង់ពីទំព័រ',pdfSource:'ទំព័រ PDF នាំចូល',pdfEmptyPage:'ទំព័រនេះគ្មានអត្ថបទដែលអាចជ្រើសរើសបាន។ OCR មិនទាន់មានទេ។',
+  pdfInvalid:'ឯកសារ PDF នេះខូច ឬមិនគាំទ្រ។',pdfLimit:'PDF លើស ២ MiB, ២០ ទំព័រ, ៦៥,៥៣៦ តួអក្សរ ឬ ១០០ ផ្នែក។',
+  pdfPassword:'មិនទទួល PDF ការពារដោយពាក្យសម្ងាត់ ឬអ៊ិនគ្រីបទេ។',pdfNoText:'រកមិនឃើញអត្ថបទដែលអាចជ្រើសរើសបាន។ PDF ស្កេនត្រូវការ OCR ដែលមិនទាន់មាន។',
+  pdfEngine:'ម៉ាស៊ីន PDF ក្នុងឧបករណ៍មិនអាចប្រើបាន។ សូមដំឡើង Samith AI ម្តងទៀត។',pdfTimeout:'ការស្រង់ PDF អស់ពេលកំណត់។ សូមជ្រើស PDF តូចជាងនេះ។',pdfCancelled:'បានបោះបង់ការពិនិត្យ PDF។'
+ });
  const FILE_BYTES=65536,FILE_CHARS=2400,FILE_LINES=80,FILE_SECTIONS=100;
  const idPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  const titleValid=value=>typeof value==='string'&&!!value.trim()&&[...value].length<=100&&!/[\x00-\x1f\x7f]/.test(value)&&!/[\uD800-\uDFFF]/u.test(value);
@@ -55,7 +71,11 @@
   const bad=()=>{throw Object.assign(Error('Invalid text review file'),{code:'invalid'})};
   if(typeof name!=='string'||!(/\.(txt|md|csv|json)$/i.test(name))||!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>FILE_BYTES)bad();
   let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes).replace(/\r\n?/g,'\n')}catch{bad()}
-  if(!text.trim()||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)||/[\uD800-\uDFFF]/u.test(text))bad();
+  return splitReviewText(text);
+ }
+ function splitReviewText(text){
+  const bad=()=>{throw Object.assign(Error('Invalid review text'),{code:'invalid'})};
+  if(typeof text!=='string'||!text.trim()||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)||/[\uD800-\uDFFF]/u.test(text))bad();
   const chars=[...text],sections=[];
   for(let offset=0;offset<chars.length;){
    let end=offset,lastLF=-1,lines=0;
@@ -71,6 +91,28 @@
    sections.push(excerpt);
   }
   if(!sections.length)bad();
+  return sections;
+ }
+ // PDF coordinates refer to normalized selectable text on a page, not layout,
+ // pixel coordinates, OCR, or original file offsets. Empty pages are navigation
+ // entries only and must never be loaded or saved as evidence.
+ function reviewPdfPages(pages){
+  const bad=code=>{throw Object.assign(Error('Invalid PDF review'),{code})};
+  if(!Array.isArray(pages)||!pages.length||pages.length>20)bad('pdfLimit');
+  let chars=0,readable=0;const sections=[];
+  for(const [i,page] of pages.entries()){
+   if(!page||page.page!==i+1||typeof page.text!=='string'||page.text.includes('\r')||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(page.text)||/[\uD800-\uDFFF]/u.test(page.text))bad('pdfInvalid');
+   chars+=[...page.text].length+(chars&&page.text?1:0);
+   if(chars>65536)bad('pdfLimit');
+   if(!page.text.trim()){sections.push({page:page.page,text:'',pagePart:0,pageParts:0});continue}
+   let pieces;
+   try{pieces=splitReviewText(page.text)}catch{bad('pdfLimit')}
+   for(const [j,part] of pieces.entries())sections.push({...part,page:page.page,pagePart:j+1,pageParts:pieces.length});
+   readable++;
+   if(sections.length>FILE_SECTIONS)bad('pdfLimit');
+  }
+  if(sections.length>FILE_SECTIONS)bad('pdfLimit');
+  if(!readable)bad('pdfNoText');
   return sections;
  }
  function passageWindows(body){
@@ -185,11 +227,14 @@
    $('file-input').disabled=busy;
    $('file-clear').disabled=busy||(!fileReading&&!fileSections.length&&!fileNotice);
    $('file-controls').hidden=!section;
-   $('file-position').textContent=section?t('fileSection')+' '+(filePart+1)+' '+t('indexPartOf')+' '+fileSections.length+' · '+t('fileOriginal')+' L'+section.startLine+'–L'+section.endLine+' · '+t('characters')+' '+section.startChar+'–'+section.endChar:'';
-   $('file-preview').textContent=section?.text??'';
+   const position=section?t('fileSection')+' '+(filePart+1)+' '+t('indexPartOf')+' '+fileSections.length:'';
+   const coords=section?.text?' · '+t(section.page?'pdfCoordinates':'fileOriginal')+' L'+section.startLine+'–L'+section.endLine+' · '+t('characters')+' '+section.startChar+'–'+section.endChar:'';
+   const pageLabel=section?.page?' · '+t('pdfPage')+' '+section.page+(section.pagePart?' · '+t('pdfPart')+' '+section.pagePart+'/'+section.pageParts:''):'';
+   $('file-position').textContent=position+pageLabel+coords;
+   $('file-preview').textContent=section?.page&&!section.text?t('pdfEmptyPage'):section?.text??'';
    $('file-prev').disabled=busy||fileReading||filePart<=0;
    $('file-next').disabled=busy||fileReading||filePart>=fileSections.length-1;
-   $('file-load').disabled=busy||fileReading||!section;
+   $('file-load').disabled=busy||fileReading||!section?.text;
    $('file-status').textContent=fileNotice?t(fileNotice):'';$('file-status').dataset.error=String(fileError);
    $('file-preview').setAttribute('aria-label',t('filePreview'));
    $('copy').disabled=busy||!readDraft();
@@ -265,23 +310,31 @@
   $('file-input').addEventListener('change',async()=>{
    const file=$('file-input').files?.[0];$('file-input').value='';
    if(!file||busy||!dialog.open)return;
-   const readId=++fileReadId;fileReading=true;fileSections=[];filePart=0;fileStatus('fileReading');
+   const pdf=/\.pdf$/i.test(file.name),readId=++fileReadId;fileReading=true;fileSections=[];filePart=0;fileStatus(pdf?'pdfReading':'fileReading');
+   const isCurrent=()=>readId===fileReadId&&dialog.open;
    try{
-    if(!file.size||file.size>FILE_BYTES||!(/\.(txt|md|csv|json)$/i.test(file.name)))throw invalid();
+    if(pdf){
+     if(!file.size||file.size>2*1024*1024)throw Object.assign(Error(),{code:'pdfLimit'});
+     if(!root.SamithPdfText?.extractReview)throw Object.assign(Error(),{code:'pdfEngine'});
+    }else if(!file.size||file.size>FILE_BYTES||!(/\.(txt|md|csv|json)$/i.test(file.name)))throw invalid();
     const bytes=new Uint8Array(await file.arrayBuffer());
-    if(readId!==fileReadId||!dialog.open)return;
-    fileSections=reviewFile(file.name,bytes);fileReading=false;fileStatus('fileLoaded');
-   }catch{
-    if(readId!==fileReadId||!dialog.open)return;
-    fileReading=false;fileSections=[];fileStatus('fileInvalid',true);
+    if(!isCurrent())return;
+    const sections=pdf?reviewPdfPages(await root.SamithPdfText.extractReview(bytes,isCurrent)):reviewFile(file.name,bytes);
+    if(!isCurrent())return;
+    fileSections=sections;fileReading=false;fileStatus('fileLoaded');
+   }catch(error){
+    if(!isCurrent())return;
+    fileReading=false;fileSections=[];
+    const code=pdf&&['pdfInvalid','pdfLimit','pdfPassword','pdfNoText','pdfEngine','pdfTimeout','pdfCancelled'].includes(error?.code)?error.code:pdf?'pdfInvalid':'fileInvalid';
+    fileStatus(code,true);
    }
   });
   $('file-clear').addEventListener('click',()=>{if(!busy){clearFile();sync()}});
   $('file-prev').addEventListener('click',()=>{if(!busy&&!fileReading&&filePart>0){filePart--;sync()}});
   $('file-next').addEventListener('click',()=>{if(!busy&&!fileReading&&filePart<fileSections.length-1){filePart++;sync()}});
   $('file-load').addEventListener('click',()=>{
-   const section=fileSections[filePart];if(busy||fileReading||!section||!confirmDiscard())return;
-   reset(section.text);title.value=t('fileSource')+' '+(filePart+1)+'/'+fileSections.length;status('fileDraft');fileStatus('fileDraft');title.focus();
+   const section=fileSections[filePart];if(busy||fileReading||!section?.text||!confirmDiscard())return;
+   reset(section.text);title.value=section.page?t('pdfSource')+' '+section.page+' · '+t('pdfPart')+' '+section.pagePart+'/'+section.pageParts:t('fileSource')+' '+(filePart+1)+'/'+fileSections.length;status('fileDraft');fileStatus('fileDraft');title.focus();
   });
   $('new').addEventListener('click',()=>{if(!busy&&confirmDiscard())reset()});
   $('copy').addEventListener('click',()=>{const text=readDraft();if(!busy&&text&&bodyValid(text)&&confirmDiscard())reset(text)});
@@ -399,6 +452,6 @@
   translate();
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  }
- const api=Object.freeze({mount,bodyValid,titleValid,composeSelection,reviewedSelection,passageWindows,bestPart,evidencePicks,prepareEvidence,serializeEvidence,reviewFile});
+ const api=Object.freeze({mount,bodyValid,titleValid,composeSelection,reviewedSelection,passageWindows,bestPart,evidencePicks,prepareEvidence,serializeEvidence,reviewFile,reviewPdfPages});
  root.SamithKnowledgeLibrary=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

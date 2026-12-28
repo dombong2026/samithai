@@ -20,3 +20,7 @@ Private knowledge library with reviewed multi-source comparison, opt-in meaning 
 Research reports (Phase 5C3E): generate an evidence-referenced report from reviewed excerpts, inspect cited lines and export the latest saved report with its source snapshot in Markdown/JSON. The line check is not fact verification. See [Documents](docs/ai/DOCUMENTS.md).
 
 Report evidence review and bilingual synthetic evaluation (Phase 5C3F): inspect exact cited and uncited lines and export the count; use the source-only [developer evaluation and human review guide](docs/ai/REPORT_EVALUATION.md) to measure isolated real engines without changing application limits.
+
+Phase 5C3G: staged selectable-text PDF review accepts larger extracted text
+in bounded page sections within the private library. Scanned-PDF OCR remains
+gated; see [scope and usage](docs/ai/KNOWLEDGE_LIBRARY.md).

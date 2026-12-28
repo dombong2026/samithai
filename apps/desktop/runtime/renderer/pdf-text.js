@@ -2,7 +2,7 @@
 (function(root){
     'use strict';
     const VERSION='6.5.438';
-    const MAX_BYTES=2*1024*1024,MAX_PAGES=20,MAX_CHARS=2500,MAX_LINES=80,MAX_ITEMS=20000,DEADLINE_MS=12000;
+    const MAX_BYTES=2*1024*1024,MAX_PAGES=20,MAX_CHARS=2500,MAX_LINES=80,MAX_ITEMS=20000,MAX_REVIEW_CHARS=65536,DEADLINE_MS=12000;
     const base=typeof document!=='undefined'&&document.currentScript?new URL('.',document.currentScript.src):null;
     const failure=code=>Object.assign(new Error('PDF text extraction unavailable'),{code});
     const fail=code=>{throw failure(code);};
@@ -11,57 +11,71 @@
     };
     // Use only text-content streams; never render pages, execute PDF actions,
     // open annotations, follow links, load external resources, or run OCR.
-    async function collect(doc,isCurrent=()=>true){
+    async function walkPages(doc,isCurrent,maxChars){
         if(!Number.isInteger(doc.numPages)||doc.numPages<1||doc.numPages>MAX_PAGES)fail('pdfLimit');
         if(doc.isPureXfa)fail('pdfInvalid');
         if(await doc.getPermissions()!==null)fail('pdfPassword');
-        const lines=[];let chars=0,items=0,readable=0;
-        function add(value){
-            if(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(value)||/[\uD800-\uDFFF]/u.test(value))fail('pdfInvalid');
-            const line=value.replace(/[\t\r\n ]+/g,' ').trim();if(!line)return;
-            chars+=[...line].length+(lines.length?1:0);
-            if(chars>MAX_CHARS||lines.length>=MAX_LINES)fail('pdfLimit');
-            lines.push(line);
-        }
+        const pages=[];let chars=0,items=0,readable=0;
         for(let number=1;number<=doc.numPages;number++){
             if(!isCurrent())fail('pdfCancelled');
             const page=await doc.getPage(number);
             const reader=page.streamTextContent({includeMarkedContent:false,disableNormalization:false}).getReader();
-            let line='',started=false,done=false;
+            const lines=[];let line='',done=false;
             function flush(){
-                if(!line.trim()){line='';return;}
-                if(!started){add('--- PDF page '+number+' ---');started=true;readable++;}
-                add(line);line='';
+                if(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(line)||/[\uD800-\uDFFF]/u.test(line))fail('pdfInvalid');
+                const value=line.replace(/[\t\r\n ]+/g,' ').trim();line='';
+                if(!value)return;
+                chars+=[...value].length+(chars?1:0);
+                if(chars>maxChars)fail('pdfLimit');
+                lines.push(value);
             }
             try{
                 for(;;){
                     if(!isCurrent())fail('pdfCancelled');
                     const chunk=await reader.read();
+                    if(!isCurrent())fail('pdfCancelled');
                     if(chunk.done){done=true;break;}
                     if(!Array.isArray(chunk.value?.items))fail('pdfInvalid');
                     for(const item of chunk.value.items){
                         if(++items>MAX_ITEMS)fail('pdfLimit');
                         if(typeof item.str!=='string')continue;
+                        // Cap intermediate UTF-16 buffers before normalization.
+                        if(item.str.length>maxChars*2)fail('pdfLimit');
                         const text=item.str.replace(/[\t\r\n ]+/g,' ');
                         if(text)line+=(line&&!line.endsWith(' ')&&!text.startsWith(' ')?' ':'')+text;
-                        if([...line].length>MAX_CHARS)fail('pdfLimit');
+                        if(line.length>maxChars*2||[...line].length>maxChars)fail('pdfLimit');
                         if(item.hasEOL)flush();
                     }
                 }
                 flush();
-                if(!started)add('--- PDF page '+number+' (no extractable text) ---');
+                if(lines.length)readable++;
+                pages.push({page:number,text:lines.join('\n')});
             }finally{
-                // On early failure the enclosing dedicated worker is terminated.
-                // Do not race PDF.js stream-close messages by separately cancelling.
+                // A failed read is not partially returned; the outer worker is terminated.
                 reader.releaseLock();
                 if(done)page.cleanup();
             }
         }
         if(!readable)fail('pdfNoText');
         if(!isCurrent())fail('pdfCancelled');
-        return lines.join('\n');
+        return pages;
     }
-    async function extract(bytes,isCurrent=()=>true){
+    async function collect(doc,isCurrent=()=>true){
+        const pages=await walkPages(doc,isCurrent,MAX_CHARS),lines=[];
+        for(const {page,text} of pages){
+            lines.push('--- PDF page '+page+(text?' ---':' (no extractable text) ---'));
+            if(text)lines.push(...text.split('\n'));
+        }
+        const value=lines.join('\n');
+        if([...value].length>MAX_CHARS||lines.length>MAX_LINES)fail('pdfLimit');
+        return value;
+    }
+    // Review more extracted text without increasing the direct AI prompt limit.
+    // The caller chooses and explicitly saves one bounded section at a time.
+    async function collectReview(doc,isCurrent=()=>true){
+        return walkPages(doc,isCurrent,MAX_REVIEW_CHARS);
+    }
+    async function extractWith(bytes,isCurrent,collector){
         check(bytes);if(!base||typeof Worker!=='function')fail('pdfEngine');
         // Fixed paths under the same locally installed application; no user
         // URL, CDN, fake-worker fallback or runtime package download.
@@ -88,7 +102,7 @@
             });
             task.onPassword=()=>abort('pdfPassword');
             const doc=await task.promise;
-            return collect(doc,()=>!finished&&isCurrent());
+            return collector(doc,()=>!finished&&isCurrent());
         };
         try{return await Promise.race([work(),interrupted]);}
         catch(error){
@@ -103,6 +117,8 @@
             if(port)port.terminate();
         }
     }
-    const api=Object.freeze({extract,collect,check});
+    const extract=(bytes,isCurrent=()=>true)=>extractWith(bytes,isCurrent,collect);
+    const extractReview=(bytes,isCurrent=()=>true)=>extractWith(bytes,isCurrent,collectReview);
+    const api=Object.freeze({extract,collect,extractReview,collectReview,check});
     if(typeof module==='object'&&module.exports)module.exports=api;else root.SamithPdfText=api;
 })(globalThis);
