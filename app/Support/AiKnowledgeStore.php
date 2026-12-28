@@ -97,8 +97,12 @@ final class AiKnowledgeStore
         }
         $source->forceFill(['title'=>$title,'body'=>$body,'revision'=>$revision+1,'updated_at'=>now()]);
         $raw = array_intersect_key($source->getAttributes(), array_flip(['title','body','revision','updated_at']));
-        $updated = $this->owned((int) $source->user_id)->whereKey($source->id)->where('revision',$revision)->update($raw);
-        return $updated === 1 ? $source : null;
+        return DB::transaction(function () use ($source,$revision,$raw) {
+            $updated = $this->owned((int) $source->user_id)->whereKey($source->id)->where('revision',$revision)->update($raw);
+            if ($updated !== 1) return null;
+            DB::table('ai_knowledge_indexes')->where('source_id',$source->id)->delete();
+            return $source;
+        });
     }
 
     public function delete(AiKnowledgeSource $source, int $revision): bool

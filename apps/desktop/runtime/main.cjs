@@ -7,6 +7,7 @@ const {pathToFileURL}=require('node:url');
 const {createOllama,LocalError,CATALOG}=require('./local-ollama.cjs');
 const {History,MAX_MESSAGES}=require('./history.cjs');
 const {Knowledge,titleText}=require('./knowledge.cjs');
+const index=require('./knowledge-index.cjs');
 const {compileTask}=require('./task-prompt.cjs');
 const {checkedReply}=require('./document-prompt.cjs');
 const {serialize}=require('./renderer/conversation-export.js');
@@ -62,6 +63,28 @@ function installHandlers(){
         return withOperation('semantic',async signal=>{
             const order=await ollama.semanticOrder(query,sources,{signal});
             return {sources:order.map(index=>{const {body,...summary}=sources[index];return summary}),examined:sources.length};
+        });
+    },{mutation:true});
+    expose('samith:knowledge-index-state',()=>({indexed:knowledge.indexState()}));
+    expose('samith:knowledge-index-build',async(id,revision)=>{
+        const source=knowledge.get(id);
+        if(!Number.isInteger(revision)||source.revision!==revision)throw new LocalError('conflict');
+        return withOperation('index',async signal=>{
+            const result=await ollama.indexEmbedding(index.chunks(source),{signal});
+            return {indexed:await knowledge.saveIndex(id,revision,result.digest,result.vectors)};
+        });
+    },{mutation:true});
+    expose('samith:knowledge-index-remove',async(id,revision)=>({indexed:await knowledge.removeIndex(id,revision)}),{mutation:true});
+    expose('samith:knowledge-index-search',async query=>{
+        query=titleText(query);
+        const before=knowledge.indexState();
+        if(!before.length)return {sources:[],examined:0,stale:0};
+        return withOperation('index',async signal=>{
+            const result=await ollama.indexEmbedding([query],{signal});
+            const entries=knowledge.indexSnapshot(result.digest);
+            const ranked=index.rank(result.vectors[0],entries);
+            const sources=ranked.map(({index:i,part,parts})=>{const {body,...summary}=knowledge.get(entries[i].id);return {...summary,part,parts}});
+            return {sources,examined:entries.length,stale:before.length-entries.length};
         });
     },{mutation:true});
     expose('samith:knowledge-create',async(title,body)=>({source:await knowledge.create(title,body)}),{mutation:true});
@@ -284,6 +307,16 @@ async function createWindow(){
                 const sourcesBefore=await window.samithLocal.knowledgeList('');
                 const semantic=await window.samithLocal.knowledgeSemantic('policy change');
                 const semanticChecked=semantic.ok&&semantic.data.examined===2&&semantic.data.sources[0].title==='Fixture source'&&semantic.data.sources.every(s=>!Object.hasOwn(s,'body'))&&!Object.hasOwn(semantic.data,'embeddings');
+                const indexedBefore=await window.samithLocal.knowledgeIndexState();
+                let indexChecked=indexedBefore.ok&&indexedBefore.data.indexed.length===0;
+                for(const s of sourcesBefore.ok?sourcesBefore.data.sources:[]){
+                    const built=await window.samithLocal.knowledgeIndexBuild(s.id,s.revision);indexChecked=indexChecked&&built.ok;
+                }
+                const indexed=await window.samithLocal.knowledgeIndexSearch('policy change');
+                indexChecked=indexChecked&&indexed.ok&&indexed.data.examined===2&&indexed.data.stale===0&&indexed.data.sources[0].title==='Fixture source'&&indexed.data.sources.every(s=>!Object.hasOwn(s,'body')&&!Object.hasOwn(s,'vectors')&&s.part===1&&s.parts===1);
+                const row=sourcesBefore.data.sources.find(s=>s.title==='Second fixture');
+                const cleared=await window.samithLocal.knowledgeIndexRemove(row.id,row.revision);
+                indexChecked=indexChecked&&cleared.ok&&cleared.data.indexed.length===1;
                 k('use-selection').click();
                 const expectedDraft=['--- Source 1: "Fixture source" ---',excerpt,'','--- Source 2: "Second fixture" ---','Second reviewed excerpt'].join(String.fromCharCode(10));
                 const pickedDraft=await waitFor(()=>!k('dialog').open&&prompt.value===expectedDraft&&document.getElementById('task-primary').value==='compare');
@@ -293,7 +326,8 @@ async function createWindow(){
                 const afterComparison=await window.samithLocal.state();
                 let removed=true;
                 for(const item of sourcesBefore.ok?sourcesBefore.data.sources:[]){const result=await window.samithLocal.knowledgeDelete(item.id,item.revision);removed=removed&&result.ok&&result.data.deleted;}
-                const knowledgeChecked=semanticChecked&&libraryOpened&&librarySaved&&libraryFound&&savedSource&&!Object.hasOwn(savedSource,'body')&&detail?.ok&&detail.data.source.body===excerpt&&libraryDraft&&reopened&&firstReady&&secondReady&&basketReady&&pickedDraft&&afterLibrary.ok&&afterLibrary.data.conversations.length===9&&comparisonSaved&&afterComparison.ok&&afterComparison.data.conversations.length===10&&afterComparison.data.conversations[0].messages[0].content.includes('L5: Second reviewed excerpt')&&removed;
+                const indexAfter=await window.samithLocal.knowledgeIndexState();
+                const knowledgeChecked=indexChecked&&indexAfter.ok&&indexAfter.data.indexed.length===0&&semanticChecked&&libraryOpened&&librarySaved&&libraryFound&&savedSource&&!Object.hasOwn(savedSource,'body')&&detail?.ok&&detail.data.source.body===excerpt&&libraryDraft&&reopened&&firstReady&&secondReady&&basketReady&&pickedDraft&&afterLibrary.ok&&afterLibrary.data.conversations.length===9&&comparisonSaved&&afterComparison.ok&&afterComparison.data.conversations.length===10&&afterComparison.data.conversations[0].messages[0].content.includes('L5: Second reviewed excerpt')&&removed;
                 streamChecked=knowledgeChecked&&workflowChecked&&ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
             }
             return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer,khmerFont};

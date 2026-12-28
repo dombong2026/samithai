@@ -1,4 +1,4 @@
-# Samith AI private knowledge library — Phases 5C1–5C3A (v0.0.1)
+# Samith AI private knowledge library — Phases 5C1–5C3B (v0.0.1)
 
 ## Purpose and workflow
 
@@ -30,7 +30,7 @@ literally, not interpreted as HTML or executed.
   encryption keys and backups secured. Do not log text, search terms or models.
 - macOS and Windows: same build-time renderer, independently packaged;
   fixed typed IPC in the sandboxed local app, separate `knowledge-v1.json`
-  in the existing app user-data directory, bounded 1 MiB, atomic replacement
+  in the existing app user-data directory, bounded 1 MiB without indexes / 8 MiB with indexes, atomic replacement
   and restrictive OS permissions. Corrupt/oversized files fail closed without
   replacement. Local data is not application-encrypted; use OS account and disk
   security. There is no Web URL, Web login, shared DB or cross-device sync.
@@ -38,7 +38,7 @@ literally, not interpreted as HTML or executed.
   deleting or loading a source. A separate explicit Documents task may send
   the excerpt to the platform's approved Ollama service and save it in that
   conversation. Deleting a source never deletes past chats, exports or backups.
-- No remote fetching, new dependencies, persistent embedding index, OCR,
+- No remote fetching, new dependencies, OCR,
   web access, autonomous/tool execution or background
   inference. Treat source content as untrusted; citation checking cannot prove
   factual accuracy.
@@ -46,12 +46,12 @@ literally, not interpreted as HTML or executed.
 ## Rollout and verification
 
 Keep version 0.0.1 and all current release gates. Review on a feature branch,
-run the full Web and native matrix and browser/native fixtures. The new migration
+run the full Web and native matrix and browser/native fixtures. Each additive migration
 only creates a new table; rehearse on an isolated restored data clone with the
 existing application key, confirm backup/restore, and apply via the reviewed
 normal migration process only after explicit deployment approval. Never run
 destructive rollback/reset against production. An application-code rollback can
-leave the added table and data intact. Native update retains existing history;
+leave the added table and data intact. Before an older app-code rollback, remove derived indexes with the new build (or perform an isolated reviewed cleanup) so old code cannot leave outdated vectors. Native update retains existing history;
 test backups and restore of this new local file independently. Real-device
 and real-model verification remains a release gate.
 
@@ -133,5 +133,81 @@ establish real-model relevance, Khmer answer quality, machine capacity,
 production privacy or actual-host readiness. Real Ollama testing on each target
 and operator approval remain release gates. Preserve v0.0.1.
 
-Next (5C3B): review durable opt-in indexing, chunking, deletion/rebuild lifecycle,
-evaluation and richer export separately before implementing any persistence.
+## Phase 5C3B: explicitly built persistent index
+
+This is a separate opt-in retrieval path. The existing keyword and up-to-12
+recent-excerpt meaning search remain unchanged and never create indexes.
+
+### Workflow
+1. Open and review a saved source. Select **Build index** and confirm that
+   its title/text will be processed and derived vectors retained. Each source
+   requires individual consent. There is no automatic or background indexing,
+   bulk operation, model install or inference on open/save.
+2. The library splits the reviewed text into up to four 800-Unicode-code-point
+   passages with up to 80 code points of overlap; the title accompanies each
+   passage. This deterministic character-based method does not preserve
+   sentence or grapheme boundaries and is not token-aware. Original excerpts
+   remain intact. No separate passage text is stored.
+3. **Search indexed sources** explicitly sends only the query to the approved
+   local Ollama embed endpoint, then computes cosine similarity against the
+   stored vectors. One result per source, ordered by its best-matching
+   passage, with the part number shown after opening that result. All up to
+   50 explicitly indexed excerpts (up to 200 passages) can be searched, including
+   those outside the 12 recent sources. This is bounded exact cosine ranking,
+   not a vector database or a claim of relevance. No vectors or scores are
+   returned to UI; only summary metadata and best passage ordinal/count.
+4. Review full excerpts; select up to three and use **Prepare Q&A draft**.
+   The existing combined 2,500-character / 80-line document limit and
+   revision check still apply. Q&A passes the reviewed full selected excerpt,
+   not a silently injected chunk; run separately for a generated answer.
+   Document line references remain those of the final editable draft.
+5. **Rebuild index** replaces the index for the same revision only when the
+   complete new embedding response passes validation. **Remove index**
+   deletes only derived vectors and leaves the saved excerpt, chats and
+   backups intact. Editing or deleting a source automatically removes its
+   index; no automatic rebuild. Search excludes old fingerprints and reports
+   the stale count; rebuild individually. Deletion works without Ollama.
+   When Web index creation/search is disabled, status and removal remain
+   available in an otherwise enabled workspace.
+
+### Infrastructures and privacy
+- Exact approved installed `bge-m3:latest` with a nonempty 64-digit lowercase
+  hexadecimal model digest from the local tags endpoint, embedding capability,
+  no remote metadata, and the same digest before and after the embed batch.
+  No automatic pull. The persistent path accepts 2–1,024 finite dimensions,
+  uniform nonzero vectors; response cap and timeouts from Phase 5C3A.
+  Model replacement with a new digest invalidates compatibility even when the
+  tag is unchanged. A later operator change of the chunk algorithm requires
+  index schema migration/rebuild; algorithm identity is recorded as 1. Do not silently mix algorithms.
+- Web: an additive `ai_knowledge_indexes` table with FK cascade from source
+  (and indirectly account), encrypted vector JSON with the existing APP_KEY;
+  revision, generation identifier, digest and algorithm metadata; owner-scoped reads, writes
+  and removal. CAS revision check and transaction for index replacement and
+  source edit; search rechecks snapshot generations after inference.
+  Index status is metadata-only. Separate `SAMITH_AI_V2_INDEX_ENABLED=false`
+  flag, plus the existing workspace and meaning-search flags. Three searches
+  / five builds per minute per account; shared hosted inference lock.
+- Desktop: optional index array in the same existing local knowledge-v1.json
+  so source and index invalidation are atomic. Cap 8 MiB when indexes exist,
+  1 MiB otherwise; strict validation before write and on restart. No app
+  encryption: OS disk/account permissions and backups are the protection.
+  No vectors leave the native main process. Prior desktop builds have a
+  1 MiB cap and do not understand index lifecycle: remove all indexes with
+  the new build and verify a backup before downgrade.
+- Vectors are derived private data and may reveal information. Removing a
+  live index cannot erase engine/runtime logs, disk remnants or old backups.
+  Do not log queries, vectors, source text or upstream errors. No model or
+  network access from storage/renderers, no external vector service, no sync.
+
+### Testing and rollout
+Apply additive migration only on the isolated restored data clone first;
+verify FK cascade, encrypt/decrypt with original key, backup/restore, resource
+caps and independent packages. Do not drop tables or reset production. Keep
+the index flag off until explicit real-platform acceptance, including
+engine digest availability, retrieval accuracy in English/Khmer, privacy
+review, resource/concurrency tests and actual installation. Synthetic fixture
+vectors establish control flow, not semantic quality.
+
+Next (5C3C): opt-in passage-level review and export with accurate line/source
+mapping, followed by real-model retrieval metrics and larger document limits
+only after capacity and privacy review.

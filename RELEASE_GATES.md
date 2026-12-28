@@ -12,3 +12,5 @@ A source-only pass is not a production release. Website-only scope is samithai.c
 Do not rewrite Git history. Do not remove validated backups; this request removes previous code from the current product tree, not user records.
 
 Meaning search has a separate Web flag, `SAMITH_AI_V2_SEMANTIC_ENABLED=false` by default. Do not activate until the approved local embedding model, engine privacy/logging, response limits, resource contention and real English/Khmer retrieval have been reviewed and tested. Desktop must pass equivalent local-only acceptance independently.
+
+Persistent indexing is separately gated by `SAMITH_AI_V2_INDEX_ENABLED=false` by default. Rehearse additive migration and owner-scoped encrypted index lifecycle on restored data using existing APP_KEY; review model digest, vector privacy, local file limits and downgrade procedure. Test real retrieval accuracy and capacity on each independent platform before enabling.

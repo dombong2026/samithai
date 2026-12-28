@@ -463,7 +463,7 @@
         return copy.knowledgeUrl+'/'+encodeURIComponent(id);
     };
     globalThis.SamithKnowledgeLibrary.mount({
-        platform:'web',semanticEnabled:copy.knowledgeSemanticEnabled==='true',canOpen:()=>!locked()&&!checking&&!historyLoading&&!readingDocument,
+        platform:'web',indexEnabled:copy.knowledgeIndexEnabled==='true',semanticEnabled:copy.knowledgeSemanticEnabled==='true',canOpen:()=>!locked()&&!checking&&!historyLoading&&!readingDocument,
         readDraft:()=>docMode()&&!readingDocument&&docValid(prompt.value)?docText(prompt.value):null,
         useDraft:(body,confirmation,compare=false,question=null)=>{
             if(locked()||readingDocument||checking||historyLoading||!docValid(body))return false;
@@ -476,6 +476,10 @@
             show:id=>json(knowledgeEndpoint(id)),
             selection:picks=>json(copy.knowledgeUrl+'/selection','POST',{sources:picks}),
             semantic:q=>json(copy.knowledgeUrl+'/semantic','POST',{query:q}),
+            indexState:()=>json(copy.knowledgeUrl+'/index-state'),
+            indexBuild:(id,revision)=>json(knowledgeEndpoint(id)+'/index','POST',{revision}),
+            indexRemove:(id,revision)=>json(knowledgeEndpoint(id)+'/index','DELETE',{revision}),
+            indexSearch:q=>json(copy.knowledgeUrl+'/index-search','POST',{query:q}),
             create:(title,body)=>json(copy.knowledgeUrl,'POST',{title,body}),
             update:(id,revision,title,body)=>json(knowledgeEndpoint(id),'PATCH',{revision,title,body}),
             remove:(id,revision)=>json(knowledgeEndpoint(id),'DELETE',{revision})

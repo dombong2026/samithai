@@ -2,6 +2,7 @@
 const http = require('node:http');
 const {StringDecoder}=require('node:string_decoder');
 const semantic=require('./semantic-rank.cjs');
+const index=require('./knowledge-index.cjs');
 const EMBEDDING_MODEL='bge-m3:latest';
 
 class LocalError extends Error {
@@ -132,6 +133,23 @@ function createOllama(request=requestJson, stream=requestStream) {
         if(signal?.aborted)throw fail('cancelled');
         return semantic.order(result.embeddings,sources.length);
     }
+    async function indexDigest(signal){
+        const data=await request('/api/tags',undefined,5000,signal);
+        if(!Array.isArray(data?.models))throw fail('unavailable');
+        const found=data.models.filter(m=>m?.name===EMBEDDING_MODEL);
+        if(found.length!==1||remote(found[0])||!Number.isFinite(found[0].size)||found[0].size<=0||!index.digest(found[0].digest))throw fail('model');
+        return found[0].digest;
+    }
+    async function indexEmbedding(input,{signal}={}){
+        if(!Array.isArray(input)||input.length<1||input.length>index.MAX_CHUNKS||input.some(s=>typeof s!=='string'||!s.trim()||length(s)>901||Buffer.byteLength(s)>4000||/[\uD800-\uDFFF]/u.test(s)))throw fail('invalid');
+        const digest=await indexDigest(signal);
+        const details=await request('/api/show',{model:EMBEDDING_MODEL},5000,signal);
+        if(!details||typeof details!=='object'||Array.isArray(details)||remote(details)||!Array.isArray(details.capabilities)||!details.capabilities.includes('embedding'))throw fail('model');
+        const result=await request('/api/embed',{model:EMBEDDING_MODEL,input,truncate:false,keep_alive:'0s'},25000,signal);
+        if(!result||typeof result!=='object'||Array.isArray(result)||remote(result)||result.error||result.model!==EMBEDDING_MODEL||digest!==await indexDigest(signal))throw fail('unavailable');
+        if(signal?.aborted)throw fail('cancelled');
+        return {digest,vectors:index.validate(result.embeddings,input.length)};
+    }
     async function chat(model,messages,{signal,onText=()=>{}}={}) {
         const clean=validateHistory(messages);
         await checkModel(model,signal);
@@ -166,6 +184,6 @@ function createOllama(request=requestJson, stream=requestStream) {
         await checkModel(model,signal);
         return list(signal);
     }
-    return {list,chat,pull,semanticOrder};
+    return {list,chat,pull,semanticOrder,indexEmbedding};
 }
 module.exports = {createOllama,requestJson,requestStream,validateHistory,LocalError,modelName,CATALOG,EMBEDDING_MODEL};

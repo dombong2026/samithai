@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AccountController, AiConversationController, AiKnowledgeController, AiTurnController, AiWorkspaceController, AuthController, AuthSecurityController, LanguageController, SupportController};
+use App\Http\Controllers\{AccountController, AiConversationController, AiKnowledgeController, AiKnowledgeIndexController, AiTurnController, AiWorkspaceController, AuthController, AuthSecurityController, LanguageController, SupportController};
 use App\Http\Controllers\Dashboard\UsersController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +42,10 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/conversations', [AiConversationController::class, 'index'])->middleware('throttle:60,1,ai-history-read')->name('conversations.index');
         Route::get('/knowledge', [AiKnowledgeController::class, 'index'])->middleware('throttle:30,1,ai-knowledge-read')->name('knowledge.index');
         Route::post('/knowledge/search', [AiKnowledgeController::class, 'search'])->middleware('throttle:12,1,ai-knowledge-search')->name('knowledge.search');
+        Route::get('/knowledge/index-state', [AiKnowledgeIndexController::class, 'state'])->middleware('throttle:60,1,ai-index-read')->name('knowledge.index-state');
+        Route::post('/knowledge/index-search', [AiKnowledgeIndexController::class, 'search'])->middleware('throttle:3,1,ai-index-search')->name('knowledge.index-search');
+        Route::post('/knowledge/{source}/index', [AiKnowledgeIndexController::class, 'build'])->whereUuid('source')->middleware('throttle:5,1,ai-index-build')->name('knowledge.index-build');
+        Route::delete('/knowledge/{source}/index', [AiKnowledgeIndexController::class, 'remove'])->whereUuid('source')->middleware('throttle:30,1,ai-index-remove')->name('knowledge.index-remove');
         Route::post('/knowledge/semantic', [AiKnowledgeController::class, 'semantic'])->middleware('throttle:3,1,ai-knowledge-semantic')->name('knowledge.semantic');
         Route::post('/knowledge/selection', [AiKnowledgeController::class, 'selection'])->middleware('throttle:12,1,ai-knowledge-selection')->name('knowledge.selection');
         Route::post('/knowledge', [AiKnowledgeController::class, 'create'])->middleware('throttle:20,1,ai-knowledge-write')->name('knowledge.create');

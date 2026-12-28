@@ -2,9 +2,31 @@
 (function(root){
  'use strict';
  const words={
- en:{open:'Knowledge library',heading:'Private knowledge library',description:'Save reviewed text excerpts for later document analysis. AI processing requires an explicit action.',search:'Search saved excerpts',find:'Search',semantic:'Search by meaning',semanticWebHelp:'Ranks up to 12 recently updated sources using the approved hosted embedding model. No vectors are saved.',semanticDesktopHelp:'Ranks up to 12 recent sources using local BGE-M3. Install it with Ollama first. No vectors are saved.',semanticDisabled:'Meaning search is disabled on this Web server. Keyword search remains available.',semanticWebConsent:'Send this query and the titles and text of up to 12 recent saved excerpts to the approved private hosted Ollama embedding engine? No chat will be generated.',semanticDesktopConsent:'Process this query and the titles and text of up to 12 recent saved excerpts with the local Ollama embedding model? No chat will be generated.',semanticModelWeb:'The approved embedding model (bge-m3:latest) is unavailable on the server.',semanticModelDesktop:'Install bge-m3 locally using ollama pull bge-m3 (internet and disk space required), then try again.',semanticFailure:'Meaning search failed. The previous source list was kept.',semanticBusy:'The AI engine is busy. Try again shortly.',semanticConflict:'A source changed during search. Try the search again.',semanticRanked:'Ranked by meaning, not certainty.',semanticExamined:'sources examined (up to 12 recent)',semanticNoSources:'No saved sources to rank.',qa:'Prepare Q&A draft',question:'Question',new:'New source',copy:'Copy current document excerpt',title:'Source title',body:'Reviewed text',save:'Save source',use:'Use as document draft',remove:'Delete source',close:'Close',empty:'No saved sources match.',saved:'Source saved.',savedListError:'Source saved. Reopen the library to refresh the full list.',savedSources:'Saved sources',add:'Select for comparison',selected:'Selected sources',removeSelected:'Remove',clearSelected:'Clear selection',useSelected:'Use selected sources',selectionHelp:'Choose up to three saved sources. Titles and excerpts share the document limit.',selectionLimit:'The selected text exceeds 2,500 characters or 80 lines. Remove a source or save a shorter excerpt.',selectionConflict:'A selected source changed or was deleted. Remove it and select the current revision again.',selectionAdded:'Source added to selection.',deleted:'Source deleted.',discard:'Discard unsaved library edits?',confirmDelete:'Delete this saved source? Previously saved conversations are not changed.',replace:'Replace the current unsent draft with this source?',invalid:'Use a title of 1–100 characters and text of 1–2,500 characters, up to 80 lines.',error:'Library request failed. Your unsaved text was kept.',conflict:'This source has changed. Reload it before saving or deleting.',limit:'The library is limited to 50 sources.',storage:'Local library is unavailable. Existing data was not overwritten.',loading:'Loading…',loaded:'Source loaded.',characters:'characters',lines:'lines',webPrivacy:'Saved text is encrypted in your Web account. Deleting a source does not delete past chats or backups.',desktopPrivacy:'Saved text stays on this device in local storage protected by OS permissions; it is not app-encrypted.'},
- km:{open:'បណ្ណាល័យចំណេះដឹង',heading:'បណ្ណាល័យចំណេះដឹងឯកជន',description:'រក្សាទុកអត្ថបទដែលបានពិនិត្យសម្រាប់ការវិភាគឯកសារពេលក្រោយ។ ដំណើរការ AI ត្រូវការសកម្មភាពជាក់លាក់ពីអ្នក។',search:'ស្វែងរកអត្ថបទដែលបានរក្សាទុក',find:'ស្វែងរក',semantic:'ស្វែងរកតាមអត្ថន័យ',semanticWebHelp:'តម្រៀបប្រភពដែលបានធ្វើបច្ចុប្បន្នភាពថ្មីៗរហូតដល់ ១២ ដោយគំរូបង្កប់លើម៉ាស៊ីនមេ។ មិនរក្សាទុកវ៉ិចទ័រទេ។',semanticDesktopHelp:'តម្រៀបប្រភពថ្មីៗរហូតដល់ ១២ ដោយ BGE-M3 ក្នុងម៉ាស៊ីន។ ដំឡើងវាតាម Ollama ជាមុន។ មិនរក្សាទុកវ៉ិចទ័រទេ។',semanticDisabled:'ការស្វែងរកតាមអត្ថន័យត្រូវបានបិទលើម៉ាស៊ីនមេ Web នេះ។ អាចស្វែងរកតាមពាក្យបាន។',semanticWebConsent:'ផ្ញើសំណួរ ចំណងជើង និងអត្ថបទប្រភពថ្មីៗរហូតដល់ ១២ ទៅម៉ាស៊ីនគំរូបង្កប់ Ollama ឯកជនដែលបានអនុម័ត? មិនបង្កើតការសន្ទនាទេ។',semanticDesktopConsent:'ដំណើរការសំណួរ ចំណងជើង និងអត្ថបទប្រភពថ្មីៗរហូតដល់ ១២ ដោយគំរូបង្កប់ Ollama ក្នុងម៉ាស៊ីន? មិនបង្កើតការសន្ទនាទេ។',semanticModelWeb:'គំរូបង្កប់ដែលបានអនុម័ត (bge-m3:latest) មិនអាចប្រើបានលើម៉ាស៊ីនមេ។',semanticModelDesktop:'ដំឡើង bge-m3 ក្នុងម៉ាស៊ីនដោយ ollama pull bge-m3 (ត្រូវការអ៊ីនធឺណិត និងទំហំថាស) រួចសាកល្បងម្តងទៀត។',semanticFailure:'ការស្វែងរកតាមអត្ថន័យបរាជ័យ។ បញ្ជីប្រភពមុនត្រូវបានរក្សាទុក។',semanticBusy:'ម៉ាស៊ីន AI កំពុងរវល់។ សាកល្បងម្តងទៀត។',semanticConflict:'ប្រភពបានផ្លាស់ប្ដូរពេលស្វែងរក។ សូមស្វែងរកម្តងទៀត។',semanticRanked:'តម្រៀបតាមអត្ថន័យ មិនមែនភាពប្រាកដប្រជា។',semanticExamined:'ប្រភពត្រូវបានពិនិត្យ (ថ្មីៗរហូតដល់ ១២)',semanticNoSources:'មិនមានប្រភពសម្រាប់តម្រៀប។',qa:'ប្រើសម្រាប់សំណួរចម្លើយ',question:'សំណួរ',new:'ប្រភពថ្មី',copy:'ចម្លងអត្ថបទឯកសារបច្ចុប្បន្ន',title:'ចំណងជើងប្រភព',body:'អត្ថបទដែលបានពិនិត្យ',save:'រក្សាទុកប្រភព',use:'ប្រើជាសេចក្ដីព្រាងឯកសារ',remove:'លុបប្រភព',close:'បិទ',empty:'រកមិនឃើញប្រភពដែលត្រូវគ្នា។',saved:'បានរក្សាទុកប្រភព។',savedListError:'បានរក្សាទុកប្រភព។ សូមបើកបណ្ណាល័យឡើងវិញដើម្បីធ្វើបច្ចុប្បន្នភាពបញ្ជី។',savedSources:'ប្រភពដែលបានរក្សាទុក',add:'ជ្រើសសម្រាប់ការប្រៀបធៀប',selected:'ប្រភពដែលបានជ្រើស',removeSelected:'ដកចេញ',clearSelected:'សម្អាតជម្រើស',useSelected:'ប្រើប្រភពដែលបានជ្រើស',selectionHelp:'ជ្រើសប្រភពដែលបានរក្សាទុករហូតដល់ ៣។ ចំណងជើង និងអត្ថបទរាប់បញ្ចូលក្នុងកម្រិតឯកសារ។',selectionLimit:'អត្ថបទដែលបានជ្រើសលើស ២,៥០០ តួអក្សរ ឬ ៨០ បន្ទាត់។ ដកប្រភពមួយចេញ ឬរក្សាទុកអត្ថបទខ្លីជាងនេះ។',selectionConflict:'ប្រភពដែលបានជ្រើសត្រូវបានកែប្រែ ឬលុប។ ដកវាចេញ រួចជ្រើសកំណែបច្ចុប្បន្នម្តងទៀត។',selectionAdded:'បានបន្ថែមប្រភពទៅក្នុងជម្រើស។',deleted:'បានលុបប្រភព។',discard:'បោះបង់ការកែប្រែបណ្ណាល័យដែលមិនទាន់រក្សាទុក?',confirmDelete:'លុបប្រភពដែលបានរក្សាទុក? ការសន្ទនាពីមុនមិនផ្លាស់ប្ដូរទេ។',replace:'ជំនួសសេចក្ដីព្រាងដែលមិនទាន់ផ្ញើដោយប្រភពនេះ?',invalid:'ប្រើចំណងជើង ១–១០០ តួអក្សរ និងអត្ថបទ ១–២,៥០០ តួអក្សរ មិនលើស ៨០ បន្ទាត់។',error:'សំណើបណ្ណាល័យបរាជ័យ។ អត្ថបទមិនទាន់រក្សាទុកត្រូវបានរក្សាទុកក្នុងសេចក្ដីព្រាង។',conflict:'ប្រភពនេះបានផ្លាស់ប្ដូរ។ សូមបើកវាឡើងវិញមុនរក្សាទុក ឬលុប។',limit:'បណ្ណាល័យមានកំណត់ ៥០ ប្រភព។',storage:'បណ្ណាល័យក្នុងម៉ាស៊ីនមិនអាចប្រើបាន។ ទិន្នន័យដែលមានស្រាប់មិនត្រូវបានសរសេរជាន់ទេ។',loading:'កំពុងផ្ទុក…',loaded:'បានផ្ទុកប្រភព។',characters:'តួអក្សរ',lines:'បន្ទាត់',webPrivacy:'អត្ថបទត្រូវបានអ៊ិនគ្រីបក្នុងគណនី Web របស់អ្នក។ ការលុបប្រភពមិនលុបការសន្ទនាចាស់ ឬទិន្នន័យបម្រុងទេ។',desktopPrivacy:'អត្ថបទនៅតែលើឧបករណ៍នេះ ការពារដោយសិទ្ធិប្រព័ន្ធប្រតិបត្តិការ។ កម្មវិធីមិនអ៊ិនគ្រីបទេ។'}
+ en:{open:'Knowledge library',heading:'Private knowledge library',description:'Save reviewed text excerpts for later document analysis. AI processing requires an explicit action.',search:'Search saved excerpts',find:'Search',semantic:'Search by meaning',semanticWebHelp:'Ranks up to 12 recently updated sources using the approved hosted embedding model. This search does not save vectors.',semanticDesktopHelp:'Ranks up to 12 recent sources using local BGE-M3. Install it with Ollama first. This search does not save vectors.',semanticDisabled:'Meaning search is disabled on this Web server. Keyword search remains available.',semanticWebConsent:'Send this query and the titles and text of up to 12 recent saved excerpts to the approved private hosted Ollama embedding engine? No chat will be generated.',semanticDesktopConsent:'Process this query and the titles and text of up to 12 recent saved excerpts with the local Ollama embedding model? No chat will be generated.',semanticModelWeb:'The approved embedding model (bge-m3:latest) is unavailable on the server.',semanticModelDesktop:'Install bge-m3 locally using ollama pull bge-m3 (internet and disk space required), then try again.',semanticFailure:'Meaning search failed. The previous source list was kept.',semanticBusy:'The AI engine is busy. Try again shortly.',semanticConflict:'A source changed during search. Try the search again.',semanticRanked:'Ranked by meaning, not certainty.',semanticExamined:'sources examined (up to 12 recent)',semanticNoSources:'No saved sources to rank.',qa:'Prepare Q&A draft',question:'Question',new:'New source',copy:'Copy current document excerpt',title:'Source title',body:'Reviewed text',save:'Save source',use:'Use as document draft',remove:'Delete source',close:'Close',empty:'No saved sources match.',saved:'Source saved.',savedListError:'Source saved. Reopen the library to refresh the full list.',savedSources:'Saved sources',add:'Select for comparison',selected:'Selected sources',removeSelected:'Remove',clearSelected:'Clear selection',useSelected:'Use selected sources',selectionHelp:'Choose up to three saved sources. Titles and excerpts share the document limit.',selectionLimit:'The selected text exceeds 2,500 characters or 80 lines. Remove a source or save a shorter excerpt.',selectionConflict:'A selected source changed or was deleted. Remove it and select the current revision again.',selectionAdded:'Source added to selection.',deleted:'Source deleted.',discard:'Discard unsaved library edits?',confirmDelete:'Delete this saved source? Previously saved conversations are not changed.',replace:'Replace the current unsent draft with this source?',invalid:'Use a title of 1–100 characters and text of 1–2,500 characters, up to 80 lines.',error:'Library request failed. Your unsaved text was kept.',conflict:'This source has changed. Reload it before saving or deleting.',limit:'The library is limited to 50 sources.',storage:'Local library is unavailable. Existing data was not overwritten.',loading:'Loading…',loaded:'Source loaded.',characters:'characters',lines:'lines',webPrivacy:'Saved text is encrypted in your Web account. Deleting a source does not delete past chats or backups.',desktopPrivacy:'Saved text stays on this device in local storage protected by OS permissions; it is not app-encrypted.'},
+ km:{open:'បណ្ណាល័យចំណេះដឹង',heading:'បណ្ណាល័យចំណេះដឹងឯកជន',description:'រក្សាទុកអត្ថបទដែលបានពិនិត្យសម្រាប់ការវិភាគឯកសារពេលក្រោយ។ ដំណើរការ AI ត្រូវការសកម្មភាពជាក់លាក់ពីអ្នក។',search:'ស្វែងរកអត្ថបទដែលបានរក្សាទុក',find:'ស្វែងរក',semantic:'ស្វែងរកតាមអត្ថន័យ',semanticWebHelp:'តម្រៀបប្រភពដែលបានធ្វើបច្ចុប្បន្នភាពថ្មីៗរហូតដល់ ១២ ដោយគំរូបង្កប់លើម៉ាស៊ីនមេ។ ការស្វែងរកនេះមិនរក្សាទុកវ៉ិចទ័រទេ។',semanticDesktopHelp:'តម្រៀបប្រភពថ្មីៗរហូតដល់ ១២ ដោយ BGE-M3 ក្នុងម៉ាស៊ីន។ ដំឡើងវាតាម Ollama ជាមុន។ ការស្វែងរកនេះមិនរក្សាទុកវ៉ិចទ័រទេ។',semanticDisabled:'ការស្វែងរកតាមអត្ថន័យត្រូវបានបិទលើម៉ាស៊ីនមេ Web នេះ។ អាចស្វែងរកតាមពាក្យបាន។',semanticWebConsent:'ផ្ញើសំណួរ ចំណងជើង និងអត្ថបទប្រភពថ្មីៗរហូតដល់ ១២ ទៅម៉ាស៊ីនគំរូបង្កប់ Ollama ឯកជនដែលបានអនុម័ត? មិនបង្កើតការសន្ទនាទេ។',semanticDesktopConsent:'ដំណើរការសំណួរ ចំណងជើង និងអត្ថបទប្រភពថ្មីៗរហូតដល់ ១២ ដោយគំរូបង្កប់ Ollama ក្នុងម៉ាស៊ីន? មិនបង្កើតការសន្ទនាទេ។',semanticModelWeb:'គំរូបង្កប់ដែលបានអនុម័ត (bge-m3:latest) មិនអាចប្រើបានលើម៉ាស៊ីនមេ។',semanticModelDesktop:'ដំឡើង bge-m3 ក្នុងម៉ាស៊ីនដោយ ollama pull bge-m3 (ត្រូវការអ៊ីនធឺណិត និងទំហំថាស) រួចសាកល្បងម្តងទៀត។',semanticFailure:'ការស្វែងរកតាមអត្ថន័យបរាជ័យ។ បញ្ជីប្រភពមុនត្រូវបានរក្សាទុក។',semanticBusy:'ម៉ាស៊ីន AI កំពុងរវល់។ សាកល្បងម្តងទៀត។',semanticConflict:'ប្រភពបានផ្លាស់ប្ដូរពេលស្វែងរក។ សូមស្វែងរកម្តងទៀត។',semanticRanked:'តម្រៀបតាមអត្ថន័យ មិនមែនភាពប្រាកដប្រជា។',semanticExamined:'ប្រភពត្រូវបានពិនិត្យ (ថ្មីៗរហូតដល់ ១២)',semanticNoSources:'មិនមានប្រភពសម្រាប់តម្រៀប។',qa:'ប្រើសម្រាប់សំណួរចម្លើយ',question:'សំណួរ',new:'ប្រភពថ្មី',copy:'ចម្លងអត្ថបទឯកសារបច្ចុប្បន្ន',title:'ចំណងជើងប្រភព',body:'អត្ថបទដែលបានពិនិត្យ',save:'រក្សាទុកប្រភព',use:'ប្រើជាសេចក្ដីព្រាងឯកសារ',remove:'លុបប្រភព',close:'បិទ',empty:'រកមិនឃើញប្រភពដែលត្រូវគ្នា។',saved:'បានរក្សាទុកប្រភព។',savedListError:'បានរក្សាទុកប្រភព។ សូមបើកបណ្ណាល័យឡើងវិញដើម្បីធ្វើបច្ចុប្បន្នភាពបញ្ជី។',savedSources:'ប្រភពដែលបានរក្សាទុក',add:'ជ្រើសសម្រាប់ការប្រៀបធៀប',selected:'ប្រភពដែលបានជ្រើស',removeSelected:'ដកចេញ',clearSelected:'សម្អាតជម្រើស',useSelected:'ប្រើប្រភពដែលបានជ្រើស',selectionHelp:'ជ្រើសប្រភពដែលបានរក្សាទុករហូតដល់ ៣។ ចំណងជើង និងអត្ថបទរាប់បញ្ចូលក្នុងកម្រិតឯកសារ។',selectionLimit:'អត្ថបទដែលបានជ្រើសលើស ២,៥០០ តួអក្សរ ឬ ៨០ បន្ទាត់។ ដកប្រភពមួយចេញ ឬរក្សាទុកអត្ថបទខ្លីជាងនេះ។',selectionConflict:'ប្រភពដែលបានជ្រើសត្រូវបានកែប្រែ ឬលុប។ ដកវាចេញ រួចជ្រើសកំណែបច្ចុប្បន្នម្តងទៀត។',selectionAdded:'បានបន្ថែមប្រភពទៅក្នុងជម្រើស។',deleted:'បានលុបប្រភព។',discard:'បោះបង់ការកែប្រែបណ្ណាល័យដែលមិនទាន់រក្សាទុក?',confirmDelete:'លុបប្រភពដែលបានរក្សាទុក? ការសន្ទនាពីមុនមិនផ្លាស់ប្ដូរទេ។',replace:'ជំនួសសេចក្ដីព្រាងដែលមិនទាន់ផ្ញើដោយប្រភពនេះ?',invalid:'ប្រើចំណងជើង ១–១០០ តួអក្សរ និងអត្ថបទ ១–២,៥០០ តួអក្សរ មិនលើស ៨០ បន្ទាត់។',error:'សំណើបណ្ណាល័យបរាជ័យ។ អត្ថបទមិនទាន់រក្សាទុកត្រូវបានរក្សាទុកក្នុងសេចក្ដីព្រាង។',conflict:'ប្រភពនេះបានផ្លាស់ប្ដូរ។ សូមបើកវាឡើងវិញមុនរក្សាទុក ឬលុប។',limit:'បណ្ណាល័យមានកំណត់ ៥០ ប្រភព។',storage:'បណ្ណាល័យក្នុងម៉ាស៊ីនមិនអាចប្រើបាន។ ទិន្នន័យដែលមានស្រាប់មិនត្រូវបានសរសេរជាន់ទេ។',loading:'កំពុងផ្ទុក…',loaded:'បានផ្ទុកប្រភព។',characters:'តួអក្សរ',lines:'បន្ទាត់',webPrivacy:'អត្ថបទត្រូវបានអ៊ិនគ្រីបក្នុងគណនី Web របស់អ្នក។ ការលុបប្រភពមិនលុបការសន្ទនាចាស់ ឬទិន្នន័យបម្រុងទេ។',desktopPrivacy:'អត្ថបទនៅតែលើឧបករណ៍នេះ ការពារដោយសិទ្ធិប្រព័ន្ធប្រតិបត្តិការ។ កម្មវិធីមិនអ៊ិនគ្រីបទេ។'}
  };
+ Object.assign(words.en,{
+  indexHeading:'Persistent search index',indexBuild:'Build index',indexRebuild:'Rebuild index',indexRemove:'Remove index',indexSearch:'Search indexed sources',
+  indexCount:'indexed sources',indexUnavailable:'Index status unavailable. Keyword search still works.',indexDisabled:'Index creation and indexed search are disabled on this Web server.',
+  indexNotBuilt:'Not indexed. Build an index of this saved revision for future searches.',indexBuilt:'Indexed for this saved revision. Rebuild if the model changes; editing removes the index.',
+  indexWebConsent:'Send this saved title and text in bounded passages to the private hosted Ollama engine and store encrypted derived vectors for future searches?',
+  indexDesktopConsent:'Process this saved title and text in bounded passages with local Ollama and store derived vectors on this device (not app-encrypted) for future searches?',
+  indexSearchConsent:'Process only the search query with the approved Ollama model and compare it with stored vectors? No source text will be sent during this search.',
+  indexRemoveConsent:'Remove the derived search vectors for this source? The source and past chats stay unchanged.',
+  indexSaved:'Search index saved.',indexRemoved:'Search index removed.',indexNoResults:'No compatible indexed sources. Build or rebuild an index first.',
+  indexRanked:'indexed sources examined',indexStale:'indexes need rebuilding for the current model',indexPart:'Best matching passage',indexPartOf:'of',indexError:'Index request failed. The saved source was not changed.'
+ });
+ Object.assign(words.km,{
+  indexHeading:'លិបិក្រមស្វែងរកដែលរក្សាទុក',indexBuild:'បង្កើតលិបិក្រម',indexRebuild:'បង្កើតឡើងវិញ',indexRemove:'លុបលិបិក្រម',indexSearch:'ស្វែងរកប្រភពមានលិបិក្រម',
+  indexCount:'ប្រភពមានលិបិក្រម',indexUnavailable:'មិនអាចមើលស្ថានភាពលិបិក្រមបាន។ អាចស្វែងរកតាមពាក្យបាន។',indexDisabled:'ការបង្កើត និងស្វែងរកលិបិក្រមត្រូវបានបិទលើម៉ាស៊ីនមេ Web។',
+  indexNotBuilt:'មិនទាន់មានលិបិក្រម។ បង្កើតលិបិក្រមសម្រាប់កំណែដែលបានរក្សាទុកនេះ។',indexBuilt:'មានលិបិក្រមសម្រាប់កំណែនេះ។ បង្កើតឡើងវិញបើគំរូផ្លាស់ប្ដូរ។ ការកែអត្ថបទនឹងលុបលិបិក្រម។',
+  indexWebConsent:'ផ្ញើចំណងជើង និងអត្ថបទដែលបានរក្សាទុកជាផ្នែកៗទៅ Ollama ឯកជនលើម៉ាស៊ីនមេ ហើយរក្សាទុកវ៉ិចទ័រដែលបានអ៊ិនគ្រីបសម្រាប់ស្វែងរក?',
+  indexDesktopConsent:'ដំណើរការចំណងជើង និងអត្ថបទជាផ្នែកៗដោយ Ollama ក្នុងម៉ាស៊ីន ហើយរក្សាទុកវ៉ិចទ័រលើឧបករណ៍នេះ (កម្មវិធីមិនអ៊ិនគ្រីបទេ) សម្រាប់ស្វែងរក?',
+  indexSearchConsent:'ដំណើរការតែសំណួរស្វែងរកដោយ Ollama ហើយប្រៀបធៀបនឹងវ៉ិចទ័រដែលបានរក្សាទុក? មិនផ្ញើអត្ថបទប្រភពទេ។',
+  indexRemoveConsent:'លុបវ៉ិចទ័រស្វែងរកសម្រាប់ប្រភពនេះ? ប្រភព និងការសន្ទនាចាស់នៅដដែល។',
+  indexSaved:'បានរក្សាទុកលិបិក្រម។',indexRemoved:'បានលុបលិបិក្រម។',indexNoResults:'មិនមានលិបិក្រមដែលត្រូវគ្នា។ បង្កើតលិបិក្រមជាមុន។',
+  indexRanked:'បានពិនិត្យប្រភពមានលិបិក្រម',indexStale:'លិបិក្រមត្រូវបង្កើតឡើងវិញសម្រាប់គំរូបច្ចុប្បន្ន',indexPart:'ផ្នែកដែលត្រូវគ្នាបំផុត',indexPartOf:'នៃ',indexError:'សំណើលិបិក្រមបរាជ័យ។ ប្រភពដែលបានរក្សាទុកមិនផ្លាស់ប្ដូរទេ។'
+ });
  const idPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  const titleValid=value=>typeof value==='string'&&!!value.trim()&&[...value].length<=100&&!/[\x00-\x1f\x7f]/.test(value)&&!/[\uD800-\uDFFF]/u.test(value);
  const normalized=value=>value.replace(/\r\n?/g,'\n').trim();
@@ -30,16 +52,16 @@
   if(!Array.isArray(received)||received.length!==selected.length||received.some((s,i)=>!detailValid(s)||s.id!==selected[i].id||s.revision!==selected[i].revision||s.title!==selected[i].title||s.body!==selected[i].body))throw Object.assign(Error('Selection changed'),{code:'conflict'});
   return composeSelection(received);
  }
- function mount({transport,platform,semanticEnabled=false,canOpen,readDraft,useDraft,focusDraft}){
+ function mount({transport,platform,semanticEnabled=false,indexEnabled=false,canOpen,readDraft,useDraft,focusDraft}){
   const $=id=>document.getElementById('knowledge-'+id),dialog=$('dialog'),open=$('open'),title=$('title'),body=$('body'),query=$('search');
-  let current=null,items=[],selected=[],busy=false,semanticQuery=null,semanticExamined=0;
+  let current=null,items=[],selected=[],busy=false,semanticQuery=null,semanticExamined=0,indexMode=false,indexStale=0,indexed=[],indexKnown=false;
   const t=k=>(words[document.documentElement.lang==='km'?'km':'en'][k]||words.en[k]||k);
   const clean=()=>current?title.value===current.title&&body.value===current.body:!title.value&&!body.value;
   const confirmDiscard=()=>clean()||root.confirm(t('discard'));
   function status(key='',error=false){$('status').textContent=key?t(key):'';$('status').dataset.error=String(error)}
   function basketStatus(key='',error=false){$('selection-notice').textContent=key?t(key):'';$('selection-notice').dataset.error=String(error)}
   function semanticStatus(key='',error=false){$('semantic-status').textContent=key?t(key):'';$('semantic-status').dataset.error=String(error)}
-  function clearSemantic(){semanticQuery=null;semanticExamined=0;semanticStatus()}
+  function clearSemantic(){semanticQuery=null;semanticExamined=0;indexMode=false;indexStale=0;semanticStatus()}
   function translate(){
    open.querySelector('span[data-knowledge-label]').textContent=t('open');
    dialog.querySelectorAll('[data-knowledge-label]').forEach(e=>e.textContent=t(e.dataset.knowledgeLabel));
@@ -51,6 +73,18 @@
    const text=normalized(body.value);$('count').textContent=[...text].length+'/2500 '+t('characters')+' · '+(text?text.split('\n').length:0)+'/80 '+t('lines');
    for(const el of [title,body,query,$('find'),$('new'),$('close')])el.disabled=busy;
    $('semantic').disabled=busy||!semanticEnabled||!titleValid(query.value.trim());
+   const isIndexed=!!current&&indexed.some(s=>s.id===current.id&&s.revision===current.revision);
+   $('index-count').textContent=!indexKnown?t('indexUnavailable'):indexed.length+'/50 '+t('indexCount')+(!indexEnabled?' · '+t('indexDisabled'):'');
+   $('index-search').disabled=busy||!indexEnabled||!indexKnown||!indexed.length||!titleValid(query.value.trim());
+   $('index-controls').hidden=!current;
+   $('index-help').textContent=!indexKnown?t('indexUnavailable'):isIndexed?t('indexBuilt'):!indexEnabled?t('indexDisabled'):t('indexNotBuilt');
+   $('index-build').textContent=t(isIndexed?'indexRebuild':'indexBuild');
+   $('index-build').disabled=busy||!indexEnabled||!indexKnown||!current||!clean();
+   $('index-remove').disabled=busy||!indexKnown||!isIndexed||!clean();
+   const match=indexMode&&current?items.find(s=>s.id===current.id&&s.revision===current.revision):null;
+   $('index-part').hidden=!match;
+   $('index-part').textContent=match?t('indexPart')+': '+match.part+' '+t('indexPartOf')+' '+match.parts:'';
+
    $('copy').disabled=busy||!readDraft();
    $('save').disabled=busy||!titleValid(title.value)||!bodyValid(body.value)||(current&&clean());
    $('use').disabled=busy||!current||!clean();
@@ -79,7 +113,7 @@
   }
   function render(){
    $('list').replaceChildren();
-   $('list-status').textContent=semanticQuery!==null?semanticExamined+' '+t('semanticExamined')+' · '+t('semanticRanked'):items.length?items.length+' / 50':t('empty');
+   $('list-status').textContent=indexMode?semanticExamined+' '+t('indexRanked')+(indexStale?' · '+indexStale+' '+t('indexStale'):'')+' · '+t('semanticRanked'):semanticQuery!==null?semanticExamined+' '+t('semanticExamined')+' · '+t('semanticRanked'):items.length?items.length+' / 50':t('empty');
    for(const item of items){
     const b=document.createElement('button');b.type='button';b.textContent=item.title;b.title=item.title;b.className='knowledge-item';
     if(current?.id===item.id)b.setAttribute('aria-current','true');
@@ -96,6 +130,13 @@
    if(!Array.isArray(data.sources)||data.sources.length>50||!data.sources.every(summaryValid))throw Error('invalid response');
    clearSemantic();items=data.sources;render();
   }
+  function adoptIndex(data){
+   if(!Array.isArray(data?.indexed)||data.indexed.length>50||new Set(data.indexed.map(s=>s.id)).size!==data.indexed.length||!data.indexed.every(s=>s&&typeof s.id==='string'&&idPattern.test(s.id)&&Number.isInteger(s.revision)&&s.revision>=0&&s.revision<=1000000))throw Error('invalid index status');
+   indexed=data.indexed;indexKnown=true;sync();
+  }
+  async function refreshIndex(){
+   try{adoptIndex(await transport.indexState())}catch{indexed=[];indexKnown=false;sync()}
+  }
   async function run(fn,selection=false){
    if(busy||!dialog.open)return;busy=true;status('loading');if(selection)basketStatus('loading');sync();
    try{await fn()}
@@ -107,8 +148,8 @@
   }
   open.addEventListener('click',()=>{
    if(!canOpen()||dialog.open)return;
-   current=null;items=[];selected=[];title.value='';body.value='';query.value='';status();basketStatus();clearSemantic();translate();render();
-   dialog.showModal();void run(async()=>{await load();status()});
+   current=null;items=[];selected=[];indexed=[];indexKnown=false;title.value='';body.value='';query.value='';status();basketStatus();clearSemantic();translate();render();
+   dialog.showModal();void run(async()=>{await load();await refreshIndex();status()});
   });
   $('close').addEventListener('click',close);
   dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
@@ -137,6 +178,35 @@
     }
    });
   });
+  function indexFailure(e){
+   const key=e?.code==='model'?(platform==='web'?'semanticModelWeb':'semanticModelDesktop'):e?.code==='busy'?'semanticBusy':e?.code==='conflict'?'semanticConflict':'indexError';
+   status(key,true);semanticStatus(key,true);
+  }
+  $('index-build').addEventListener('click',()=>{
+   if(busy||!indexEnabled||!indexKnown||!current||!clean()||!root.confirm(t(platform==='web'?'indexWebConsent':'indexDesktopConsent')))return;
+   const {id,revision}=current;
+   void run(async()=>{try{
+    adoptIndex(await transport.indexBuild(id,revision));await load();status('indexSaved');
+   }catch(e){indexFailure(e)}});
+  });
+  $('index-remove').addEventListener('click',()=>{
+   if(busy||!current||!clean()||!indexKnown||!indexed.some(s=>s.id===current.id&&s.revision===current.revision)||!root.confirm(t('indexRemoveConsent')))return;
+   const {id,revision}=current;
+   void run(async()=>{try{
+    adoptIndex(await transport.indexRemove(id,revision));await load();status('indexRemoved');
+   }catch(e){indexFailure(e)}});
+  });
+  $('index-search').addEventListener('click',()=>{
+   const q=query.value.trim();if(busy||!indexEnabled||!indexKnown||!indexed.length||!titleValid(q)||!root.confirm(t('indexSearchConsent')))return;
+   void run(async()=>{
+    clearSemantic();render();semanticStatus('loading');
+    try{
+     const data=await transport.indexSearch(q);
+     if(!Array.isArray(data?.sources)||!Number.isInteger(data.examined)||data.examined<0||data.examined>50||!Number.isInteger(data.stale)||data.stale<0||data.stale+data.examined>50||data.sources.length!==data.examined||new Set(data.sources.map(s=>s.id)).size!==data.sources.length||!data.sources.every(s=>summaryValid(s)&&Number.isInteger(s.part)&&Number.isInteger(s.parts)&&s.part>=1&&s.part<=s.parts&&s.parts<=4))throw Error('Invalid indexed result');
+     items=data.sources;semanticQuery=data.examined?q:null;semanticExamined=data.examined;indexStale=data.stale;indexMode=true;render();status();semanticStatus(data.examined?'':'indexNoResults');
+    }catch(e){indexFailure(e)}
+   });
+  });
   $('editor').addEventListener('submit',e=>{
    e.preventDefault();if(busy||!titleValid(title.value)||!bodyValid(body.value))return;
    void run(async()=>{
@@ -147,7 +217,7 @@
     const {id,title:label,revision,updated_at}=current;
     items=[{id,title:label,revision,updated_at},...items.filter(s=>s.id!==id)].slice(0,50);
     query.value='';clearSemantic();render();status('saved');
-    try{await load()}catch{status('savedListError',true)}
+    try{await load();await refreshIndex()}catch{status('savedListError',true)}
    });
   });
   $('delete').addEventListener('click',()=>{
@@ -155,7 +225,7 @@
    void run(async()=>{
     const id=current.id,result=await transport.remove(id,current.revision);
     if(result.deleted!==true)throw Error('invalid response');
-    items=items.filter(s=>s.id!==id);selected=selected.filter(s=>s.id!==id);clearSemantic();basketStatus();reset();status('deleted');
+    items=items.filter(s=>s.id!==id);selected=selected.filter(s=>s.id!==id);clearSemantic();basketStatus();reset();await refreshIndex();status('deleted');
    })
   });
   $('add').addEventListener('click',()=>{

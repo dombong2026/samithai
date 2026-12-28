@@ -6,7 +6,7 @@ Requirements: PHP 8.3+ with PDO MySQL or SQLite, mbstring, dom, fileinfo, xml, o
 
 Use the reviewed, checksum-verified exact web candidate. Do not run a browser installer or a generic reset. Preserve the complete existing database, APP_KEY, private storage and session configuration. Do not generate a replacement key or seed any user. Keep the existing database connection private. Verify required account, audit, support and AI tables against a separate restored-data clone; no production migration is necessary if those tables already exist. A missing table requires an isolated migration rehearsal and owner-reviewed data-preserving upgrade. No unrelated database or vhost may be altered. Use a fresh data-only backup and verify an off-host recovery copy; do not create unnecessary on-server copies of old source. Retain the previous exact source commit in Git and a tested rollback procedure until acceptance is complete.
 
-Set APP_ENV=production, APP_DEBUG=false, APP_URL=https://samithai.com, SESSION_SECURE_COOKIE=true. Keep SAMITH_AI_V2_ENABLED=false, SAMITH_AI_V2_SEMANTIC_ENABLED=false and SAMITH_EMAIL_DELIVERY_ENABLED=false until separate operator approvals. Run config and view cache checks, secure file permissions, test site-specific Nginx config and HTTPS. Verify root, locales, authentication, account isolation, support and admin, disabled inference and no exposure. Switch only this site after all gates pass.
+Set APP_ENV=production, APP_DEBUG=false, APP_URL=https://samithai.com, SESSION_SECURE_COOKIE=true. Keep SAMITH_AI_V2_ENABLED=false, SAMITH_AI_V2_SEMANTIC_ENABLED=false, SAMITH_AI_V2_INDEX_ENABLED=false and SAMITH_EMAIL_DELIVERY_ENABLED=false until separate operator approvals. Run config and view cache checks, secure file permissions, test site-specific Nginx config and HTTPS. Verify root, locales, authentication, account isolation, support and admin, disabled inference and no exposure. Switch only this site after all gates pass.
 
 ## New, empty development database
 
@@ -44,3 +44,5 @@ Phase 5C1 adds only the Web knowledge-source table (rehearse migrations on a res
 Phase 5C2 reuses existing knowledge storage without another migration or new dependency.
 
 Phase 5C3A adds opt-in meaning search without a migration or dependency. The separate Web semantic flag defaults to false; review engine privacy, model provenance, local installation and real-device tests in [Knowledge library](docs/ai/KNOWLEDGE_LIBRARY.md) before activation.
+
+Phase 5C3B adds the scoped encrypted index table via additive migration. Rehearse on a verified restored-data clone with the existing APP_KEY; retain all source/account records. Keep the separate index gate false until real-model and privacy verification. See [Knowledge library](docs/ai/KNOWLEDGE_LIBRARY.md) for data lifecycle and downgrade guidance.
