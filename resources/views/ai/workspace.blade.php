@@ -7,6 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <title>{{ __('ai.workspace') }} — Samith AI</title>
     <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
+    <script defer src="{{ asset('assets/office-text.js') }}?v={{ filemtime(public_path('assets/office-text.js')) }}"></script>
     <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
 </head>
 <body class="ai-body" data-ai-workspace
@@ -118,10 +119,14 @@
                         </div>
                         <div id="ai-document-panel" class="ai-document-panel" hidden>
                             <label for="ai-document-file">{{ __('ai.tasks.document.file') }}</label>
-                            <input id="ai-document-file" type="file" multiple accept=".txt,.md,.markdown,.csv,.json,text/plain,text/markdown,text/csv,application/json" aria-describedby="ai-document-status ai-document-privacy">
+                            <input id="ai-document-file" type="file" multiple accept=".txt,.md,.markdown,.csv,.json,.docx,.xlsx,.pptx" aria-describedby="ai-document-status ai-document-privacy">
                             <div class="ai-document-question" id="ai-document-question-wrap" hidden>
                                 <label for="ai-document-question">{{ __('ai.tasks.document.questionLabel') }}</label>
                                 <input id="ai-document-question" type="text" maxlength="300" placeholder="{{ __('ai.tasks.document.questionPlaceholder') }}" autocomplete="off" aria-describedby="ai-task-hint">
+                            </div>
+                            <div class="ai-document-review" id="ai-document-review" hidden>
+                                <p id="ai-document-count"></p>
+                                <button class="ai-secondary" id="ai-document-clear" type="button">{{ __('ai.tasks.document.clear') }}</button>
                             </div>
                             <p id="ai-document-status" role="status"></p>
                             <p id="ai-document-privacy">{{ __('ai.tasks.document.webPrivacy') }}</p>

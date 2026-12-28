@@ -235,3 +235,6 @@ html[lang="km"],[lang="km"]{font-family:"Noto Sans Khmer Variable","Noto Sans Kh
 .ai-document-question[hidden]{display:none}
 .ai-document-question input{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--surface);min-height:44px;font-size:14px}
 @media(max-height:940px){.ai-shell:has(.ai-document-question:not([hidden])),.ai-main:has(.ai-document-question:not([hidden])){height:auto;min-height:100dvh;overflow:visible}.ai-chat:has(.ai-document-question:not([hidden])){min-height:calc(100dvh - 60px);overflow:visible}.ai-chat:has(.ai-document-question:not([hidden])) .ai-content{min-height:160px;overflow:visible}}
+.ai-document-review{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap}
+.ai-document-review[hidden]{display:none}
+.ai-document-review button{min-height:40px;font-size:12px;padding:6px 10px}

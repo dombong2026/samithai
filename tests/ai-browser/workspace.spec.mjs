@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
+import office from '../../apps/desktop/tests/office-fixtures.cjs';
 
 test('private workspace history, streamed turn, stop, theme, Khmer and responsive UI', async ({page}) => {
   await page.goto('/register');
@@ -127,7 +128,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
 });
 
 
-test('bounded document import, citation grounding and honest file boundaries', async ({page}) => {
+test('bounded text and Office import, citation grounding and honest file boundaries', async ({page}) => {
   await page.goto('/register');
   await page.locator('#name').fill('Document Browser Test');
   await page.locator('#email').fill('doc-browser-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@example.test');
@@ -200,6 +201,7 @@ test('bounded document import, citation grounding and honest file boundaries', a
   await expect(page.locator('[data-role="user"] p')).toContainText('L5: {"status":"closed"}');
   await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check');
   await expect(question).toHaveValue('');
+  await test.step('Office extraction, privacy and malformed package rejection',()=>checkOffice(page));
   await page.locator('#ai-new-chat').click();
   await page.setViewportSize({width:390,height:844});
   await page.locator('#ai-menu').click();
@@ -210,3 +212,52 @@ test('bounded document import, citation grounding and honest file boundaries', a
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
   await page.screenshot({path:test.info().outputPath('documents-khmer-mobile-preview.png')});
 });
+
+
+// Reuse this test's isolated document account. Creating six accounts in one
+// minute would intentionally hit the unchanged production registration throttle.
+async function checkOffice(page){
+  await page.locator('#ai-new-chat').click();
+  await page.locator('#ai-task-mode').selectOption('document');
+  await page.locator('#ai-task-primary').selectOption('compare');
+  const file=page.locator('#ai-document-file'),prompt=page.locator('#ai-prompt'),send=page.locator('#ai-send'),status=page.locator('#ai-document-status');
+  let turns=0,external=0;
+  page.on('request',request=>{if(request.url().includes('/turn'))turns++;if(request.url().includes('example.invalid'))external++;});
+  const item=(name,buffer)=>({name,mimeType:'application/octet-stream',buffer});
+  for(const invalid of [
+    [item('broken.docx',Buffer.from('not a zip'))],
+    [item('macro.docm',office.docx())],
+    [item('wrong.xlsx',office.docx())],
+    [item('entity.docx',office.dtd())],
+    [item('oversized.docx',office.docx('<w:p><w:r><w:t>'+ 'x'.repeat(2501)+'</w:t></w:r></w:p>'))],
+    [item('valid.docx',office.docx()),item('broken.pptx',Buffer.from('x'))],
+  ]){
+    await file.setInputFiles(invalid);
+    await expect(status).toHaveAttribute('data-error','true');
+    await expect(prompt).toHaveValue('');
+    await expect(send).toBeDisabled();
+  }
+  await file.setInputFiles(office.officeFiles().map(([name,bytes])=>item(name,bytes)));
+  await expect(prompt).toHaveValue(office.expected);
+  await expect(status).toContainText('Text loaded');
+  await expect(page.locator('#ai-document-count')).toContainText('13/80 lines');
+  await page.locator('#ai-document-clear').click();
+  await expect(prompt).toHaveValue('');
+  await expect(send).toBeDisabled();
+  await expect(page.locator('#ai-document-review')).toBeHidden();
+  await file.setInputFiles(office.officeFiles().map(([name,bytes])=>item(name,bytes)));
+  await expect(prompt).toHaveValue(office.expected);
+  await expect(send).toBeEnabled();
+  expect(turns).toBe(0);expect(external).toBe(0);
+  await expect(page.locator('#ai-history-list button')).toHaveCount(3);
+  await page.screenshot({path:test.info().outputPath('office-extracted-preview.png')});
+  await send.click();
+  await expect(page.locator('[data-role="assistant"] p')).toContainText('Office fixture result [L2] [L7] [L12]');
+  await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check: cited line numbers exist');
+  await expect(page.locator('[data-role="user"] p')).toContainText('L7: A1: Revenue | B1: 42 | C1: [formula omitted]');
+  await expect(page.locator('[data-role="user"] p')).not.toContainText('private-quarter.docx');
+  await expect(page.locator('[data-role="user"] p')).not.toContainText('999');
+  expect(turns).toBe(1);expect(external).toBe(0);
+  await page.reload();
+  await expect(page.locator('[data-role="assistant"] p')).toContainText('Office fixture result');
+}
