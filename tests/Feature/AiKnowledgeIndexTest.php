@@ -29,9 +29,9 @@ final class AiKnowledgeIndexTest extends TestCase
     private function fixture(array $vectors, ?string $digest=null): void
     {
         Http::fake([
-            self::BASE.'/api/tags'=>Http::response(['models'=>[['name'=>HostedOllama::EMBEDDING_MODEL,'size'=>100,'digest'=>$digest??$this->digest()]]]),
-            self::BASE.'/api/show'=>Http::response(['capabilities'=>['embedding']]),
-            self::BASE.'/api/embed'=>Http::response(['model'=>HostedOllama::EMBEDDING_MODEL,'embeddings'=>$vectors]),
+            self::BASE.'/api/tags'=>fn()=>Http::response(['models'=>[['name'=>HostedOllama::EMBEDDING_MODEL,'size'=>100,'digest'=>$digest??$this->digest()]]]),
+            self::BASE.'/api/show'=>fn()=>Http::response(['capabilities'=>['embedding']]),
+            self::BASE.'/api/embed'=>fn()=>Http::response(['model'=>HostedOllama::EMBEDDING_MODEL,'embeddings'=>$vectors]),
         ]);
     }
     private function createSource(User $owner,string $title='Saved',string $body='Reviewed text')
@@ -65,8 +65,8 @@ final class AiKnowledgeIndexTest extends TestCase
         $chunks=AiKnowledgeIndex::chunks(app(AiKnowledgeStore::class)->detail($s));
         $this->assertCount(2,$chunks);
         Http::fake([
-            self::BASE.'/api/tags'=>Http::response(['models'=>[['name'=>HostedOllama::EMBEDDING_MODEL,'size'=>100,'digest'=>$this->digest()]]]),
-            self::BASE.'/api/show'=>Http::response(['capabilities'=>['embedding']]),
+            self::BASE.'/api/tags'=>fn()=>Http::response(['models'=>[['name'=>HostedOllama::EMBEDDING_MODEL,'size'=>100,'digest'=>$this->digest()]]]),
+            self::BASE.'/api/show'=>fn()=>Http::response(['capabilities'=>['embedding']]),
             self::BASE.'/api/embed'=>Http::sequence()
                 ->push(['model'=>HostedOllama::EMBEDDING_MODEL,'embeddings'=>[[0,1],[1,0]]])
                 ->push(['model'=>HostedOllama::EMBEDDING_MODEL,'embeddings'=>[[1,0]]]),
@@ -76,11 +76,13 @@ final class AiKnowledgeIndexTest extends TestCase
         Http::assertSent(fn(Request $r)=>$r->url()===self::BASE.'/api/embed'&&$r->data()['input']===$chunks);
         $cipher=DB::table('ai_knowledge_indexes')->where('source_id',$s->id)->value('vectors');
         $this->assertStringNotContainsString('[[0,1],[1,0]]',$cipher);
+        Http::assertSentCount(4);
         $this->postJson(route('ai.knowledge.index-search'),['query'=>'policy'])->assertOk()
             ->assertJsonPath('examined',1)->assertJsonPath('stale',0)->assertJsonPath('sources.0.id',$s->id)
             ->assertJsonPath('sources.0.part',2)->assertJsonPath('sources.0.parts',2)
             ->assertJsonMissingPath('sources.0.body')->assertJsonMissingPath('sources.0.vectors');
         Http::assertSent(fn(Request $r)=>$r->url()===self::BASE.'/api/embed'&&$r->data()['input']===['policy']);
+        Http::assertSentCount(8);
         $this->patchJson(route('ai.knowledge.update',$s->id),['revision'=>0,'title'=>'Changed','body'=>'New text'])->assertOk();
         $this->assertDatabaseCount('ai_knowledge_indexes',0);
     }
@@ -119,8 +121,8 @@ final class AiKnowledgeIndexTest extends TestCase
         $tag=fn($digest)=>['models'=>[['name'=>HostedOllama::EMBEDDING_MODEL,'size'=>100,'digest'=>$digest]]];
         Http::fake([
             self::BASE.'/api/tags'=>Http::sequence()->push($tag('bad'))->push($tag($this->digest()))->push($tag($this->digest())),
-            self::BASE.'/api/show'=>Http::response(['capabilities'=>['embedding']]),
-            self::BASE.'/api/embed'=>Http::response(['model'=>HostedOllama::EMBEDDING_MODEL,'embeddings'=>[[0,0]]]),
+            self::BASE.'/api/show'=>fn()=>Http::response(['capabilities'=>['embedding']]),
+            self::BASE.'/api/embed'=>fn()=>Http::response(['model'=>HostedOllama::EMBEDDING_MODEL,'embeddings'=>[[0,0]]]),
         ]);
         $this->postJson($url,['revision'=>0])->assertStatus(422);
         Http::assertNotSent(fn(Request $r)=>str_ends_with($r->url(),'/api/embed'));
@@ -132,14 +134,28 @@ final class AiKnowledgeIndexTest extends TestCase
     {
         $owner=User::factory()->create();$this->actingAs($owner);$s=$this->createSource($owner);
         Http::fake([
-            self::BASE.'/api/tags'=>Http::response(['models'=>[['name'=>HostedOllama::EMBEDDING_MODEL,'size'=>100,'digest'=>$this->digest()]]]),
-            self::BASE.'/api/show'=>Http::response(['capabilities'=>['embedding']]),
+            self::BASE.'/api/tags'=>fn()=>Http::response(['models'=>[['name'=>HostedOllama::EMBEDDING_MODEL,'size'=>100,'digest'=>$this->digest()]]]),
+            self::BASE.'/api/show'=>fn()=>Http::response(['capabilities'=>['embedding']]),
             self::BASE.'/api/embed'=>function()use($s){
                 app(AiKnowledgeStore::class)->update($s,0,'Changed','Edited');
                 return Http::response(['model'=>HostedOllama::EMBEDDING_MODEL,'embeddings'=>[[1,0]]]);
             },
         ]);
         $this->postJson(route('ai.knowledge.index-build',$s->id),['revision'=>0])->assertStatus(409);
+        $this->assertDatabaseCount('ai_knowledge_indexes',0);
+    }
+
+    public function test_model_digest_changed_mid_batch_never_persists_index(): void
+    {
+        $owner=User::factory()->create();$this->actingAs($owner);$source=$this->createSource($owner);
+        $tag=fn($digest)=>['models'=>[['name'=>HostedOllama::EMBEDDING_MODEL,'size'=>100,'digest'=>$digest]]];
+        Http::fake([
+            self::BASE.'/api/tags'=>Http::sequence()->push($tag(str_repeat('a',64)))->push($tag(str_repeat('b',64))),
+            self::BASE.'/api/show'=>fn()=>Http::response(['capabilities'=>['embedding']]),
+            self::BASE.'/api/embed'=>fn()=>Http::response(['model'=>HostedOllama::EMBEDDING_MODEL,'embeddings'=>[[1,0]]]),
+        ]);
+        $this->postJson(route('ai.knowledge.index-build',$source->id),['revision'=>0])->assertStatus(503);
+        Http::assertSentCount(4);
         $this->assertDatabaseCount('ai_knowledge_indexes',0);
     }
 
