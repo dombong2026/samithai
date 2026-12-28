@@ -258,11 +258,23 @@
                                 <div class="knowledge-actions">
                                     <button type="button" id="knowledge-ocr-prev" class="knowledge-button" data-knowledge-label="previous">Previous</button>
                                     <button type="button" id="knowledge-ocr-next" class="knowledge-button" data-knowledge-label="next">Next</button>
+                                    <button type="button" id="knowledge-ocr-stage" class="knowledge-button" data-knowledge-label="stageAdd">Stage section</button>
                                     <button type="button" id="knowledge-ocr-load" class="knowledge-button knowledge-primary" data-knowledge-label="ocrLoad">Load text for review</button>
                                 </div>
+                                <p id="knowledge-stage-add-status" class="knowledge-caption" role="status"></p>
                             </div>
                         </div>
                     </div>
+                    <section id="knowledge-stage-panel" class="knowledge-stage-panel" aria-labelledby="knowledge-stage-heading" hidden>
+                        <h3 id="knowledge-stage-heading" tabindex="-1" data-knowledge-label="stageHeading">Staged OCR sections</h3>
+                        <p class="knowledge-caption" data-knowledge-label="stageHelp">Arrange sections in reading order, then load them into one editable draft. Temporary: changing the file, clearing the preview or closing the library discards staged sections.</p>
+                        <p id="knowledge-stage-count" class="knowledge-caption" role="status"></p>
+                        <ol id="knowledge-stage-list"></ol>
+                        <div class="knowledge-actions">
+                            <button type="button" id="knowledge-stage-load" class="knowledge-button knowledge-primary" data-knowledge-label="stageLoad">Load combined draft</button>
+                            <button type="button" id="knowledge-stage-clear" class="knowledge-button" data-knowledge-label="stageClear">Clear staged sections</button>
+                        </div>
+                    </section>
                 </div>
             </details>
             <label for="knowledge-title" data-knowledge-label="title">Source title</label>

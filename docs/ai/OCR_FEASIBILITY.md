@@ -280,3 +280,19 @@ no external requests were checked. These are original controlled
 synthetic fixtures, not real-document accuracy or physical-device
 acceptance. Khmer full-block recognition still needs human review.
 The new automated Web and native fixture flows must pass on CI.
+
+## Phase 5C3H6 — manual multi-region review
+
+No engine/data or worker-limit change. Local Chromium recognition of
+original synthetic adjacent EN/KM areas and separate scanned PDF pages
+was staged into a temporary text-only queue. The order was changed,
+duplicate and over-limit entries were rejected (unit tests), cancelled
+clear/file replacement/draft replacement retained the queue, and loading
+the reordered combined text produced exactly the selected OCR outputs
+with separators. The unsupported third scan page retained the two
+previously staged sections without producing any additional text.
+The combined draft was not saved or sent to inference. Desktop dark
+and mobile Khmer light review layouts were inspected. This verifies
+review behavior, not improved recognition accuracy. Real printed,
+photographed and handwriting samples, consent, human language review
+and physical-device total process memory/latency remain outstanding.

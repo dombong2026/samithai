@@ -426,16 +426,28 @@ async function createWindow(){
                 scanFiles.items.add(new File([scanBytes],'scan.pdf',{type:'application/pdf'}));
                 k('image-input').files=scanFiles.files;k('image-input').dispatchEvent(new Event('change',{bubbles:true}));
                 let scanChecked=await waitFor(()=>k('scan-position').textContent==='Scanned PDF page 1 of 3'&&k('image-canvas').width===2000,320);
+                const stagedScanTexts=[];
                 for(const lang of ['eng','khm']){
                     k('ocr-language').value=lang;k('ocr-language').dispatchEvent(new Event('change',{bubbles:true}));k('ocr-start').click();
                     const recognized=await waitFor(()=>k('ocr-status').textContent.includes('Recognition complete')||k('ocr-status').dataset.error==='true',800);
                     const recognizedText=k('ocr-preview').textContent;
                     scanChecked=scanChecked&&recognized&&(lang==='eng'?recognizedText.includes('Synthetic document review'):recognizedText.includes('សូមអរគុណ'));
+                    const canStageScan=await waitFor(()=>!k('ocr-stage').disabled);
+                    stagedScanTexts.push(recognizedText);k('ocr-stage').click();
+                    scanChecked=scanChecked&&canStageScan&&k('ocr-stage').disabled&&k('stage-list').children.length===stagedScanTexts.length;
+
                     k('scan-next').click();
                     const ready=await waitFor(()=>k('image-status').textContent.includes(lang==='eng'?'Scan page ready':'not a supported simple image scan'),320);
                     scanChecked=scanChecked&&ready&&k('ocr-preview').textContent==='';
                 }
                 scanChecked=scanChecked&&k('image-canvas').width===1&&k('scan-position').textContent==='Scanned PDF page 3 of 3';
+                const stageReady=await waitFor(()=>!k('stage-load').disabled);
+                k('stage-list').children[1]?.querySelector('[data-stage-action="up"]').click();
+                const stageOrder=k('stage-list').children[0]?.textContent.includes('Scanned PDF page 2');
+                k('stage-load').click();
+                scanChecked=scanChecked&&stageReady&&stageOrder&&k('stage-panel').hidden&&k('title').value==='Combined OCR review · 2'&&k('body').value===stagedScanTexts.reverse().join('\\n\\n');
+                k('title').value='';k('body').value='';k('title').dispatchEvent(new Event('input'));
+
                 k('scan-prev').click();scanChecked=(await waitFor(()=>k('image-status').textContent.includes('Scan page ready'),320))&&scanChecked;
                 const colorBytes=Uint8Array.from(atob(${JSON.stringify(colorScanInput)}),c=>c.charCodeAt(0)),colorFiles=new DataTransfer();
                 colorFiles.items.add(new File([colorBytes],'color-scan.pdf',{type:'application/pdf'}));

@@ -74,3 +74,14 @@
 .knowledge-ocr-panel select{width:100%}
 .knowledge-ocr-panel [hidden]{display:none!important}
 #knowledge-ocr-status:empty{display:none}
+
+.knowledge-stage-panel{display:grid;gap:10px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--surface)}
+.knowledge-stage-panel[hidden],#knowledge-stage-add-status:empty{display:none!important}
+.knowledge-stage-panel h3{font-size:14px;margin:0}
+#knowledge-stage-list{display:grid;gap:10px;padding-inline-start:24px;margin:0;min-width:0}
+.knowledge-stage-item{min-width:0;border-bottom:1px solid var(--line);padding-bottom:10px}
+.knowledge-stage-item:last-child{border-bottom:0;padding-bottom:0}
+.knowledge-stage-item .knowledge-caption{overflow-wrap:anywhere;margin:0 0 5px}
+.knowledge-stage-item .knowledge-preview{max-height:96px;margin-bottom:7px}
+.knowledge-stage-item::marker{color:var(--muted);font-weight:650;font-size:12px}
+.knowledge-stage-panel h3:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:3px}

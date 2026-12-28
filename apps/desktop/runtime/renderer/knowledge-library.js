@@ -48,10 +48,32 @@
   pdfEngine:'ម៉ាស៊ីន PDF ក្នុងឧបករណ៍មិនអាចប្រើបាន។ សូមដំឡើង Samith AI ម្តងទៀត។',pdfTimeout:'ការស្រង់ PDF អស់ពេលកំណត់។ សូមជ្រើស PDF តូចជាងនេះ។',pdfCancelled:'បានបោះបង់ការពិនិត្យ PDF។'
  });
  const FILE_BYTES=65536,FILE_CHARS=2400,FILE_LINES=80,FILE_SECTIONS=100;
+ const OCR_STAGE_MAX=6;
  const idPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  const titleValid=value=>typeof value==='string'&&!!value.trim()&&[...value].length<=100&&!/[\x00-\x1f\x7f]/.test(value)&&!/[\uD800-\uDFFF]/u.test(value);
  const normalized=value=>value.replace(/\r\n?/g,'\n').trim();
  const bodyValid=value=>typeof value==='string'&&!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)&&!/[\uD800-\uDFFF]/u.test(value)&&!!normalized(value)&&[...normalized(value)].length<=2500&&normalized(value).split('\n').length<=80;
+ // Explicit staged OCR sections, not persistent files or verified document provenance.
+ function composeOcrStage(entries){
+  const fail=code=>{throw Object.assign(Error('Invalid staged OCR'),{code})};
+  if(!Array.isArray(entries)||!entries.length||entries.length>OCR_STAGE_MAX)fail('stageLimit');
+  const keys=new Set(),texts=[];
+  for(const e of entries){
+   if(!e||!Number.isInteger(e.page)||e.page<0||e.page>20||!Number.isInteger(e.rotation)||e.rotation<0||e.rotation>3||
+      !Number.isInteger(e.part)||!Number.isInteger(e.parts)||e.part<1||e.part>e.parts||e.parts>FILE_SECTIONS||
+      !['eng','khm'].includes(e.language)||!['block','page','line'].includes(e.profile)||!bodyValid(e.text)||
+      !Number.isInteger(e.width)||!Number.isInteger(e.height)||e.width<1||e.height<1||e.width>4096||e.height>4096||e.width*e.height>4000000)fail('stageInvalid');
+   const r=e.region;
+   if(r!==null&&(!r||Object.keys(r).sort().join(',')!=='height,width,x,y'||![r.x,r.y,r.width,r.height].every(Number.isInteger)||
+      r.x<0||r.y<0||r.width<16||r.height<16||r.x+r.width>e.width||r.y+r.height>e.height))fail('stageInvalid');
+   const key=[e.page,e.rotation,e.width,e.height,r?r.x:'full',r?.y,r?.width,r?.height,e.part].join(':');
+   if(keys.has(key))fail('stageDuplicate');
+   keys.add(key);texts.push(normalized(e.text));
+  }
+  const text=texts.join('\n\n');
+  if(!bodyValid(text))fail('stageLimit');
+  return {text,chars:[...text].length,lines:text.split('\n').length};
+ }
  const summaryValid=s=>s&&typeof s.id==='string'&&idPattern.test(s.id)&&titleValid(s.title)&&Number.isInteger(s.revision)&&s.revision>=0&&s.revision<=1000000;
  const detailValid=s=>summaryValid(s)&&bodyValid(s.body);
  const invalid=()=>Object.assign(Error('Invalid evidence selection'),{code:'invalid'});
@@ -70,6 +92,8 @@
  Object.assign(words.en,{ocrLanguage:'OCR language',ocrEnglish:'English',ocrKhmer:'Khmer',ocrHelp:'Choose a layout and adjust the preview if needed. OCR runs locally; verify every line before saving.',ocrStart:'Recognize text',ocrCancel:'Cancel OCR',ocrLoad:'Load text for review',ocrWorking:'Recognizing text locally…',ocrReady:'Recognition complete. Review and correct the text before saving.',ocrEmpty:'No text recognized. Try a clearer image or manual transcription.',ocrLimit:'Recognition exceeded the review limit. Try a smaller image.',ocrTimeout:'OCR timed out. Try a smaller or clearer image.',ocrCancelled:'OCR cancelled.',ocrFailed:'Local OCR unavailable or failed. Manual transcription is still available.',ocrSource:'Recognized image',ocrDraft:'OCR text loaded as an unsaved source. Correct it before saving.',ocrSection:'Recognized section',ocrPreview:'Unverified OCR text'});
  Object.assign(words.km,{ocrLanguage:'ភាសា OCR',ocrEnglish:'អង់គ្លេស',ocrKhmer:'ខ្មែរ',ocrHelp:'ជ្រើសប្លង់ និងកែរូបភាពបើចាំបាច់។ OCR ដំណើរការលើឧបករណ៍នេះ។ ផ្ទៀងផ្ទាត់គ្រប់បន្ទាត់មុនរក្សាទុក។',ocrStart:'ស្គាល់អត្ថបទ',ocrCancel:'បោះបង់ OCR',ocrLoad:'បញ្ចូលអត្ថបទដើម្បីពិនិត្យ',ocrWorking:'កំពុងស្គាល់អត្ថបទលើឧបករណ៍…',ocrReady:'បានស្គាល់អត្ថបទ។ ពិនិត្យ និងកែតម្រូវមុនរក្សាទុក។',ocrEmpty:'រកមិនឃើញអត្ថបទ។ សាករូបភាពច្បាស់ជាងនេះ ឬចម្លងដោយដៃ។',ocrLimit:'លទ្ធផលលើសដែនកំណត់។ សាករូបភាពតូចជាងនេះ។',ocrTimeout:'OCR អស់ពេល។ សាករូបភាពតូច ឬច្បាស់ជាងនេះ។',ocrCancelled:'បានបោះបង់ OCR។',ocrFailed:'OCR មិនអាចដំណើរការ។ អ្នកនៅតែអាចចម្លងអត្ថបទដោយដៃ។',ocrSource:'អត្ថបទស្គាល់ពីរូបភាព',ocrDraft:'បានបញ្ចូលអត្ថបទ OCR ជាប្រភពមិនទាន់រក្សាទុក។ កែតម្រូវមុនរក្សាទុក។',ocrSection:'ផ្នែកអត្ថបទដែលស្គាល់',ocrPreview:'អត្ថបទ OCR មិនទាន់ផ្ទៀងផ្ទាត់'});
 
+ Object.assign(words.en,{stageAdd:'Stage section',stageHeading:'Staged OCR sections',stageHelp:'Arrange sections in reading order, then load them into one editable draft. Temporary: changing the file, clearing the preview or closing the library discards staged sections.',stageLoad:'Load combined draft',stageClear:'Clear staged sections',stageUp:'Move up',stageDown:'Move down',stageRemove:'Remove section',stageLimit:'Up to 6 sections, 2,500 characters and 80 lines in one draft.',stageDuplicate:'This section is already staged. Remove it first to replace it.',stageInvalid:'This section cannot be staged.',stageDiscard:'Discard the staged OCR sections?',stageTitle:'Combined OCR review',stageReady:'Combined OCR text loaded as an unsaved draft. Correct it before saving.',stageArea:'Area',stageRotation:'Rotation'});
+ Object.assign(words.km,{stageAdd:'រៀបចំផ្នែក',stageHeading:'ផ្នែក OCR ដែលបានរៀបចំ',stageHelp:'តម្រៀបផ្នែកតាមលំដាប់អាន រួចបញ្ចូលជាសេចក្តីព្រាងមួយដែលអាចកែបាន។ ប្តូរឯកសារ សម្អាតការមើលជាមុន ឬបិទបណ្ណាល័យនឹងលុបផ្នែកបណ្តោះអាសន្នទាំងនេះ។',stageLoad:'បញ្ចូលសេចក្តីព្រាងរួម',stageClear:'សម្អាតផ្នែកដែលរៀបចំ',stageUp:'ផ្លាស់ឡើង',stageDown:'ផ្លាស់ចុះ',stageRemove:'ដកផ្នែក',stageLimit:'រហូតដល់ ៦ ផ្នែក ២,៥០០ តួអក្សរ និង ៨០ បន្ទាត់ក្នុងសេចក្តីព្រាងមួយ។',stageDuplicate:'ផ្នែកនេះបានរៀបចំរួចហើយ។ ដកចេញមុនពេលជំនួស។',stageInvalid:'មិនអាចរៀបចំផ្នែកនេះបានទេ។',stageDiscard:'បោះបង់ផ្នែក OCR ដែលបានរៀបចំ?',stageTitle:'ការពិនិត្យ OCR រួម',stageReady:'បានបញ្ចូលអត្ថបទ OCR រួមជាសេចក្តីព្រាងមិនទាន់រក្សាទុក។ កែតម្រូវមុនរក្សាទុក។',stageArea:'តំបន់',stageRotation:'ការបង្វិល'});
  Object.assign(words.en,{regionSelect:'Select area',regionEdit:'Change area',regionClear:'Full image',regionHelp:'Drag on the preview or enter pixel coordinates.',regionX:'Left (px)',regionY:'Top (px)',regionW:'Width (px)',regionH:'Height (px)',regionApply:'Use area',regionCancel:'Cancel selection',regionInvalid:'Choose at least 16 × 16 px inside the image.',regionActive:'Selected area'});
  Object.assign(words.km,{regionSelect:'ជ្រើសតំបន់',regionEdit:'ប្តូរតំបន់',regionClear:'រូបភាពទាំងមូល',regionHelp:'អូសលើរូបភាព ឬបញ្ចូលទីតាំងភីកសែល។',regionX:'ឆ្វេង (px)',regionY:'លើ (px)',regionW:'ទទឹង (px)',regionH:'កម្ពស់ (px)',regionApply:'ប្រើតំបន់',regionCancel:'បោះបង់ការជ្រើស',regionInvalid:'ជ្រើសតំបន់យ៉ាងតិច ១៦ × ១៦ px ក្នុងរូបភាព។',regionActive:'តំបន់ដែលបានជ្រើស'});
  Object.assign(words.en,{imageInvert:'Invert colors',ocrProfile:'Text layout',ocrBlock:'Uniform text block',ocrPage:'Automatic page layout (experimental)',ocrLine:'Single line'});
@@ -206,12 +230,14 @@
   let current=null,items=[],selected=[],busy=false,semanticQuery=null,semanticExamined=0,indexMode=false,indexStale=0,indexed=[],indexKnown=false,currentPart=1,fileSections=[],filePart=0,fileReadId=0,fileReading=false,fileNotice='',fileError=false;
   let imageBitmap=null,imageReadId=0,imageInFlight=false,imageNotice='',imageError=false,imageRotation=0,imageContrast=false,imageInvert=false,imageZoom=false;
   let imageRegion=null,regionEditing=false,regionDrag=null;
+  let stagedOcr=[],renderedStage=null,renderedStageLang='';
   const regionKeys=['x','y','width','height'];
   let scanBytes=null,scanPages=0,scanPage=1,scanOperation=null;
   let ocrOperation=null,ocrSections=[],ocrPart=0,ocrNotice='',ocrError=false;
   const t=k=>(words[document.documentElement.lang==='km'?'km':'en'][k]||words.en[k]||k);
   const clean=()=>current?title.value===current.title&&body.value===current.body:!title.value&&!body.value;
   const confirmDiscard=()=>clean()||root.confirm(t('discard'));
+  const confirmStageDiscard=()=>!stagedOcr.length||root.confirm(t('stageDiscard'));
   function status(key='',error=false){$('status').textContent=key?t(key):'';$('status').dataset.error=String(error)}
   function basketStatus(key='',error=false){$('selection-notice').textContent=key?t(key):'';$('selection-notice').dataset.error=String(error)}
   function semanticStatus(key='',error=false){$('semantic-status').textContent=key?t(key):'';$('semantic-status').dataset.error=String(error)}
@@ -262,7 +288,7 @@
    return {x:(event.clientX-bounds.left)*canvas.width/bounds.width,y:(event.clientY-bounds.top)*canvas.height/bounds.height};
   }
   function clearImage(){
-   clearRegion();
+   stagedOcr=[];clearRegion();
    const prior=scanOperation;scanOperation=null;prior?.cancel();scanBytes=null;scanPages=0;scanPage=1;
    clearOcr();$('ocr-language').value=document.documentElement.lang==='km'?'khm':'eng';$('ocr-profile').value='block';
    imageReadId++;imageBitmap?.close();imageBitmap=null;imageRotation=0;imageContrast=false;imageInvert=false;imageZoom=false;imageNotice='';imageError=false;
@@ -302,6 +328,58 @@
    dialog.querySelector('section').setAttribute('aria-label',t('savedSources'));
    $('privacy').textContent=t(platform==='web'?'webPrivacy':'desktopPrivacy');
    $('semantic-help').textContent=t(!semanticEnabled?'semanticDisabled':platform==='web'?'semanticWebHelp':'semanticDesktopHelp');render();sync();
+  }
+  function stageCandidate(){
+   const section=ocrSections[ocrPart],canvas=$('image-canvas');
+   if(!section||!imageBitmap||regionEditing)return null;
+   return {text:section.text,page:scanBytes?scanPage:0,rotation:imageRotation,width:canvas.width,height:canvas.height,
+    region:imageRegion?{...imageRegion}:null,language:$('ocr-language').value,profile:$('ocr-profile').value,part:ocrPart+1,parts:ocrSections.length};
+  }
+  const stageLocked=()=>busy||!!ocrOperation||!!scanOperation||imageInFlight||regionEditing;
+  function stageAction(index,action){
+   if(stageLocked()||!stagedOcr[index])return;
+   const next=[...stagedOcr];
+   if(action==='remove')next.splice(index,1);
+   else {
+    const target=index+(action==='up'?-1:1);
+    if(target<0||target>=next.length)return;
+    [next[index],next[target]]=[next[target],next[index]];index=target;
+   }
+   stagedOcr=next;sync();
+   const list=$('stage-list'),item=list.children[Math.min(index,next.length-1)];
+   const focus=item?.querySelector('button[data-stage-action="'+action+'"]:not(:disabled)')||item?.querySelector('button:not(:disabled)');
+   (focus||(!$('ocr-stage').disabled?$('ocr-stage'):$('image-review').querySelector('summary'))).focus();
+  }
+  function syncStage(){
+   const locked=stageLocked(),candidate=stageCandidate();
+   let reason='';
+   if(candidate)try{composeOcrStage([...stagedOcr,candidate])}catch(e){reason=['stageLimit','stageDuplicate'].includes(e.code)?e.code:'stageInvalid'}
+   $('ocr-stage').disabled=locked||!candidate||!!reason;
+   $('stage-add-status').textContent=reason?t(reason):'';
+   $('stage-panel').hidden=!stagedOcr.length;
+   const lang=document.documentElement.lang,list=$('stage-list');
+   if(renderedStage!==stagedOcr||renderedStageLang!==lang){
+    renderedStage=stagedOcr;renderedStageLang=lang;list.replaceChildren();
+    if(stagedOcr.length){
+     const c=composeOcrStage(stagedOcr);
+     $('stage-count').textContent=stagedOcr.length+'/'+OCR_STAGE_MAX+' · '+c.chars+'/2500 '+t('characters')+' · '+c.lines+'/80 '+t('lines');
+     stagedOcr.forEach((e,index)=>{
+      const row=document.createElement('li'),info=document.createElement('p'),preview=document.createElement('pre'),actions=document.createElement('div');
+      row.className='knowledge-stage-item';info.className='knowledge-caption';
+      const area=e.region?t('stageArea')+' ('+e.region.x+', '+e.region.y+') '+e.region.width+' × '+e.region.height+' px':t('regionClear');
+      info.textContent=(e.page?t('scanPage')+' '+e.page:t('ocrSource'))+' · '+area+' · '+t('stageRotation')+' '+e.rotation*90+'° · '+t(e.language==='eng'?'ocrEnglish':'ocrKhmer')+' · '+e.part+'/'+e.parts;
+      preview.className='knowledge-preview';preview.textContent=e.text;preview.tabIndex=0;
+      actions.className='knowledge-actions';
+      for(const [action,label] of [['up','stageUp'],['down','stageDown'],['remove','stageRemove']]){
+       const button=document.createElement('button');button.type='button';button.className='knowledge-button';button.dataset.stageAction=action;button.textContent=t(label);button.setAttribute('aria-label',t(label)+' '+(index+1));
+       button.addEventListener('click',()=>stageAction(index,action));actions.append(button);
+      }
+      row.append(info,preview,actions);list.append(row);
+     });
+    }else $('stage-count').textContent='';
+   }
+   [...list.children].forEach((row,index)=>{for(const button of row.querySelectorAll('button'))button.disabled=locked||(button.dataset.stageAction==='up'&&index===0)||(button.dataset.stageAction==='down'&&index===stagedOcr.length-1)});
+   $('stage-clear').disabled=locked||!stagedOcr.length;$('stage-load').disabled=locked||!stagedOcr.length;
   }
   function sync(){
    const text=normalized(body.value);$('count').textContent=[...text].length+'/2500 '+t('characters')+' · '+(text?text.split('\n').length:0)+'/80 '+t('lines');
@@ -371,6 +449,7 @@
    $('ocr-prev').disabled=busy||!recognized||ocrPart<=0;
    $('ocr-next').disabled=busy||!recognized||ocrPart>=ocrSections.length-1;
    $('ocr-load').disabled=busy||!recognized;
+   syncStage();
    $('copy').disabled=busy||!readDraft();
    $('save').disabled=busy||!titleValid(title.value)||!bodyValid(body.value)||(current&&clean());
    $('use').disabled=busy||!current||!clean();
@@ -431,7 +510,7 @@
    finally{busy=false;sync()}
   }
   function close(){
-   if(!busy&&confirmDiscard()){clearImage();dialog.close()}
+   if(!busy&&confirmDiscard()&&confirmStageDiscard()){clearImage();dialog.close()}
   }
   open.addEventListener('click',()=>{
    if(!canOpen()||dialog.open)return;
@@ -443,7 +522,7 @@
   dialog.addEventListener('close',()=>{if(dialog.open)return;clearImage();clearFile();current=null;items=[];selected=[];title.value='';body.value='';query.value='';$('list').replaceChildren();status();basketStatus();clearSemantic();renderBasket();});
   $('image-input').addEventListener('change',async()=>{
    const file=$('image-input').files?.[0];$('image-input').value='';
-   if(!file||busy||imageInFlight||!dialog.open)return;
+   if(!file||busy||imageInFlight||!dialog.open||!confirmStageDiscard())return;
    clearImage();$('image-review').open=true;
    const readId=++imageReadId;imageInFlight=true;imageStatus('imageReading');
    const isCurrent=()=>readId===imageReadId&&dialog.open;
@@ -474,7 +553,7 @@
   });
   $('scan-prev').addEventListener('click',()=>{if(!busy&&scanPage>1)loadScanPage(scanPage-1)});
   $('scan-next').addEventListener('click',()=>{if(!busy&&scanPage<scanPages)loadScanPage(scanPage+1)});
-  $('image-clear').addEventListener('click',()=>{if(!busy){clearImage();sync()}});
+  $('image-clear').addEventListener('click',()=>{if(!busy&&confirmStageDiscard()){clearImage();sync()}});
   $('image-rotate').addEventListener('click',()=>{if(!busy&&imageBitmap&&!ocrOperation){clearOcr();clearRegion();imageRotation=(imageRotation+1)%4;drawImage();sync()}});
   $('image-contrast').addEventListener('click',()=>{if(!busy&&imageBitmap&&!ocrOperation){clearOcr();imageContrast=!imageContrast;sync()}});
   $('image-invert').addEventListener('click',()=>{if(!busy&&imageBitmap&&!ocrOperation){clearOcr();imageInvert=!imageInvert;sync()}});
@@ -537,6 +616,16 @@
   });
   $('ocr-prev').addEventListener('click',()=>{if(!busy&&ocrPart>0){ocrPart--;sync()}});
   $('ocr-next').addEventListener('click',()=>{if(!busy&&ocrPart<ocrSections.length-1){ocrPart++;sync()}});
+  $('ocr-stage').addEventListener('click',()=>{
+   const candidate=stageCandidate();if(stageLocked()||!candidate)return;
+   try{const next=[...stagedOcr,candidate];composeOcrStage(next);stagedOcr=next;sync();$('stage-heading').focus()}catch{sync()}
+  });
+  $('stage-clear').addEventListener('click',()=>{if(!stageLocked()&&stagedOcr.length&&confirmStageDiscard()){stagedOcr=[];sync();(!$('ocr-stage').disabled?$('ocr-stage'):$('image-review').querySelector('summary')).focus()}});
+  $('stage-load').addEventListener('click',()=>{
+   if(stageLocked()||!stagedOcr.length||!confirmDiscard())return;
+   const combined=composeOcrStage(stagedOcr),count=stagedOcr.length;stagedOcr=[];
+   reset(combined.text);title.value=t('stageTitle')+' · '+count;status('stageReady');sync();body.focus();
+  });
   $('ocr-load').addEventListener('click',()=>{
    const section=ocrSections[ocrPart];if(busy||!section||!confirmDiscard())return;
    reset(section.text);title.value=(scanBytes?t('scanPage')+' '+scanPage:t('ocrSource'))+(imageRegion?' · '+t('regionActive'):'')+' · '+(ocrPart+1)+'/'+ocrSections.length;status('ocrDraft');sync();body.focus();
@@ -655,7 +744,7 @@
   $('passage-next').addEventListener('click',()=>{if(!busy&&current&&currentPart<passageWindows(current.body).length){currentPart++;sync()}});
   $('clear-selection').addEventListener('click',()=>{if(!busy){selected=[];basketStatus();renderBasket()}});
   const useSelection=(question=null,action=null)=>{
-   if(busy||!selected.length||!confirmDiscard())return;
+   if(busy||!selected.length||!confirmDiscard()||!confirmStageDiscard())return;
    void run(async()=>{
     const result=await transport.selection(selected.map(({id,revision})=>({id,revision})));
     const draft=reviewedSelection(selected,result.sources);
@@ -680,12 +769,12 @@
   $('use-selection').addEventListener('click',()=>useSelection());
   $('use-qa').addEventListener('click',()=>{if(semanticQuery!==null)useSelection(semanticQuery)});
   $('use').addEventListener('click',()=>{
-   if(busy||!current||!clean())return;
+   if(busy||!current||!clean()||!confirmStageDiscard())return;
    if(useDraft(current.body,t('replace'))){dialog.close();root.requestAnimationFrame(focusDraft)}
   });
   translate();
   new MutationObserver(translate).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  }
- const api=Object.freeze({mount,bodyValid,titleValid,composeSelection,reviewedSelection,passageWindows,bestPart,evidencePicks,prepareEvidence,serializeEvidence,reviewFile,reviewPdfPages});
+ const api=Object.freeze({mount,bodyValid,titleValid,composeSelection,reviewedSelection,passageWindows,bestPart,evidencePicks,prepareEvidence,serializeEvidence,reviewFile,reviewPdfPages,composeOcrStage});
  root.SamithKnowledgeLibrary=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(globalThis);

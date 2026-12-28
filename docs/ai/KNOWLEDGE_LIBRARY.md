@@ -456,3 +456,35 @@ image upload or automatic model request. Existing limits are unchanged.
 
 This experimental tool does not guarantee handwriting, multicolumn reading
 order or exact Khmer transcription. See OCR_FEASIBILITY.md and RELEASE_GATES.md.
+
+## Phase 5C3H6: stage separate recognized sections
+
+1. Open a single image or simple scanned PDF; use the selected-area or
+   whole-image workflow. Choose one language and layout for each explicit
+   recognition operation. Review the unverified OCR preview, then click
+   **Stage section** for the currently displayed result part.
+2. Change the area, settings or page and recognize another part manually.
+   Staging retains only the recognized text and temporary page/rotation/
+   region/language/layout/part metadata; it does not preserve extra
+   images or decoded canvases. Staged items remain available across
+   page navigation, even when a subsequent page is unsupported.
+3. Use Move up / Move down / Remove section to choose reading order.
+   A duplicate position (same oriented page, bounds and result part) is
+   rejected; remove the earlier item to replace it. Overlapping different
+   selections are not automatically deduplicated. Maximum six sections,
+   2,500 Unicode code points and 80 lines total including blank-line
+   separators. An over-limit addition is disabled rather than truncating.
+4. Choose **Load combined draft** to join staged text in exactly the
+   selected order, separated by two LF characters. Confirm replacement
+   if the existing editable draft has changes. Cancel retains both.
+   A successful load consumes the temporary queue and creates an unsaved,
+   editable source; metadata stays out of the combined text. Correct
+   every line and explicitly save only when ready.
+5. Clear staged sections with confirmation, or clear the preview/change
+   the file/close the library with confirmation. The queue never persists
+   across files, sessions or platforms and never triggers storage, IPC,
+   inference or uploads. An already loaded editable draft follows the
+   existing draft rules and is not erased by clearing image review.
+
+No automatic batch OCR, reading-order detection, handwriting accuracy
+claim, extra runtime dependencies or version increment.

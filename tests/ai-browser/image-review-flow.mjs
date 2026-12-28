@@ -141,6 +141,10 @@ export async function reviewImage(page){
   await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
   await expect(k('ocr-preview')).toContainText('Synthetic document review');
   await k('ocr-preview').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-english-preview.png')});
+  const pageOneText=await k('ocr-preview').textContent();
+  await expect(k('ocr-stage')).toBeEnabled();await k('ocr-stage').click();
+  await expect(k('stage-list').locator('li')).toHaveCount(1);await expect(k('ocr-stage')).toBeDisabled();
+  await expect(k('stage-add-status')).toContainText('already staged');
   await k('scan-next').click();
   await expect(k('scan-position')).toHaveText('Scanned PDF page 2 of 3');
   await expect(k('image-status')).toContainText('Scan page ready',{timeout:15000});
@@ -149,10 +153,24 @@ export async function reviewImage(page){
   await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
   await expect(k('ocr-preview')).toContainText('សូមអរគុណ');
   await k('ocr-preview').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-khmer-preview.png')});
+  const pageTwoText=await k('ocr-preview').textContent();
+  await k('ocr-stage').click();await expect(k('stage-list').locator('li')).toHaveCount(2);
   await k('ocr-load').click();await expect(k('title')).toHaveValue('Scanned PDF page 2 · 1/1');
   expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
   await k('scan-next').click();await expect(k('image-status')).toContainText('not a supported simple image scan',{timeout:15000});
   await expect(k('image-canvas')).toHaveAttribute('width','1');await expect(k('scan-next')).toBeDisabled();
+  // The queue survives even an unsupported page; reorder explicitly, then load a single draft.
+  await expect(k('stage-panel')).toBeVisible();
+  await k('stage-list').locator('[data-stage-action="up"]').nth(1).click();
+  await expect(k('stage-list').locator('li').first()).toContainText('Scanned PDF page 2');
+  await expect(k('stage-count')).toContainText('2/6');
+  await k('stage-panel').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-staged-review.png')});
+  page.once('dialog',d=>d.dismiss());await k('stage-load').click();await expect(k('stage-list').locator('li')).toHaveCount(2);
+  page.once('dialog',d=>d.accept());await k('stage-load').click();
+  await expect(k('stage-panel')).toBeHidden();await expect(k('title')).toHaveValue('Combined OCR review · 2');
+  await expect(k('body')).toHaveValue(pageTwoText+'\n\n'+pageOneText);
+  expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
+
   await k('scan-prev').click();await expect(k('image-status')).toContainText('Scan page ready',{timeout:15000});
   const cancelled=await page.evaluate(async bytes=>{const op=SamithScanPdf.start(new Uint8Array(bytes),1);op.cancel();return op.promise.catch(error=>error.code)},Array.from(scans.scanPdf()));
   expect(cancelled).toBe('pdfCancelled');
@@ -171,11 +189,15 @@ export async function reviewImage(page){
   await k('ocr-language').selectOption('eng');await k('ocr-profile').selectOption('line');await k('ocr-start').click();
   await expect(k('ocr-status')).toContainText('Recognition complete',{timeout:35000});
   await expect(k('ocr-preview')).toHaveText('Synthetic document review');
-  await expect(k('title')).toHaveValue('Scanned PDF page 2 · 1/1');
+  await expect(k('title')).toHaveValue('Combined OCR review · 2');
+  await k('ocr-stage').click();await expect(k('stage-list').locator('li')).toHaveCount(1);
+  page.once('dialog',d=>d.dismiss());await k('stage-clear').click();await expect(k('stage-panel')).toBeVisible();
+  await k('stage-list').locator('[data-stage-action="remove"]').click();await expect(k('stage-panel')).toBeHidden();
+
   await k('region-status').scrollIntoViewIfNeeded();await page.screenshot({path:test.info().outputPath('scan-region-preview.png')});
   await k('region-clear').click();await expect(k('region-status')).toBeHidden();await expect(k('ocr-result')).toBeHidden();
   await k('image-clear').click();await expect(k('scan-controls')).toBeHidden();await expect(k('ocr-result')).toBeHidden();
-  await expect(k('title')).toHaveValue('Scanned PDF page 2 · 1/1');expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
+  await expect(k('title')).toHaveValue('Combined OCR review · 2');expect(writes).toHaveLength(2);expect(inference).toHaveLength(0);
   // Discard the unsaved scan draft, then reopen the saved source for deletion.
   page.once('dialog',d=>d.accept());await k('list button').first().click();await expect(k('delete')).toBeEnabled();
   // Clear already reset and closed the preview; do not click its hidden button again.

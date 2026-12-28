@@ -46,3 +46,8 @@ Phase 5C3H5: select a bounded area in the current image or simple scanned
 PDF using a drag rectangle or accessible pixel coordinates. Recognize just
 the selected region, with explicit review and save. The existing scan
 decoder is also exercised with an original rotated RGB JPEG PDF fixture.
+
+Phase 5C3H6: temporarily stage separately recognized sections from one
+image or supported scanned PDF, arrange reading order, remove unwanted
+sections, and explicitly load one editable combined draft. The existing
+source limits still apply; no automatic batch recognition or file storage.

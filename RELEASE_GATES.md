@@ -79,3 +79,13 @@ coordinates, draft preservation, and actual recognition on a rotated RGB
 JPEG PDF. Compare column and line benchmark results without claiming general
 accuracy improvement. Review real documents and total resource consumption
 on physical devices and hosted Web before production release.
+
+Multi-region review pilot: verify explicit staging only, duplicate
+rejection, six-section / 2,500-character / 80-line combined limits (including
+blank-line separators), manual ordering, removal and confirmed discard.
+Retain staged text across scan-page changes, but never carry it into a
+different original file. Cancelled discard or draft replacement must be
+non-destructive. Loading a combined draft consumes the temporary queue,
+not the user's saved sources. Confirm no automatic storage, model call,
+source-file transfer, extra workers or widened permissions. Real-document
+quality and physical-host resource acceptance remain separate gates.

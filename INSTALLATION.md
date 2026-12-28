@@ -101,3 +101,9 @@ worker assets; no additional service, package, migration, permissions or
 model download is required for region selection. Choose **Select area** in
 image/scanned PDF review, drag or enter pixel coordinates, apply, and
 recognize locally. Full image restores the previous whole-image workflow.
+
+Phase 5C3H6 needs no new packages, services, migrations, model data or
+worker permissions. In image/scanned PDF review, recognize each area or
+page manually, choose **Stage section**, arrange the temporary queue,
+and choose **Load combined draft**. Correct the draft before explicitly
+saving. The queue is local to the current review and is not persisted.
