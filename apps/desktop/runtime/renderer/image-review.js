@@ -102,6 +102,8 @@
   const swap=rotation%2===1;
   canvas.width=swap?bitmap.height:bitmap.width;canvas.height=swap?bitmap.width:bitmap.height;
   const ctx=canvas.getContext('2d');if(!ctx)fail('imageInvalid');
+  // Composite onto white so invert/contrast preview matches OCR luminance, including transparency.
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(rotation*Math.PI/2);
   ctx.drawImage(bitmap,-bitmap.width/2,-bitmap.height/2);
  }

@@ -89,3 +89,9 @@ scripts/workers, no connect permission, no WASM exception). Do not widen
 the page CSP. Standard local Chromium/Electron worker and OffscreenCanvas
 support is required; unsupported browsers/pages fail closed. Native
 packages include their own scan worker and do not contact the hosted app.
+
+
+Phase 5C3H4 requires no additional package, migration, traineddata, permission
+or runtime service. The separately prepared Web and native bundles contain
+the same fixed recognition-layout options. The synthetic benchmark is a
+source-only developer tool, not a required installation step.

@@ -405,3 +405,27 @@ may allocate internally before these checks; these are not a total process
 memory guarantee. OCR retains the existing 30-second deadline and 256 MiB
 WASM limit. No automatic all-page OCR, layout extraction, handwriting claim
 or guaranteed OCR accuracy. No new dependencies or version increment.
+
+
+## Phase 5C3H4: recognition layout and image adjustments
+
+In **Review image or scanned PDF**, rotate a sideways document and use High
+contrast or Invert colors when helpful. Invert is primarily for light text
+on a dark background; it changes the preview and the grayscale bytes used
+by the local engine, not the source file. Transparent pixels are composited
+on white before adjustment. Select English or Khmer, and choose one layout:
+
+- Uniform text block: default, for a simple block of lines.
+- Automatic page layout (experimental): attempt automatic segmentation; reading
+  order and multicolumn accuracy are not guaranteed.
+- Single line: use only on a preview containing one text line.
+
+Click Recognize text. Change language, layout, rotation, contrast or inversion
+to clear stale recognition and try again. Selecting a new image resets
+the layout and adjustments. Changing the scan page clears its pixels and
+recognition, resets rotation/contrast/inversion, and keeps the language and
+layout. The editable draft you explicitly loaded is not overwritten or saved
+by these actions. Review every result, particularly Khmer combining marks,
+names and numbers. No handwriting or layout fidelity claim; use manual
+transcription or a locally cropped source for difficult columns. No original
+image upload or automatic model request. Existing limits are unchanged.

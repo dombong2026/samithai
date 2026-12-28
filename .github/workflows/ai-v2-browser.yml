@@ -69,6 +69,8 @@ jobs:
           done
           curl --silent --fail http://127.0.0.1:8000/register >/dev/null
           SAMITH_AI_EXTERNAL_TEST_SERVER=1 timeout --signal=TERM --kill-after=10s 420s npx playwright test -c playwright.ai-v2.config.mjs
+      - name: Measure synthetic document recognition with the actual Web bundle
+        run: node scripts/evaluate-local-ocr.cjs web
       - name: Upload verified workspace screenshots
         if: success()
         uses: actions/upload-artifact@v4

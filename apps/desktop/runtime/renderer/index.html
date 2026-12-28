@@ -206,6 +206,7 @@
                         <div class="knowledge-actions">
                             <button type="button" id="knowledge-image-rotate" class="knowledge-button" data-knowledge-label="imageRotate">Rotate 90°</button>
                             <button type="button" id="knowledge-image-contrast" class="knowledge-button" data-knowledge-label="imageContrast" aria-pressed="false">High contrast</button>
+                            <button type="button" id="knowledge-image-invert" class="knowledge-button" data-knowledge-label="imageInvert" aria-pressed="false">Invert colors</button>
                             <button type="button" id="knowledge-image-zoom" class="knowledge-button" data-knowledge-label="imageZoom" aria-pressed="false">Actual size</button>
                             <button type="button" id="knowledge-image-draft" class="knowledge-button" data-knowledge-label="imageDraft">Start transcription</button>
                         </div>
@@ -215,7 +216,13 @@
                                 <option value="eng" data-knowledge-label="ocrEnglish">English</option>
                                 <option value="khm" data-knowledge-label="ocrKhmer">Khmer</option>
                             </select>
-                            <p class="knowledge-caption" data-knowledge-label="ocrHelp">Experimental local OCR. Review every line before saving. No model request or upload.</p>
+                            <label for="knowledge-ocr-profile" data-knowledge-label="ocrProfile">Text layout</label>
+                            <select id="knowledge-ocr-profile" class="knowledge-button">
+                                <option value="block" data-knowledge-label="ocrBlock">Uniform text block</option>
+                                <option value="page" data-knowledge-label="ocrPage">Automatic page layout (experimental)</option>
+                                <option value="line" data-knowledge-label="ocrLine">Single line</option>
+                            </select>
+                            <p class="knowledge-caption" data-knowledge-label="ocrHelp">Choose a layout and adjust the preview if needed. OCR runs locally; verify every line before saving.</p>
                             <div class="knowledge-actions">
                                 <button type="button" id="knowledge-ocr-start" class="knowledge-button knowledge-primary" data-knowledge-label="ocrStart">Recognize text</button>
                                 <button type="button" id="knowledge-ocr-cancel" class="knowledge-button" data-knowledge-label="ocrCancel" hidden>Cancel OCR</button>
