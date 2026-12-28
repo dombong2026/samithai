@@ -158,6 +158,43 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.locator('#ai-task-mode').selectOption('assistant');
   if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
   await page.locator('#knowledge-open').click();
+  let semanticCalls=0;
+  const countSemantic=request=>{if(request.method()==='POST'&&request.url().endsWith('/knowledge/semantic'))semanticCalls++};
+  page.on('request',countSemantic);
+  await page.locator('#knowledge-search').fill('policy change');
+  await expect(page.locator('#knowledge-semantic')).toBeEnabled();
+  page.once('dialog',d=>d.dismiss());
+  await page.locator('#knowledge-semantic').click();
+  expect(semanticCalls).toBe(0);
+  page.once('dialog',d=>d.accept());
+  const ranked=page.waitForResponse(r=>r.url().endsWith('/knowledge/semantic')&&r.request().method()==='POST');
+  await page.locator('#knowledge-semantic').click();
+  const rankedResponse=await ranked;
+  expect(rankedResponse.status()).toBe(200);
+  expect(rankedResponse.request().postDataJSON()).toEqual({query:'policy change'});
+  const rankedData=await rankedResponse.json();
+  expect(rankedData.examined).toBe(2);
+  expect(rankedData.sources.map(s=>s.title)).toEqual(['Reviewed source','Revised second source']);
+  expect(rankedData.sources.every(s=>!Object.hasOwn(s,'body'))).toBe(true);
+  expect(rankedData).not.toHaveProperty('embeddings');
+  expect(semanticCalls).toBe(1);page.off('request',countSemantic);
+  await expect(page.locator('#knowledge-list button')).toHaveText(['Reviewed source','Revised second source']);
+  for(const name of ['Reviewed source','Revised second source']){
+    await page.locator('#knowledge-list').getByRole('button',{name,exact:true}).click();
+    await page.locator('#knowledge-add').click();
+  }
+  await expect(page.locator('#knowledge-use-qa')).toBeEnabled();
+  await expect(page.locator('#knowledge-semantic-question')).toContainText('policy change');
+  await page.screenshot({path:test.info().outputPath('semantic-knowledge-preview.png')});
+  await page.locator('#knowledge-use-qa').click();
+  await expect(page.locator('#knowledge-dialog')).toBeHidden();
+  await expect(page.locator('#ai-task-primary')).toHaveValue('ask');
+  await expect(page.locator('#ai-document-question')).toHaveValue('policy change');
+  await expect(page.locator('#ai-prompt')).toHaveValue(['--- Source 1: "Reviewed source" ---',excerpt,'','--- Source 2: "Revised second source" ---','Second reviewed excerpt'].join('\n'));
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
+  await page.locator('#ai-task-mode').selectOption('assistant');
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  await page.locator('#knowledge-open').click();
   for(const name of ['Reviewed source','Revised second source']){
     await page.locator('#knowledge-list').getByRole('button',{name,exact:true}).click();
     await expect(page.locator('#knowledge-delete')).toBeEnabled();

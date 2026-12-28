@@ -40,7 +40,8 @@ Existing production data and private files remain untouched by source cleanup. A
 | 5B3A | Private keyword search across saved titles, prompts and replies; reuse message as unsent draft; text/Markdown/JSON export | Web owner-scoped POST and validation; local desktop search; no inference, schema change, new dependency, synchronization or original file access. See WORKSPACE_HISTORY.md. |
 | 5C1 | Private knowledge library: bounded reviewed excerpts, literal search, edit/delete and explicit Documents draft reuse | Encrypted account storage on Web; separate OS-protected file on each desktop; no automatic inference, schema change is additive. See KNOWLEDGE_LIBRARY.md. |
 | 5C2 | Explicit selection of up to three saved sources, labeled draft, source line ranges, shared document budget and revision-checked snapshot | Same-origin account-scoped Web read; local native IPC; no partial selection, model request until explicit Run, migration or dependency. See KNOWLEDGE_LIBRARY.md. |
-| 5C3 | Semantic retrieval, opt-in embeddings and richer export | Tenant/local isolation, explicit consent, index deletion, documented privacy and model evaluation |
+| 5C3A | Explicit bounded semantic ranking and reviewed Q&A draft | Up to 12 recent excerpts, separate hosted flag off by default, fixed installed embedding model, no index or automatic inference; see KNOWLEDGE_LIBRARY.md. |
+| 5C3B | Review durable opt-in retrieval index, chunking, evaluation and richer export | Tenant/local isolation, explicit consent, index deletion/rebuild and documented privacy; not implemented. |
 | 6 | Optional creative/voice/agent capabilities | Only after scoped approval, permission/audit/security review |
 | 7 | Actual hosted inference/gpu capacity, backup/restore, SMTP, legal/privacy, signed native builds and controlled deployment | All release gates; no implicit live activation or production changes |
 

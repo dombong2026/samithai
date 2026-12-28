@@ -115,7 +115,7 @@
 </div>
 <dialog id="knowledge-dialog" class="knowledge-dialog" aria-labelledby="knowledge-heading">
     <header class="knowledge-heading"><h2 id="knowledge-heading" data-knowledge-label="heading">Private knowledge library</h2><button type="button" id="knowledge-close" class="knowledge-button" data-knowledge-label="close">Close</button></header>
-    <p data-knowledge-label="description">Save reviewed text excerpts for later document analysis. Nothing is sent to AI until you run a task.</p>
+    <p data-knowledge-label="description">Save reviewed text excerpts for later document analysis. AI processing requires an explicit action.</p>
     <div class="knowledge-grid">
         <section class="knowledge-panel" aria-label="Saved sources">
             <button type="button" id="knowledge-new" class="knowledge-button" data-knowledge-label="new">New source</button>
@@ -125,6 +125,9 @@
                     <input id="knowledge-search" type="search" maxlength="200" autocomplete="off">
                     <button type="submit" id="knowledge-find" class="knowledge-button" data-knowledge-label="find">Search</button>
                 </div>
+                <button type="button" id="knowledge-semantic" class="knowledge-button" data-knowledge-label="semantic" disabled>Search by meaning</button>
+                <p id="knowledge-semantic-help" class="knowledge-caption"></p>
+                <p id="knowledge-semantic-status" class="knowledge-caption" role="status"></p>
             </form>
             <p id="knowledge-list-status" class="knowledge-caption" role="status"></p>
             <div id="knowledge-list" class="knowledge-list"></div>
@@ -133,8 +136,10 @@
                 <p id="knowledge-selection-count" class="knowledge-caption" role="status"></p>
                 <ol id="knowledge-selection-list" class="knowledge-selection-list"></ol>
                 <p class="knowledge-caption" data-knowledge-label="selectionHelp">Choose up to three saved sources. Titles and excerpts share the document limit.</p>
+                <p id="knowledge-semantic-question" class="knowledge-caption" hidden></p>
                 <div class="knowledge-actions">
                     <button type="button" id="knowledge-use-selection" class="knowledge-button knowledge-primary" data-knowledge-label="useSelected">Use selected sources</button>
+                    <button type="button" id="knowledge-use-qa" class="knowledge-button knowledge-primary" data-knowledge-label="qa" hidden>Prepare Q&amp;A draft</button>
                     <button type="button" id="knowledge-clear-selection" class="knowledge-button" data-knowledge-label="clearSelected">Clear selection</button>
                 </div>
                 <p id="knowledge-selection-notice" class="knowledge-caption" role="status"></p>

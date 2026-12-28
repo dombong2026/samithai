@@ -1,15 +1,21 @@
 'use strict';
 // CI fixture only: fixed loopback HTTP protocol, no model, no external network.
 const http=require('node:http');
-const name='test:local';
+const name='test:local',embedding='bge-m3:latest';
 const server=http.createServer((req,res)=>{
     if(req.url==='/api/tags'&&req.method==='GET'){
-        res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({models:[{name,size:10}]}));return;
+        res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({models:[{name,size:10},{name:embedding,size:100}]}));return;
     }
-    if(req.method!=='POST'||!['/api/show','/api/chat'].includes(req.url)){res.writeHead(404);res.end();return;}
+    if(req.method!=='POST'||!['/api/show','/api/chat','/api/embed'].includes(req.url)){res.writeHead(404);res.end();return;}
     let raw='';req.on('data',chunk=>{raw+=chunk;if(raw.length>100000)req.destroy();});
     req.on('end',()=>{
         let body;try{body=JSON.parse(raw);}catch{res.writeHead(400);res.end();return;}
+        if(body.model===embedding&&req.url==='/api/show'){res.end(JSON.stringify({capabilities:['embedding']}));return;}
+        if(body.model===embedding&&req.url==='/api/embed'){
+            const inputs=['policy change','Reviewed source\nFixture decision <img src=x onerror=alert(1)>\nខ្មែរ','Revised second source\nSecond reviewed excerpt'];
+            if(body.truncate!==false||body.keep_alive!=='0s'||!Array.isArray(body.input)||body.input.length!==3||body.input[0]!==inputs[0]||!inputs.slice(1).every(x=>body.input.includes(x))){res.writeHead(400);res.end();return;}
+            res.end(JSON.stringify({model:embedding,embeddings:body.input.map((x,i)=>i===0||x===inputs[1]?[1,0]:[0,1])}));return;
+        }
         if(body.model!==name){res.writeHead(400);res.end();return;}
         if(req.url==='/api/show'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({capabilities:['completion']}));return;}
         if(!body.stream||!Array.isArray(body.messages)){res.writeHead(400);res.end();return;}

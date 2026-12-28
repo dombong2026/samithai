@@ -463,18 +463,19 @@
         return copy.knowledgeUrl+'/'+encodeURIComponent(id);
     };
     globalThis.SamithKnowledgeLibrary.mount({
-        platform:'web',canOpen:()=>!locked()&&!checking&&!historyLoading&&!readingDocument,
+        platform:'web',semanticEnabled:copy.knowledgeSemanticEnabled==='true',canOpen:()=>!locked()&&!checking&&!historyLoading&&!readingDocument,
         readDraft:()=>docMode()&&!readingDocument&&docValid(prompt.value)?docText(prompt.value):null,
-        useDraft:(body,confirmation,compare=false)=>{
+        useDraft:(body,confirmation,compare=false,question=null)=>{
             if(locked()||readingDocument||checking||historyLoading||!docValid(body))return false;
             if(hasDraft()&&!window.confirm(confirmation))return false;
-            taskMode.value='document';renderTask(true);if(compare)taskPrimary.value='compare';documentQuestion.value='';prompt.value=body;
+            taskMode.value='document';renderTask(true);if(question!==null)taskPrimary.value='ask';else if(compare)taskPrimary.value='compare';documentQuestion.value=question??'';prompt.value=body;
             notice(documentStatus,taskLabels.document.loaded);sync();if(mobile.matches)collapse(true);return true;
         },focusDraft:()=>prompt.focus({preventScroll:true}),
         transport:{
             list:q=>q?json(copy.knowledgeUrl+'/search','POST',{query:q}):json(copy.knowledgeUrl),
             show:id=>json(knowledgeEndpoint(id)),
             selection:picks=>json(copy.knowledgeUrl+'/selection','POST',{sources:picks}),
+            semantic:q=>json(copy.knowledgeUrl+'/semantic','POST',{query:q}),
             create:(title,body)=>json(copy.knowledgeUrl,'POST',{title,body}),
             update:(id,revision,title,body)=>json(knowledgeEndpoint(id),'PATCH',{revision,title,body}),
             remove:(id,revision)=>json(knowledgeEndpoint(id),'DELETE',{revision})

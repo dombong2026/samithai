@@ -28,3 +28,8 @@
 .knowledge-selection-list strong{display:block;font-size:13px;line-height:1.4}
 .knowledge-selection-list small{display:block;font-size:11px;color:var(--muted);margin-top:3px}
 .knowledge-selection-list button{flex-shrink:0;font-size:12px}
+
+.knowledge-panel-search{display:grid;gap:8px}
+#knowledge-semantic{width:100%}
+#knowledge-semantic-status:empty,#knowledge-selection-notice:empty{display:none}
+#knowledge-semantic-question{overflow-wrap:anywhere}

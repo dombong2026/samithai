@@ -60,6 +60,7 @@ test('real HTTP transport: fixed loopback, UTF-8 split NDJSON, redirects, invali
     const server=http.createServer((req,res)=>{
         requested.push({url:req.url,host:req.headers.host});
         if(req.url==='/api/tags'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(models));}
+        else if(req.url==='/api/embed'){res.end(JSON.stringify({model:'bge-m3:latest',embeddings:[[1,0],[0,1]]}));}
         else if(req.url==='/api/chat'){
             let raw='';req.on('data',c=>raw+=c);req.on('end',()=>{
                 const body=JSON.parse(raw);res.writeHead(200,{'Content-Type':'application/x-ndjson'});
@@ -74,6 +75,7 @@ test('real HTTP transport: fixed loopback, UTF-8 split NDJSON, redirects, invali
     t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
     const client=createOllama();
     assert.equal((await client.list()).length,2);
+    assert.deepEqual(await requestJson('/api/embed',{model:'bge-m3:latest',input:['query','source']}),{model:'bge-m3:latest',embeddings:[[1,0],[0,1]]});
     await assert.rejects(()=>requestJson('/api/show',{model:'test:local'}),{code:'unavailable'});
     await assert.rejects(()=>requestJson('https://samithai.com/'),{code:'invalid'});
     await assert.rejects(()=>requestStream('/api/pull',{},()=>{}),{code:'unavailable'});

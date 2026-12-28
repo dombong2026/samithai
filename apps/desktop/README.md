@@ -34,3 +34,5 @@ Use **Search conversations** in the sidebar to find saved title or message text,
 The private knowledge library stores bounded reviewed excerpts in a separate local file; Web is not required. See [Knowledge library](../../docs/ai/KNOWLEDGE_LIBRARY.md).
 
 Phase 5C2 adds revision-checked selection and comparison of up to three local knowledge excerpts, with labeled unsent draft and no Web dependency.
+
+Phase 5C3A: optional meaning search ranks only up to 12 recent local saved excerpts after explicit consent. It requires an independently installed, approved local `bge-m3:latest` model; no automatic download, persisted vectors or Web access. See [usage and limits](../../docs/ai/KNOWLEDGE_LIBRARY.md).

@@ -31,7 +31,7 @@ jobs:
           php artisan key:generate --force
           php artisan migrate --force
       - name: Focused Laravel workspace contract tests (release audit remains mandatory separately)
-        run: php artisan test --filter='AiWorkspaceTest|AiConversationTest|AiKnowledgeTest'
+        run: php artisan test --filter='AiWorkspaceTest|AiConversationTest|AiKnowledgeTest|AiSemanticSearchTest'
       - name: Check independent workspace JavaScript
         run: |
           node --check public/assets/ai-v2.js
@@ -48,7 +48,7 @@ jobs:
           fixture=$!
           (
             cd public
-            exec setsid env SAMITH_AI_V2_ENABLED=true SAMITH_AI_V2_MODELS=test:local PHP_CLI_SERVER_WORKERS=4 CACHE_STORE=database php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
+            exec setsid env SAMITH_AI_V2_ENABLED=true SAMITH_AI_V2_SEMANTIC_ENABLED=true SAMITH_AI_V2_MODELS=test:local PHP_CLI_SERVER_WORKERS=4 CACHE_STORE=database php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
           ) > "$RUNNER_TEMP/samith-php.log" 2>&1 &
           server=$!
           cleanup() {

@@ -75,3 +75,13 @@ test('selection compiler preserves title and line attribution, enforces total bu
  assert.throws(()=>composeSelection([source(3,'Long','x\n'.repeat(79)+'x')]),{code:'selectionLimit'});
  delete globalThis.SamithKnowledgeLibrary;
 });
+test('semantic candidates are bounded recent local snapshots, not persisted vectors',async t=>{
+ const {dir,store}=await setup(t);
+ const oldest=await store.create('Oldest','Text');
+ for(let i=0;i<12;i++)await store.create('Source '+i,'Reviewed text');
+ const candidates=store.semanticCandidates();assert.equal(candidates.length,12);
+ assert.ok(candidates.every(s=>s.id!==oldest.id));
+ candidates[0].body='Changed copy';assert.notEqual(store.semanticCandidates()[0].body,'Changed copy');
+ const other=new Knowledge(path.join(dir,'other'));await other.load();assert.deepEqual(other.semanticCandidates(),[]);
+ assert.equal(JSON.parse(await fs.readFile(store.file,'utf8')).sources.length,13);
+});
