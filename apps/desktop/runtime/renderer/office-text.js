@@ -173,14 +173,14 @@
     }
     const extension=file=>file.name.match(/\.([a-z0-9]+)$/i)?.[1].toLowerCase()??'';
     async function readSelection(files,isCurrent=()=>true){
-        if(!Array.isArray(files)||!files.length||files.length>3||files.some(f=>!f.size||!['txt','md','markdown','csv','json',...Object.keys(types)].includes(extension(f))))fail();
-        if(files.reduce((n,f)=>n+f.size,0)>LIMIT.archive||files.filter(f=>!types[extension(f)]).reduce((n,f)=>n+f.size,0)>12000)fail();
+        if(!Array.isArray(files)||!files.length||files.length>3||files.some(f=>!f.size||!['txt','md','markdown','csv','json','pdf',...Object.keys(types)].includes(extension(f))))fail();
+        if(files.reduce((n,f)=>n+f.size,0)>LIMIT.archive||files.filter(f=>!types[extension(f)]&&extension(f)!=='pdf').reduce((n,f)=>n+f.size,0)>12000)fail();
         const sources=[];
         for(const file of files){
             if(!isCurrent())fail();
             const bytes=new Uint8Array(await file.arrayBuffer());if(!isCurrent()||bytes.length!==file.size)fail();
             const ext=extension(file);
-            let text=types[ext]?await extractOffice(bytes,ext):decode(bytes);
+            let text=ext==='pdf'?await root.SamithPdfText.extract(bytes,isCurrent):types[ext]?await extractOffice(bytes,ext):decode(bytes);
             if(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(text)||/[\uD800-\uDFFF]/u.test(text))fail();
             text=text.replace(/\r\n?/g,'\n').trim();if(!text||[...text].length>LIMIT.chars||text.split('\n').length>LIMIT.lines)fail();
             sources.push(text);

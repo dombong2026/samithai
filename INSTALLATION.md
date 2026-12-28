@@ -36,3 +36,5 @@ python3 tests/source-boundaries.py
 ```
 
 GitHub Actions exercise PHP 8.3–8.5, isolated MySQL, responsive WebUI, and streamed conversation transport using a synthetic loopback fixture. These are not claims of real inference, live host acceptance or a legal/privacy audit. Desktop source and npm lockfile are independent.
+
+For a source checkout, run `npm ci --ignore-scripts` then `npm run prepare:pdf` before using PDF import, or use `npm run build` which includes the preparation. The prebuilt release ZIP includes the pinned local PDF.js library, worker, license and manifest; no Node.js runtime is required on the web server for document extraction.

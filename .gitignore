@@ -31,3 +31,7 @@ Thumbs.db
 /apps/desktop/runtime/node_modules/
 /apps/macos/dist/
 /apps/windows/dist/
+
+# Build-time generated PDF.js browser distribution (exact pinned npm source).
+/public/assets/pdfjs/
+/apps/desktop/runtime/renderer/pdfjs/

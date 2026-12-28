@@ -37,6 +37,7 @@ jobs:
       - name: Install browser dependencies
         run: |
           npm ci --ignore-scripts
+          npm run prepare:pdf
           npm install --no-save @playwright/test@^1.56
           npx playwright install chromium --with-deps
       - name: Test preview desktop and mobile UX through real loopback HTTP fixture

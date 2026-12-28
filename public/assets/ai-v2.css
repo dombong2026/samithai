@@ -238,3 +238,6 @@ html[lang="km"],[lang="km"]{font-family:"Noto Sans Khmer Variable","Noto Sans Kh
 .ai-document-review{display:flex;align-items:center;justify-content:space-between;gap:5px 10px;flex-wrap:wrap}
 .ai-document-review[hidden]{display:none}
 .ai-document-review button{min-height:40px;font-size:12px;padding:6px 10px}
+.ai-chat:has(#ai-document-review:not([hidden])) .ai-content:has(#ai-welcome:not([hidden])){flex:0;min-height:0}
+.ai-chat:has(#ai-document-review:not([hidden])) #ai-welcome{display:none}
+.ai-composer:has(#ai-document-review:not([hidden])) textarea{min-height:110px}

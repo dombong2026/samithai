@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 import office from '../../apps/desktop/tests/office-fixtures.cjs';
+import pdf from '../../apps/desktop/tests/pdf-fixtures.cjs';
 
 test('private workspace history, streamed turn, stop, theme, Khmer and responsive UI', async ({page}) => {
   await page.goto('/register');
@@ -202,6 +203,7 @@ test('bounded text and Office import, citation grounding and honest file boundar
   await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check');
   await expect(question).toHaveValue('');
   await test.step('Office extraction, privacy and malformed package rejection',()=>checkOffice(page));
+  await test.step('PDF extraction, worker and privacy boundaries',()=>checkPdf(page));
   await page.locator('#ai-new-chat').click();
   await page.setViewportSize({width:390,height:844});
   await page.locator('#ai-menu').click();
@@ -260,4 +262,57 @@ async function checkOffice(page){
   expect(turns).toBe(1);expect(external).toBe(0);
   await page.reload();
   await expect(page.locator('[data-role="assistant"] p')).toContainText('Office fixture result');
+}
+
+
+async function checkPdf(page){
+  await page.locator('#ai-new-chat').click();
+  await page.locator('#ai-task-mode').selectOption('document');
+  await page.locator('#ai-task-primary').selectOption('compare');
+  const file=page.locator('#ai-document-file'),prompt=page.locator('#ai-prompt'),send=page.locator('#ai-send'),status=page.locator('#ai-document-status');
+  const item=(name,buffer)=>({name,mimeType:name.endsWith('.pdf')?'application/pdf':'text/plain',buffer});
+  const captured=[],workers=[];
+  const workerListener=worker=>workers.push(worker.url());
+  page.on('worker',workerListener);
+  const listener=request=>captured.push({url:request.url(),method:request.method(),body:request.postData()});
+  page.on('request',listener);
+  for(const [bytes,message] of [
+    [Buffer.from('%PDF-1.7 damaged'),'damaged or unsupported'],
+    [pdf.pdf(['','']),'No selectable text'],
+    [pdf.pdf(Array(21).fill('x')),'exceeds the 20-page'],
+    [pdf.pdf([Array(55).fill('x'.repeat(55)).join('\n')]),'exceeds the 20-page'],
+    [pdf.encrypted(),'Protected or encrypted'],
+  ]){
+    await file.setInputFiles([item('bad.pdf',bytes)]);
+    await expect(status).toContainText(message,{timeout:18000});
+    await expect(prompt).toHaveValue('');
+    await expect(send).toBeDisabled();
+  }
+  const input=[item('private-pdf.pdf',pdf.pdf()),item('comparison.txt',Buffer.from('Comparison text'))];
+  await file.setInputFiles(input);
+  const expected='--- Source 1 ---\n'+pdf.expected+'\n\n--- Source 2 ---\nComparison text';
+  await expect(prompt).toHaveValue(expected,{timeout:18000});
+  await expect(page.locator('#ai-document-count')).toContainText('8/80 lines');
+  await expect(send).toBeEnabled();
+  expect(captured.filter(x=>x.url.includes('/turn'))).toHaveLength(0);
+  expect(captured.every(x=>x.url.startsWith('http://127.0.0.1:8000/'))).toBeTruthy();
+  expect(workers.some(url=>url.includes('/pdfjs/pdf.worker.js'))).toBeTruthy();
+  await expect(page.locator('#ai-history-list button')).toHaveCount(4);
+  await page.setViewportSize({width:390,height:844});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await send.scrollIntoViewIfNeeded();
+  await page.screenshot({path:test.info().outputPath('pdf-mobile-preview.png')});
+  await page.setViewportSize({width:1440,height:900});
+  await page.screenshot({path:test.info().outputPath('pdf-desktop-preview.png')});
+  await send.click();
+  await expect(page.locator('[data-role="assistant"] p')).toContainText('PDF fixture result [L3] [L5] [L8]');
+  await expect(page.locator('[data-role="assistant"] p')).toContainText('Reference check: cited line numbers exist');
+  await expect(page.locator('[data-role="user"] p')).toContainText('L5: Fixture second page.');
+  const turns=captured.filter(x=>x.url.includes('/turn'));
+  expect(turns).toHaveLength(1);expect(JSON.parse(turns[0].body).prompt).toBe(expected);
+  expect(turns[0].body).not.toContain('private-pdf.pdf');
+  expect(turns[0].body).not.toContain('%PDF-');
+  page.off('request',listener);page.off('worker',workerListener);
+  await page.reload();
+  await expect(page.locator('[data-role="assistant"] p')).toContainText('PDF fixture result');
 }
