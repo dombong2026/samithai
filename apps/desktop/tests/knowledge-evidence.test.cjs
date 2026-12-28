@@ -1,0 +1,54 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {passageWindows,bestPart,composeSelection,reviewedSelection,evidencePicks,prepareEvidence,serializeEvidence}=require('../runtime/renderer/knowledge-library.js');
+const {chunks}=require('../runtime/knowledge-index.cjs');
+const source=(n,title,body)=>({id:'00000000-0000-4000-8000-00000000000'+n,revision:0,title,body});
+test('passages preserve exact Unicode saved excerpt positions and agree with index v1',()=>{
+ const body='ក😀\n'+'x'.repeat(715)+'\n  '+'ខ្មែរ😀'.repeat(140)+'\nEnd';
+ const s=source(1,'Source',body);
+ const windows=passageWindows(body),chars=[...body];
+ assert.equal(windows.length,chunks(s).length);
+ assert.deepEqual(windows.map(w=>s.title+'\n'+w.raw),chunks(s));
+ for(const w of windows){
+  assert.equal(w.raw,chars.slice((w.part-1)*720,(w.part-1)*720+800).join(''));
+  const e=w.span;
+  assert.equal(chars.slice(e.startChar-1,e.endChar).join(''),e.text);
+  assert.equal(e.startLine,chars.slice(0,e.startChar-1).filter(c=>c==='\n').length+1);
+  assert.equal(e.endLine,chars.slice(0,e.endChar-1).filter(c=>c==='\n').length+1);
+ }
+ assert.equal(passageWindows('a'.repeat(800)).length,1);
+ assert.equal(passageWindows('a'.repeat(801)).length,2);
+ assert.equal(passageWindows('a'.repeat(2500)).length,4);
+ const blanks=passageWindows('a'+' '.repeat(1600)+'b');assert.equal(blanks[1].span,null);
+ assert.throws(()=>composeSelection([{...source(2,'Blank','a'+' '.repeat(1600)+'b'),part:2}]),{code:'invalid'});
+ const ranked={id:s.id,revision:0,part:2,parts:windows.length};
+ assert.equal(bestPart(s,[ranked],true),2);
+ assert.equal(bestPart(s,[{...ranked,revision:1}],true),1);
+ assert.equal(bestPart(s,[{...ranked,parts:4}],true),1);
+ assert.equal(bestPart(s,[ranked],false),1);
+});
+test('mixed reviewed evidence drafts and exports include exact selection, safe literal markdown and no identifiers',()=>{
+ const s=source(1,'<script>title</script>','A'.repeat(719)+'\n Khmer 😀\n```\n</script>'+' '.repeat(80)+'tail'),b=source(2,'Second','Reviewed excerpt');
+ const selected=[{...s,part:2},b],draft=reviewedSelection(selected,[s,b]);
+ assert.equal(draft.evidence[0].text,'Khmer 😀\n```\n</script>'+' '.repeat(80)+'tail');
+ assert.equal(draft.evidence[0].startChar,722);assert.equal(draft.evidence[0].startLine,2);
+ assert.equal(draft.evidence[0].draftStartLine,2);
+ assert.match(draft.text,/passage 2\/2 · saved excerpt L2–L4 · chars 722–/);
+ const picks=selected.map(({id,revision,part})=>({id,revision,part:part??null}));
+ assert.deepEqual(prepareEvidence(picks,[s,b]),draft);
+ const exported=serializeEvidence(draft,'json','ខ្មែរ?'),packet=JSON.parse(exported.content);
+ assert.equal(packet.question,'ខ្មែរ?');assert.deepEqual(packet.sources,draft.evidence);assert.equal(packet.draft,draft.text);
+ assert.equal(packet.kind,'reviewed-knowledge-evidence');assert.ok(!exported.content.includes(s.id));
+ const md=serializeEvidence(draft,'md','<img src=x>').content;
+ assert.match(md,/````text\nKhmer 😀\n```\n<\/script> {80}tail\n````/);
+ assert.match(md,/```text\n<img src=x>\n```/);
+ assert.throws(()=>serializeEvidence(draft,'html'),{code:'invalid'});
+ assert.throws(()=>serializeEvidence(draft,'json','bad\nquestion'),{code:'invalid'});
+ assert.throws(()=>reviewedSelection(selected,[{...s,body:'Changed'},b]),{code:'conflict'});
+ assert.throws(()=>prepareEvidence(picks,[{...s,revision:1},b]),{code:'conflict'});
+ assert.throws(()=>prepareEvidence(picks,[s]),{code:'conflict'});
+ for(const bad of [[{...picks[0],path:'x'}],[{...picks[0],part:0}],[{...picks[0],part:'2'}],[picks[0],picks[0]]])assert.throws(()=>evidencePicks(bad),{code:'invalid'});
+ const large=source(3,'Large','a'.repeat(2500));
+ assert.throws(()=>composeSelection([large]),{code:'selectionLimit'});
+ assert.throws(()=>composeSelection([{...large,part:1},{...source(4,'Large','b'.repeat(2500)),part:1},{...source(5,'Large','c'.repeat(2500)),part:1}]),{code:'selectionLimit'});
+});

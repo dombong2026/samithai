@@ -158,7 +158,7 @@ recent-excerpt meaning search remain unchanged and never create indexes.
    returned to UI; only summary metadata and best passage ordinal/count.
 4. Review full excerpts; select up to three and use **Prepare Q&A draft**.
    The existing combined 2,500-character / 80-line document limit and
-   revision check still apply. Q&A passes the reviewed full selected excerpt,
+   revision check still apply. Q&A passes the explicitly reviewed full source or (in Phase 5C3C) selected passage,
    not a silently injected chunk; run separately for a generated answer.
    Document line references remain those of the final editable draft.
 5. **Rebuild index** replaces the index for the same revision only when the
@@ -208,6 +208,48 @@ engine digest availability, retrieval accuracy in English/Khmer, privacy
 review, resource/concurrency tests and actual installation. Synthetic fixture
 vectors establish control flow, not semantic quality.
 
-Next (5C3C): opt-in passage-level review and export with accurate line/source
-mapping, followed by real-model retrieval metrics and larger document limits
-only after capacity and privacy review.
+## Phase 5C3C — passage review and portable research evidence
+
+1. Open any saved source, even without an embedding model or an index. The
+   **Review saved passages** panel browses the same deterministic 800-code-point,
+   720-stride windows as index algorithm 1. Indexed search opens the best
+   matching window only when ID, revision and passage count match the current
+   saved source. Otherwise the first window opens. Move between windows with
+   Previous/Next. Unsaved edits hide the preview; save or reload first.
+2. Preview shows exactly the selectable substring (outer whitespace trimmed)
+   and inclusive, 1-based saved excerpt Unicode code-point and LF line ranges.
+   Windows may split words or lines, and overlap. A whitespace-only window
+   cannot be selected. These ranges refer to the saved excerpt, not original
+   Office/PDF page positions, byte offsets or externally verified citations.
+3. **Select passage** adds that exact passage instead of the entire source.
+   Whole-excerpt selection remains available. Mix one passage or full excerpt
+   per source, at most three distinct sources; existing total 2,500-character /
+   80-line limit includes all labels and headers. The basket distinguishes
+   excerpt coordinates from editable draft references. Remove a selection
+   first to choose a different window from that source.
+4. Prepare comparison, summary or Q&A drafts without inference. Source IDs,
+   exact revisions, titles and bodies are revalidated before the editable draft
+   is created. An edit/delete conflict requires reselecting the current saved
+   source. Run is a separate explicit action; edits to the draft change its
+   line positions, so the evidence file maps only the original exported draft.
+5. Choose Markdown or JSON and **Export evidence**. The packet contains reviewed
+   text, titles, revision, passage ordinals, saved excerpt coordinates, draft
+   line ranges, exact draft and active meaning-search question (if any). It
+   does not include vectors, source record IDs, internal paths, generated
+   answers or claims of externally verified provenance. Markdown wraps user
+   content in literal fences; JSON is schema 1. Web uses a browser download
+   after authenticated revision checking; desktop uses its own scoped
+   revision-checked IPC and native destination chooser; neither runs inference
+   or uploads the export. Files are not app-encrypted; protect them separately.
+   Deleting a source cannot delete exported copies. A canceled native save
+   leaves no file and is reported as canceled. No new data schema, dependency,
+   flag, model or external service is added.
+
+Verification: synthetic Unicode/Khmer and overlapping passage fixtures,
+revision conflicts, fixed line/character budgets, safe Markdown and JSON,
+browser download/draft flow, independent renderer and package CI. Actual
+multilingual model retrieval quality and real-device save-dialog acceptance
+remain release gates.
+
+Next (5C3D): real-model retrieval metrics in English and Khmer and larger
+document limits only after capacity, model quality and privacy review.

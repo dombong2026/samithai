@@ -483,15 +483,16 @@ const resultData=async pending=>{
 globalThis.SamithKnowledgeLibrary.mount({
  platform:'desktop',indexEnabled:true,semanticEnabled:true,canOpen:()=>!working&&!loading&&!readingDocument,
  readDraft:()=>docMode()&&!readingDocument&&docValid($('prompt').value)?docText($('prompt').value):null,
- useDraft:(body,confirmation,compare=false,question=null)=>{
+ useDraft:(body,confirmation,compare=false,question=null,action=null)=>{
    if(working||loading||!storage||readingDocument||!docValid(body))return false;
    if(hasDraft()&&!window.confirm(confirmation))return false;
-   $('task-mode').value='document';renderTask(true);if(question!==null)$('task-primary').value='ask';else if(compare)$('task-primary').value='compare';$('document-question').value=question??'';$('prompt').value=body;
+   $('task-mode').value='document';renderTask(true);if(question!==null)$('task-primary').value='ask';else if(action==='summarize')$('task-primary').value='summarize';else if(compare)$('task-primary').value='compare';$('document-question').value=question??'';$('prompt').value=body;
    documentNotice(taskLabels[lang].document.loaded);sync();setView('chat');return true;
  },focusDraft:()=>$('prompt').focus(),
  transport:{
   list:q=>resultData(api.knowledgeList(q)),show:id=>resultData(api.knowledgeShow(id)),
   selection:picks=>resultData(api.knowledgeSelection(picks)),
+  exportEvidence:(picks,format,question)=>resultData(api.knowledgeExport(picks,format,question)),
   semantic:q=>resultData(api.knowledgeSemantic(q)),
   indexState:()=>resultData(api.knowledgeIndexState()),
   indexBuild:(id,revision)=>resultData(api.knowledgeIndexBuild(id,revision)),
