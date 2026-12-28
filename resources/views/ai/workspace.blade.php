@@ -31,7 +31,7 @@
     data-reuse="{{ __('ai.reuse') }}" data-reused="{{ __('ai.reused') }}"
     data-loading="{{ __('ai.loading_models') }}" data-ready="{{ __('ai.ready') }}"
     data-empty="{{ __('ai.no_models') }}" data-unavailable="{{ __('ai.unavailable') }}"
-    data-invalid="{{ __('ai.invalid') }}" data-busy="{{ __('ai.busy') }}"
+    data-invalid="{{ __('ai.invalid') }}" data-busy="{{ __('ai.busy') }}" data-quality="{{ __('ai.quality') }}"
     data-working="{{ __('ai.working') }}" data-user="{{ __('ai.you') }}"
     data-assistant="{{ __('ai.reply') }}" data-error="{{ __('ai.error') }}"
     data-expired="{{ __('ai.session_expired') }}" data-model-unavailable="{{ __('ai.model_unavailable') }}"

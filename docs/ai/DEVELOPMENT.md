@@ -72,3 +72,10 @@ bounded bearer-authenticated model listing and text chat. It is disabled by
 default independently of WebUI inference. No desktop changes, upstream exposure,
 automatic activation, new dependency, billing or fabricated token accounting.
 See [Developer API](DEVELOPER_API.md) for scope, security and capacity gates.
+
+
+## Web Khmer language reliability
+
+The Web system instruction follows explicit output language, Khmer script/locale, and short language-neutral follow-ups. Writer and Khmer-target Translator use bounded server-owned guidance; Developer and evidence-document prompt contracts are unchanged. Long original-writing requests echoed verbatim or as a substantial prefix are reported as a quality failure without saving the incomplete turn; the draft stays editable. This is a narrow echo check, not grammar or semantic validation, and does not attempt a retry or fabricate a response. No model downloads, context/prediction increases, dependency, migration, timeout, service limit, public port, or feature flag changes.
+
+Actual model observation (qwen2.5:0.5b, private host): a synthetic Khmer story request generated the same echoed request under the existing instruction and a bilingual alternative with 64-token deterministic evaluation. Prompt engineering has not established professional Khmer fluency. Retain the current engine limits and require real, human-reviewed bilingual acceptance before deploying quality-related changes; fixture tests only verify routing and echo handling. The separate authenticated-browser regression uses a fixture admin at 320, 390, 768, 1024 and 1440 CSS pixels in both locales and themes.

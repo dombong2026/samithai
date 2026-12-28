@@ -36,6 +36,7 @@ return [
     'unavailable' => 'The AI service is temporarily unavailable.',
     'model_unavailable' => 'This model is not available. Refresh the model list.',
     'busy' => 'The AI server is busy. Please try again shortly.',
+    'quality' => 'The model repeated your writing request instead of answering. No reply was saved. Your draft is still available; try a shorter request or another approved model.',
     'invalid' => 'The conversation is too long or invalid. Start a new chat.',
     'retry' => 'Refresh models',
     'prompt_label' => 'Message',

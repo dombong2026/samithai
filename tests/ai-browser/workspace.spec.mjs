@@ -730,3 +730,62 @@ test('admin portal honors role navigation in both themes and small viewports', a
   await expect(page).toHaveURL(/\/dashboard\/developers$/);
   await expect(page.locator('.panel-shell')).toHaveAttribute('data-panel-context','admin');
 });
+
+test('authenticated workspace, admin and account reflow in both languages and themes across five widths', async ({page}, info) => {
+  test.skip(process.env.CI !== 'true' || info.project.name !== 'desktop-chromium',
+    'One isolated CI admin session exercises all responsive widths');
+  test.setTimeout(120_000);
+  await page.goto('/login');
+  await page.locator('#email').fill('premium-panel-admin@example.test');
+  await page.locator('#password').fill('FixtureAdminPassword12345');
+  await page.getByRole('button',{name:'Sign in'}).click();
+  for (const locale of ['en','km']) {
+    await page.goto('/'+locale);
+    for (const route of ['/'+locale,'/dashboard','/account']) {
+      await page.goto(route);
+      const workspace = route === '/'+locale;
+      const controls = workspace ? ['#ai-prompt','#ai-model','#ai-send'] : route === '/dashboard'
+        ? ['.panel-directory-filter input','.panel-directory tbody select']
+        : ['#account-profile input[name="name"]','#account-security input[name="current_password"]'];
+      await expect(page.locator(workspace?'#ai-form':'.panel-shell')).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('lang',locale);
+      if (workspace) await expect(page.locator('#ai-model')).toHaveValue('test:local');
+      for (const theme of ['light','dark']) {
+        const button=page.locator(workspace?'#ai-theme':'#panel-theme');
+        if (await page.locator('html').getAttribute('data-theme')!==theme) await button.click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+        for (const width of [320,390,768,1024,1440]) {
+          await page.setViewportSize({width,height:900});
+          await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+          for (const selector of controls) {
+            const control=page.locator(selector).first();
+            await expect(control).toBeVisible();
+            await expect.poll(()=>control.evaluate(el=> {
+              const r=el.getBoundingClientRect();
+              return r.left>=-1&&r.right<=innerWidth+1&&r.width>0;
+            })).toBe(true);
+          }
+          if (workspace) {
+            await expect.poll(()=>page.evaluate(()=>{
+              const model=document.querySelector('#ai-model').getBoundingClientRect();
+              const send=document.querySelector('#ai-send').getBoundingClientRect();
+              return model.right<=send.left+2&&Math.abs(model.top-send.top)<15;
+            })).toBe(true);
+          }
+        }
+      }
+    }
+  }
+  // Actual streamed fixture echoes a writing request. No partial reply may
+  // remain in history, and the exact draft stays editable.
+  await page.goto('/en');
+  await page.locator('#ai-new-chat').click();
+  await expect(page.locator('#ai-model')).toHaveValue('test:local');
+  const writing='Please write a short story in Khmer for primary school children about helping friends.';
+  await page.locator('#ai-prompt').fill(writing);
+  await page.locator('#ai-send').click();
+  await expect(page.locator('#ai-chat-status')).toContainText('The model repeated your writing request instead of answering.');
+  await expect(page.locator('#ai-prompt')).toHaveValue(writing);
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(0);
+
+});

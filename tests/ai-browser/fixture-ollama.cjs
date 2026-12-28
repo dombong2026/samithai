@@ -35,8 +35,14 @@ const server=http.createServer((req,res)=>{
         const task=prompt.match(/\n\nUser input:\nfixture (writer|developer|translator)$/);
         if(task){
             const expected={writer:'Rewrite the supplied text',developer:'Review the supplied code',translator:'Translate from English to Khmer'}[task[1]];
-            if(body.messages.length!==1||!prompt.startsWith(expected)){res.writeHead(400);res.end();return;}
+            const guidance=body.messages.length===2&&body.messages[0]?.role==='system'&&body.messages[0]?.content?.includes('idiomatic standard Khmer');
+            const shape=task[1]==='translator'?guidance:task[1]==='writer'?(body.messages.length===1||guidance):body.messages.length===1;
+            if(!shape||!prompt.startsWith(expected)){res.writeHead(400);res.end();return;}
             res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame('Task fixture result',true));return;
+        }
+        if(prompt==='Please write a short story in Khmer for primary school children about helping friends.'){
+            if(body.messages.length!==2||body.messages[0]?.role!=='system'||!body.messages[0]?.content?.includes('idiomatic standard Khmer')){res.writeHead(400);res.end();return;}
+            res.writeHead(200,{'Content-Type':'application/x-ndjson'});res.end(frame(prompt,true));return;
         }
         if(prompt==='Scroll quality fixture' || prompt==='Continue scroll fixture'){
             const paragraph='ភាសាខ្មែរ៖ ការរៀនសូត្រជួយឱ្យយើងរីកចម្រើន។ A clear paragraph with enough text to wrap across the conversation.';
