@@ -268,6 +268,7 @@ function sync(){
  for(const id of ['new','rename','delete','export','export-format','search-open']) $(id).disabled=working||!storage;
  $('messages').querySelectorAll('button').forEach(button=>button.disabled=working||!storage||(button.dataset.reuse==='true'&&hasDraft()));
  $('search-submit').disabled=working||!storage||!$('search-query').value.trim();
+ $('knowledge-open').disabled=working||loading||readingDocument;
  $('model').disabled=working||loading||!modelList.length;$('refresh').disabled=working||loading;
  $('history').querySelectorAll('button').forEach(b=>b.disabled=working||!storage);
 }
@@ -475,6 +476,25 @@ $('composer').addEventListener('submit',async e=>{
    state=result.data;$('prompt').value='';$('document-question').value='';resetDocumentRead();setNotice('');
  }catch{error('error');}
  finally{working=false;activeKind='';pendingPrompt='';partialReply='';cancelling=false;renderHistory();renderChat();sync();$('prompt').focus();}
+});
+const resultData=async pending=>{
+ const result=await pending;if(!result?.ok)throw Object.assign(Error('Knowledge request failed'),{code:result?.error});return result.data;
+};
+globalThis.SamithKnowledgeLibrary.mount({
+ platform:'desktop',canOpen:()=>!working&&!loading&&!readingDocument,
+ readDraft:()=>docMode()&&!readingDocument&&docValid($('prompt').value)?docText($('prompt').value):null,
+ useDraft:(body,confirmation)=>{
+   if(working||loading||!storage||readingDocument||!docValid(body))return false;
+   if(hasDraft()&&!window.confirm(confirmation))return false;
+   $('task-mode').value='document';renderTask(true);$('document-question').value='';$('prompt').value=body;
+   documentNotice(taskLabels[lang].document.loaded);sync();setView('chat');return true;
+ },focusDraft:()=>$('prompt').focus(),
+ transport:{
+  list:q=>resultData(api.knowledgeList(q)),show:id=>resultData(api.knowledgeShow(id)),
+  create:(title,body)=>resultData(api.knowledgeCreate(title,body)),
+  update:(id,revision,title,body)=>resultData(api.knowledgeUpdate(id,revision,title,body)),
+  remove:(id,revision)=>resultData(api.knowledgeDelete(id,revision))
+ }
 });
 (async()=>{
  applyLanguage();

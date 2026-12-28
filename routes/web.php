@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\{AccountController, AiConversationController, AiTurnController, AiWorkspaceController, AuthController, AuthSecurityController, LanguageController, SupportController};
+use App\Http\Controllers\{AccountController, AiConversationController, AiKnowledgeController, AiTurnController, AiWorkspaceController, AuthController, AuthSecurityController, LanguageController, SupportController};
 use App\Http\Controllers\Dashboard\UsersController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +40,12 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/models', [AiWorkspaceController::class, 'models'])->middleware('throttle:20,1,ai-models')->name('models');
         Route::post('/chat', [AiWorkspaceController::class, 'chat'])->middleware('throttle:5,1,ai-inference')->name('chat');
         Route::get('/conversations', [AiConversationController::class, 'index'])->middleware('throttle:60,1,ai-history-read')->name('conversations.index');
+        Route::get('/knowledge', [AiKnowledgeController::class, 'index'])->middleware('throttle:30,1,ai-knowledge-read')->name('knowledge.index');
+        Route::post('/knowledge/search', [AiKnowledgeController::class, 'search'])->middleware('throttle:12,1,ai-knowledge-search')->name('knowledge.search');
+        Route::post('/knowledge', [AiKnowledgeController::class, 'create'])->middleware('throttle:20,1,ai-knowledge-write')->name('knowledge.create');
+        Route::get('/knowledge/{source}', [AiKnowledgeController::class, 'show'])->whereUuid('source')->middleware('throttle:30,1,ai-knowledge-read')->name('knowledge.show');
+        Route::patch('/knowledge/{source}', [AiKnowledgeController::class, 'update'])->whereUuid('source')->middleware('throttle:20,1,ai-knowledge-write')->name('knowledge.update');
+        Route::delete('/knowledge/{source}', [AiKnowledgeController::class, 'destroy'])->whereUuid('source')->middleware('throttle:20,1,ai-knowledge-write')->name('knowledge.destroy');
         Route::post('/conversations/search', [AiConversationController::class, 'search'])->middleware('throttle:8,1,ai-history-search')->name('conversations.search');
         Route::post('/conversations', [AiConversationController::class, 'create'])->middleware('throttle:20,1,ai-history-write')->name('conversations.create');
         Route::get('/conversations/{conversation}', [AiConversationController::class, 'show'])->whereUuid('conversation')->middleware('throttle:60,1,ai-history-read')->name('conversations.show');

@@ -31,9 +31,11 @@ jobs:
           php artisan key:generate --force
           php artisan migrate --force
       - name: Focused Laravel workspace contract tests (release audit remains mandatory separately)
-        run: php artisan test --filter='AiWorkspaceTest|AiConversationTest'
+        run: php artisan test --filter='AiWorkspaceTest|AiConversationTest|AiKnowledgeTest'
       - name: Check independent workspace JavaScript
-        run: node --check public/assets/ai-v2.js
+        run: |
+          node --check public/assets/ai-v2.js
+          node --check public/assets/knowledge-library.js
       - name: Install browser dependencies
         run: |
           npm ci --ignore-scripts

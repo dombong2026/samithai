@@ -14,3 +14,5 @@ The web application lives at the repository root and uses PHP 8.3+, Laravel, MyS
 The owner retains all existing production data. Source cleanup does not authorize deleting or overwriting any database or private file. Website-only release requires exact tested source, secure data-preserving staged deployment and verification; no other websites or shared services may be changed.
 
 Owner: Ton Samith · https://tonsamith.com
+
+Private knowledge library (Phase 5C1): see [scope, privacy and usage](docs/ai/KNOWLEDGE_LIBRARY.md).

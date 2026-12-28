@@ -6,12 +6,13 @@ const fsSync=require('node:fs');
 const {pathToFileURL}=require('node:url');
 const {createOllama,LocalError,CATALOG}=require('./local-ollama.cjs');
 const {History,MAX_MESSAGES}=require('./history.cjs');
+const {Knowledge}=require('./knowledge.cjs');
 const {compileTask}=require('./task-prompt.cjs');
 const {checkedReply}=require('./document-prompt.cjs');
 const {serialize}=require('./renderer/conversation-export.js');
 
 const PAGE='samith://workspace/index.html';
-const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/conversation-export.js','/pdf-text.js','/pdfjs/pdf.module.js','/pdfjs/pdf.worker.js','/pdfjs/LICENSE.txt','/pdfjs/manifest.json','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
+const ASSETS=new Set(['/index.html','/app.css','/app.js','/office-text.js','/conversation-export.js','/knowledge-library.js','/knowledge-library.css','/pdf-text.js','/pdfjs/pdf.module.js','/pdfjs/pdf.worker.js','/pdfjs/LICENSE.txt','/pdfjs/manifest.json','/fonts/noto-sans-khmer-khmer-wght-normal.woff2']);
 const CSP="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'";
 const smoke=app.commandLine.hasSwitch('samith-smoke-test');
 const fixtureSmoke=smoke&&app.commandLine.hasSwitch('samith-smoke-fixture');
@@ -23,10 +24,10 @@ app.setPath('userData',dataDirectory);
 const single=smoke||app.requestSingleInstanceLock();
 if(!single) app.quit();
 
-let win,history,busy=false,storageAvailable=true,active=null;
+let win,history,knowledge,busy=false,storageAvailable=true,active=null;
 const ollama=createOllama();
 const trusted=event=>win&&!win.isDestroyed()&&event.sender.id===win.webContents.id&&event.senderFrame?.parent===null&&event.senderFrame.url===PAGE;
-const known=new Set(['busy','invalid','model','unavailable','storage','limit','cancelled']);
+const known=new Set(['busy','invalid','model','unavailable','storage','limit','cancelled','conflict']);
 function expose(channel,fn,{mutation=false,needsStorage=false}={}) {
     ipcMain.handle(channel,async(event,...args)=>{
         if(!trusted(event)) return {ok:false,error:'invalid'};
@@ -51,6 +52,12 @@ async function withOperation(kind,run) {
 function installHandlers(){
     const op={mutation:true,needsStorage:true};
     expose('samith:state',()=>history.snapshot(),{needsStorage:true});
+    expose('samith:knowledge-list',query=>({sources:knowledge.list(query)}));
+    expose('samith:knowledge-show',id=>({source:knowledge.get(id)}));
+    expose('samith:knowledge-create',async(title,body)=>({source:await knowledge.create(title,body)}),{mutation:true});
+    expose('samith:knowledge-update',async(id,revision,title,body)=>({source:await knowledge.update(id,revision,title,body)}),{mutation:true});
+    expose('samith:knowledge-delete',async(id,revision)=>({deleted:await knowledge.remove(id,revision)}),{mutation:true});
+
     expose('samith:new-chat',()=>history.create(),op);
     expose('samith:select-chat',id=>history.select(id),op);
     expose('samith:rename-chat',(id,title)=>history.rename(id,title),op);
@@ -236,7 +243,26 @@ async function createWindow(){
                 const pdfDone=await waitFor(()=>stop.hidden&&!prompt.value&&document.getElementById('messages').textContent.includes('PDF fixture result [L3] [L5] [L8]'));
                 const pdfState=await window.samithLocal.state();
                 tasksChecked=tasksChecked&&badPdf&&pdfLoaded&&pdfDone&&pdfState.ok&&pdfState.data.conversations.length===9&&pdfState.data.conversations[0].messages[0].content.includes('L5: Fixture second page.');
-                streamChecked=workflowChecked&&ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
+                // Drive the real packaged renderer and its scoped local storage IPC.
+                const k=id=>document.getElementById('knowledge-'+id);
+                const excerpt='Saved source fixture: ខ្មែរ';
+                k('open').click();
+                const libraryOpened=await waitFor(()=>k('dialog').open&&!k('title').disabled);
+                k('title').value='Fixture source';k('title').dispatchEvent(new Event('input',{bubbles:true}));
+                k('body').value=excerpt;k('body').dispatchEvent(new Event('input',{bubbles:true}));
+                k('save').click();
+                const librarySaved=await waitFor(()=>k('list').querySelectorAll('button').length===1&&!k('use').disabled);
+                k('search').value='ខ្មែរ';k('find').click();
+                const libraryFound=await waitFor(()=>k('list').querySelectorAll('button').length===1&&!k('find').disabled);
+                const listed=await window.samithLocal.knowledgeList('ខ្មែរ');
+                const savedSource=listed.ok&&listed.data.sources[0];
+                const detail=savedSource?await window.samithLocal.knowledgeShow(savedSource.id):null;
+                k('use').click();
+                const libraryDraft=await waitFor(()=>!k('dialog').open&&prompt.value===excerpt&&document.getElementById('task-mode').value==='document');
+                const afterLibrary=await window.samithLocal.state();
+                const removed=savedSource?await window.samithLocal.knowledgeDelete(savedSource.id,savedSource.revision):null;
+                const knowledgeChecked=libraryOpened&&librarySaved&&libraryFound&&savedSource&&!Object.hasOwn(savedSource,'body')&&detail?.ok&&detail.data.source.body===excerpt&&libraryDraft&&afterLibrary.ok&&afterLibrary.data.conversations.length===9&&removed?.ok&&removed.data.deleted;
+                streamChecked=knowledgeChecked&&workflowChecked&&ready&&partial&&completed&&stored.ok&&stored.data.conversations[0].messages.length===2&&canStop&&stopped&&final.ok&&final.data.conversations[0].messages.length===2&&tasksChecked&&taskState.ok&&taskState.data.conversations.length===5;
             }
             return {streamChecked,catalog:catalog.ok&&catalog.data.length===2,version:document.querySelector('.local-mode').textContent.includes('v0.0.1'),url:location.href,title:document.title,bridge:typeof window.samithLocal?.state==='function',require:typeof window.require,state:state.ok,system:system.ok,localCreated:saved.ok&&saved.data.conversations.length===1,themeChanged,khmer,khmerFont};
         })()`);
@@ -249,6 +275,8 @@ if(single){
     app.whenReady().then(async()=>{
         history=new History(app.getPath('userData'));
         try{await history.load();}catch{storageAvailable=false;}
+        knowledge=new Knowledge(app.getPath('userData'));
+        try{await knowledge.load();}catch{/* Knowledge fails closed independently; do not rewrite its data. */}
         session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
         session.defaultSession.setPermissionCheckHandler(()=>false);
         // Explicitly deny all renderer-initiated network requests in addition to CSP.

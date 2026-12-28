@@ -1,0 +1,79 @@
+'use strict';
+const fs=require('node:fs/promises'),path=require('node:path'),{randomUUID}=require('node:crypto');
+const {LocalError}=require('./local-ollama.cjs');
+const MAX_SOURCES=50,MAX_BYTES=1024*1024,MAX_REVISION=1000000;
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const fail=code=>{throw new LocalError(code)};
+function titleText(value){
+ if(typeof value!=='string'||[...value].length>100||!value.trim()||/[\x00-\x1f\x7f]/.test(value)||/[\uD800-\uDFFF]/u.test(value))fail('invalid');
+ return value.trim();
+}
+function bodyText(value){
+ if(typeof value!=='string'||Buffer.byteLength(value)>12000||/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)||/[\uD800-\uDFFF]/u.test(value))fail('invalid');
+ const text=value.replace(/\r\n?/g,'\n').trim();
+ if(!text||[...text].length>2500||text.split('\n').length>80)fail('invalid');
+ return text;
+}
+function revisionValid(value){return Number.isInteger(value)&&value>=0&&value<=MAX_REVISION}
+function valid(data){
+ if(data?.version!==1||!Array.isArray(data.sources)||data.sources.length>MAX_SOURCES)return false;
+ const seen=new Set();
+ try{
+  for(const s of data.sources){
+   if(!s||typeof s.id!=='string'||!uuid.test(s.id)||seen.has(s.id)||!revisionValid(s.revision)||typeof s.updated_at!=='string'||s.updated_at.length>40||!Number.isFinite(Date.parse(s.updated_at))||
+    titleText(s.title)!==s.title||bodyText(s.body)!==s.body)return false;
+   seen.add(s.id);
+  }
+ }catch{return false}
+ return true;
+}
+class Knowledge{
+ constructor(directory){this.dir=directory;this.file=path.join(directory,'knowledge-v1.json');this.data={version:1,sources:[]};this.available=false}
+ async load(){
+  try{
+   const stat=await fs.stat(this.file);
+   if(stat.size>MAX_BYTES)fail('storage');
+   const data=JSON.parse(await fs.readFile(this.file,'utf8'));
+   if(!valid(data))fail('storage');
+   this.data=data;
+  }catch(error){if(error.code!=='ENOENT')fail('storage')}
+  this.available=true;
+ }
+ check(){if(!this.available)fail('storage')}
+ async write(sources){
+  this.check();const next={version:1,sources};
+  if(!valid(next))fail('storage');
+  const content=JSON.stringify(next);if(Buffer.byteLength(content)>MAX_BYTES)fail('limit');
+  const temp=path.join(this.dir,'knowledge-'+randomUUID()+'.tmp');
+  try{
+   await fs.mkdir(this.dir,{recursive:true,mode:0o700});await fs.writeFile(temp,content,{encoding:'utf8',mode:0o600,flag:'wx'});
+   await fs.rename(temp,this.file);this.data=next;
+  }catch{await fs.rm(temp,{force:true}).catch(()=>{});fail('storage')}
+ }
+ list(query=''){
+  this.check();if(query!=='')query=titleText(query).toLowerCase();
+  return this.data.sources.filter(s=>!query||s.title.toLowerCase().includes(query)||s.body.toLowerCase().includes(query))
+   .map(({id,title,revision,updated_at})=>({id,title,revision,updated_at}));
+ }
+ get(id){
+  this.check();if(typeof id!=='string'||!uuid.test(id))fail('invalid');
+  const item=this.data.sources.find(s=>s.id===id);if(!item)fail('invalid');return structuredClone(item);
+ }
+ async create(title,body){
+  this.check();title=titleText(title);body=bodyText(body);
+  if(this.data.sources.length>=MAX_SOURCES)fail('limit');
+  const source={id:randomUUID(),title,body,revision:0,updated_at:new Date().toISOString()};
+  await this.write([source,...this.data.sources]);return structuredClone(source);
+ }
+ async update(id,revision,title,body){
+  const old=this.get(id);if(!revisionValid(revision))fail('invalid');
+  if(old.revision!==revision||revision>=MAX_REVISION)fail('conflict');
+  const source={...old,title:titleText(title),body:bodyText(body),revision:revision+1,updated_at:new Date().toISOString()};
+  await this.write([source,...this.data.sources.filter(s=>s.id!==id)]);return structuredClone(source);
+ }
+ async remove(id,revision){
+  const old=this.get(id);if(!revisionValid(revision))fail('invalid');if(old.revision!==revision)fail('conflict');
+  await this.write(this.data.sources.filter(s=>s.id!==id));return true;
+ }
+}
+module.exports={Knowledge,MAX_SOURCES,titleText,bodyText};
