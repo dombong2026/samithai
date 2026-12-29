@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\AllAiProvidersExhaustedException;
 use App\Services\FreeAiRouter;
 use App\Support\HostedOllama;
+use App\Support\AiResponseLimits;
 use App\Support\AiLanguagePreference;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -67,7 +68,7 @@ final class AiWorkspaceController extends Controller
             'messages' => ['required', 'array', 'list', 'min:1', 'max:11'],
             'messages.*' => ['required', 'array:role,content'],
             'messages.*.role' => ['required', Rule::in(['user', 'assistant'])],
-            'messages.*.content' => ['required', 'string', 'max:4000'],
+            'messages.*.content' => ['required', 'string', 'max:'.AiResponseLimits::REPLY_CHARS],
             'tool' => ['sometimes', Rule::in(['assistant', 'writer', 'developer', 'translator', 'documents'])],
             ...FreeAiRouter::requestRules(),
         ]);
@@ -75,17 +76,19 @@ final class AiWorkspaceController extends Controller
         $routed = $router->shouldRoute($data);
         $messages = $data['messages'];
         foreach ($messages as $index => $message) {
-            if ($message['role'] !== ($index % 2 === 0 ? 'user' : 'assistant') || trim($message['content']) === '') {
+            if ($message['role'] !== ($index % 2 === 0 ? 'user' : 'assistant') || trim($message['content']) === ''
+                || ($message['role'] === 'user' && mb_strlen($message['content']) > AiResponseLimits::USER_CHARS)) {
                 throw ValidationException::withMessages(['messages' => __('ai.invalid')]);
             }
         }
-        if (count($messages) % 2 !== 1 || array_sum(array_map(static fn ($m) => mb_strlen($m['content']), $messages)) > 16000) {
+        if (count($messages) % 2 !== 1 || array_sum(array_map(static fn ($m) => mb_strlen($m['content']), $messages)) > AiResponseLimits::EXTERNAL_CONTEXT) {
             throw ValidationException::withMessages(['messages' => __('ai.invalid')]);
         }
 
         $source = $messages[array_key_last($messages)]['content'];
         $developer = $request->routeIs('developer.api.chat');
-        $context = AiLanguagePreference::context($messages, $source, $developer ? 'en' : app()->getLocale());
+        $limit = $routed ? AiResponseLimits::EXTERNAL_CONTEXT : AiResponseLimits::LOCAL_CONTEXT;
+        $context = AiLanguagePreference::context(AiResponseLimits::context($messages, $limit), $source, $developer ? 'en' : app()->getLocale(), null, $limit);
         if (!$routed && !AiLanguagePreference::modelReviewed($context, $data['model'])) {
             return response()->json(['message' => __('ai.khmer_unavailable'), 'code' => 'khmer_unavailable'], 422);
         }
@@ -107,7 +110,7 @@ final class AiWorkspaceController extends Controller
                     static fn (string $candidate) => AiLanguagePreference::modelReviewed($context, $candidate),
                         (bool) ($data['allow_paid'] ?? false),
                 );
-                $result = ['content' => $answer['reply'], 'usage' => $answer['usage']];
+                $result = ['content' => $answer['reply'], 'usage' => $answer['usage'], 'truncated' => $answer['truncated']];
                 $metadata = array_intersect_key($answer, array_flip(['provider', 'label', 'model', 'fallback_used', 'tier']));
             } else {
                 $result = $ollama->chatResult($data['model'], $context);
@@ -116,6 +119,10 @@ final class AiWorkspaceController extends Controller
                 return response()->json(['message' => __('ai.quality'), 'code' => 'quality'], 422);
             }
             $payload = ['message' => ['role' => 'assistant', 'content' => $result['content']], ...$metadata];
+            if (!empty($result['truncated'])) {
+                $payload['truncated'] = true;
+                $payload['finish_reason'] = 'length';
+            }
             if ($developer && $result['usage'] !== null) {
                 $payload['usage'] = $result['usage'];
             }

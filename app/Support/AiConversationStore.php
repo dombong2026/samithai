@@ -110,13 +110,13 @@ final class AiConversationStore
             ->where('revision', $revision)->delete() === 1;
     }
 
-    public function append(AiConversation $chat, int $revision, string $model, string $prompt, string $reply): ?AiConversation
+    public function append(AiConversation $chat, int $revision, string $model, string $prompt, string $reply, bool $truncated = false): ?AiConversation
     {
         if (count($chat->messages) + 2 > self::MAX_MESSAGES) {
             throw new LogicException('Conversation limit');
         }
         $chat->messages = [...$chat->messages, ['role' => 'user', 'content' => $prompt],
-            ['role' => 'assistant', 'content' => $reply]];
+            ['role' => 'assistant', 'content' => $reply, ...($truncated ? ['truncated' => true] : [])]];
         $chat->last_model = $model;
 
         return $this->compareAndSwap($chat, $revision, ['messages', 'last_model']);
@@ -135,13 +135,10 @@ final class AiConversationStore
         return $count === 1 ? $chat : null;
     }
 
-    public function context(AiConversation $chat, string $prompt): array
+    public function context(AiConversation $chat, string $prompt, int $maxChars = AiResponseLimits::LOCAL_CONTEXT): array
     {
         $recent = array_slice($chat->messages, -10);
         $user = ['role' => 'user', 'content' => $prompt];
-        while ($recent && array_sum(array_map(static fn ($m) => mb_strlen($m['content']), [...$recent, $user])) > 16000) {
-            $recent = array_slice($recent, 2);
-        }
-        return [...$recent, $user];
+        return AiResponseLimits::context([...$recent, $user], $maxChars);
     }
 }

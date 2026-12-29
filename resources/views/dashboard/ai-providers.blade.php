@@ -16,7 +16,7 @@
         <select id="paid-enabled" name="paid_enabled"><option value="0" @selected(!$paid_enabled)>{{ __('providers.free_only') }}</option><option value="1" @selected($paid_enabled)>{{ __('providers.mixed_auto') }}</option></select>
         <label for="daily-paid-limit">{{ __('providers.daily_limit') }}</label>
         <input id="daily-paid-limit" name="daily_paid_limit" type="number" min="0" max="500" value="{{ $daily_limit }}" required>
-        <label class="panel-check"><input type="checkbox" name="billing_ack" value="1">{{ __('providers.billing_ack') }}</label>
+        <label class="panel-check"><input type="checkbox" name="billing_ack" value="1" @checked($billing_ack)>{{ __('providers.billing_ack') }}</label>
         <label for="policy-password">{{ __('ui.current_password') }}</label>
         <input id="policy-password" name="current_password" type="password" autocomplete="current-password" required>
         <button type="submit" class="ai-send">{{ __('providers.save') }}</button>

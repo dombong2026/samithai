@@ -53,6 +53,11 @@ const server=http.createServer((req,res)=>{
             const timer=setTimeout(()=>res.end(frame(long.slice(1400)+'\n\nEnd of response.',true)),1300);
             res.on('close',()=>clearTimeout(timer));return;
         }
+        if(prompt==='Long response fixture'){
+            const reply='Detailed explanation. '.repeat(400)+'Unique final response phrase.';
+            res.writeHead(200,{'Content-Type':'application/x-ndjson'});
+            res.end(frame(reply)+JSON.stringify({done:true,done_reason:'length'})+'\n');return;
+        }
         const cancel=prompt==='Cancel fixture turn';
         res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-store'});
         res.write(frame(cancel?'Unfinished fixture':'<img src=x onerror=alert(1)> '));
@@ -67,3 +72,4 @@ const server=http.createServer((req,res)=>{
     });
 });
 server.listen(11434,'127.0.0.1',()=>console.log('Loopback synthetic protocol fixture ready'));
+

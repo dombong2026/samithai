@@ -8,6 +8,7 @@ use App\Support\AiConversationStore;
 use App\Support\AiDocumentPrompt;
 use App\Support\AiLanguagePreference;
 use App\Support\AiStreamCancelled;
+use App\Support\AiResponseLimits;
 use App\Support\AiTaskPrompt;
 use App\Support\HostedOllama;
 use Illuminate\Http\Request;
@@ -71,8 +72,9 @@ final class AiTurnController extends Controller
             return response()->json(['code' => 'limit'], 422);
         }
         $key = $this->cancelKey($user, $conversation, $data['operation']);
-        $context = $store->context($chat, $prompt);
-        $context = AiLanguagePreference::context($context, $source, app()->getLocale(), $task);
+        $limit = $routed ? AiResponseLimits::EXTERNAL_CONTEXT : AiResponseLimits::LOCAL_CONTEXT;
+        $context = $store->context($chat, $prompt, $limit);
+        $context = AiLanguagePreference::context($context, $source, app()->getLocale(), $task, $limit);
 
         return response()->stream(function () use ($store, $ollama, $chat, $revision, $context, $data, $prompt, $key, $source, $task, $router, $routed): void {
             $previousAbort = ignore_user_abort(true);
@@ -104,6 +106,7 @@ final class AiTurnController extends Controller
                 }
                 $emit(['type' => 'start']);
                 $metadata = [];
+                $truncated = false;
                 $model = $data['model'] ?? '';
                 if ($routed) {
                     $result = $router->chat(
@@ -116,6 +119,7 @@ final class AiTurnController extends Controller
                         (bool) ($data['allow_paid'] ?? false),
                     );
                     $reply = $result['reply'];
+                    $truncated = (bool) ($result['truncated'] ?? false);
                     $model = $result['model'];
                     $metadata = array_intersect_key($result, array_flip(['provider', 'label', 'model', 'fallback_used', 'tier']));
                 } else {
@@ -124,7 +128,9 @@ final class AiTurnController extends Controller
                             if (!$review) {
                                 $emit(['type' => 'delta', 'content' => $delta]);
                             }
-                        }, $cancelled);
+                        }, $cancelled, static function (bool $limited) use (&$truncated): void {
+                            $truncated = $limited;
+                        });
                 }
                 if ($cancelled()) {
                     throw new AiStreamCancelled;
@@ -136,9 +142,10 @@ final class AiTurnController extends Controller
                 if (($task['kind'] ?? null) === 'document') {
                     $reply = AiDocumentPrompt::checkedReply($source, $reply, $task['secondary']);
                 }
-                // Only complete successful responses are persisted; a stale or
+                // Only terminal successful responses (including explicitly marked
+                // length-limited replies) are persisted; a stale or
                 // deleted conversation cannot be overwritten by late inference.
-                $saved = $store->append($chat, $revision, $model, $prompt, $reply);
+                $saved = $store->append($chat, $revision, $model, $prompt, $reply, $truncated);
                 if (! $saved) {
                     $emit(['type' => 'error', 'code' => 'conflict']);
                     return;

@@ -34,16 +34,17 @@ final class AiProvidersController extends Controller
             'routing_enabled' => ['required', 'boolean'],
             'paid_enabled' => ['required', 'boolean'],
             'daily_paid_limit' => ['required', 'integer', 'min:0', 'max:500'],
-            'billing_ack' => ['sometimes', 'accepted'],
+            'billing_ack' => ['sometimes', 'boolean'],
         ]);
         $paid = (bool) $data['paid_enabled'];
-        if ($paid && (!(bool) $data['routing_enabled'] || $data['daily_paid_limit'] < 1 || empty($data['billing_ack']))) {
+        $billingAck = (bool) ($data['billing_ack'] ?? false);
+        if ($paid && (!(bool) $data['routing_enabled'] || $data['daily_paid_limit'] < 1 || !$billingAck)) {
             throw ValidationException::withMessages(['paid_enabled' => __('providers.paid_confirmation')]);
         }
-        $settings->savePolicy((bool) $data['routing_enabled'], $paid, (int) $data['daily_paid_limit']);
+        $settings->savePolicy((bool) $data['routing_enabled'], $paid, (int) $data['daily_paid_limit'], $billingAck);
         AuditTrail::record($request, 'ai.routing.policy.update', null, [
             'routing_enabled' => (bool) $data['routing_enabled'], 'paid_enabled' => $paid,
-            'daily_paid_limit' => (int) $data['daily_paid_limit'],
+            'daily_paid_limit' => (int) $data['daily_paid_limit'], 'billing_ack' => $billingAck,
         ]);
         return back()->with('success', __('providers.saved'));
     }

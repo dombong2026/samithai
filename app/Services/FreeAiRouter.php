@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\AllAiProvidersExhaustedException;
 use App\Support\AiStreamCancelled;
+use App\Support\AiResponseLimits;
 use App\Support\HostedOllama;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
@@ -129,15 +130,11 @@ final class FreeAiRouter
             default => 'Answer directly, accurately and professionally in the language requested by the user.',
         };
         $system = ['role' => 'system', 'content' => 'You are Samith AI. '.$instruction.
-            ' For Khmer (ខ្មែរ), use modern standard Cambodian Khmer, natural vocabulary, correct grammar, neutral register, and complete sentences. Do not invent words or mix languages unnecessarily.'];
+            ' For Khmer (ខ្មែរ), use modern standard Cambodian Khmer, natural vocabulary, correct grammar, neutral register, and complete sentences. Do not invent words or mix languages unnecessarily. Complete the requested answer within the available response budget.'];
         if (($messages[0]['role'] ?? null) === 'system') {
             $system['content'] .= ' '.array_shift($messages)['content'];
         }
-        while (count($messages) > 1 && (count($messages) >= 11 ||
-            array_sum(array_map(static fn ($m) => mb_strlen($m['content']), [$system, ...$messages])) > 16000)) {
-            $messages = array_slice($messages, 2);
-        }
-        return [$system, ...$messages];
+        return AiResponseLimits::context([$system, ...$messages], AiResponseLimits::EXTERNAL_CONTEXT);
     }
 
     private function cool(string $name, int $status, string $category, ?string $retryAfter = null): void
@@ -189,6 +186,7 @@ final class FreeAiRouter
             }
             $content = null;
             $usage = null;
+            $truncated = false;
             if ($name === 'private_server') {
                 // Existing native loopback adapter checks installed approved local models.
                 // Reserve its two five-second model inspections within the overall budget.
@@ -196,9 +194,10 @@ final class FreeAiRouter
                     continue;
                 }
                 try {
-                    $result = app(HostedOllama::class)->chatResult($p['model'], $privateContext ?? $messages, min(25, $remaining - 10));
+                    $result = app(HostedOllama::class)->chatResult($p['model'], $privateContext ?? $messages, min(60, $remaining - 10));
                     $content = $result['content'];
                     $usage = $result['usage'];
+                    $truncated = $result['truncated'];
                 } catch (RuntimeException|InvalidArgumentException) {
                     $this->cool($name, 0, 'local_unavailable');
                     continue;
@@ -209,13 +208,13 @@ final class FreeAiRouter
                 }
                 try {
                     $client = Http::withToken(trim($p['key']))->asJson()->acceptJson()->connectTimeout(min(5, $remaining))
-                        ->timeout(min(25, $remaining))->withOptions(['allow_redirects' => false]);
-                    $payload = ['model' => $p['model'], 'messages' => $messages, 'stream' => false, 'max_tokens' => 512, 'temperature' => 0.2];
+                        ->timeout(min(45, $remaining))->withOptions(['allow_redirects' => false]);
+                    $payload = ['model' => $p['model'], 'messages' => $messages, 'stream' => false, 'max_tokens' => AiResponseLimits::EXTERNAL_TOKENS, 'temperature' => 0.2];
                     if ($name === 'openai_paid') {
                         // Reasoning models use max_completion_tokens, with no
                         // unsupported temperature option or paid tool addons.
                         unset($payload['max_tokens'], $payload['temperature']);
-                        $payload['max_completion_tokens'] = 512;
+                        $payload['max_completion_tokens'] = AiResponseLimits::EXTERNAL_TOKENS;
                         $payload['reasoning_effort'] = 'low';
                         $payload['store'] = false;
                     }
@@ -245,12 +244,13 @@ final class FreeAiRouter
                 $content = $response->json('choices.0.message.content');
                 $input = $response->json('usage.prompt_tokens');
                 $output = $response->json('usage.completion_tokens');
+                $truncated = AiResponseLimits::truncated($response->json('choices.0.finish_reason'), $output, AiResponseLimits::EXTERNAL_TOKENS);
                 if (is_int($input) && $input >= 0 && $input <= 100000 && is_int($output) && $output > 0 && $output <= 100000) {
                     $usage = ['prompt_tokens' => $input, 'completion_tokens' => $output, 'total_tokens' => $input + $output];
                 }
             }
             $check();
-            if (!is_string($content) || trim($content) === '' || !mb_check_encoding($content, 'UTF-8') || mb_strlen($content) > 4000) {
+            if (!is_string($content) || trim($content) === '' || !mb_check_encoding($content, 'UTF-8') || mb_strlen($content) > AiResponseLimits::PROVIDER_CHARS) {
                 $this->cool($name, 200, 'invalid_response');
                 continue;
             }
@@ -259,7 +259,7 @@ final class FreeAiRouter
                 continue;
             }
             return ['provider' => $name, 'label' => $p['label'], 'model' => $p['model'], 'reply' => $content,
-                'fallback_used' => $attemptIndex > 0, 'usage' => $usage, 'tier' => $p['tier'] ?? 'free'];
+                'fallback_used' => $attemptIndex > 0, 'usage' => $usage, 'tier' => $p['tier'] ?? 'free', 'truncated' => $truncated];
         }
         throw new AllAiProvidersExhaustedException;
     }

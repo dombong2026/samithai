@@ -118,6 +118,7 @@ final class AiProviderSettings
         }
         return ['slots' => $slots, 'routing_enabled' => $this->routingEnabled(), 'paid_enabled' => $this->paidEnabled(),
             'daily_limit' => (int) ($policy?->daily_paid_limit ?? 0),
+            'billing_ack' => (bool) ($policy?->verified ?? false),
             'used_today' => $policy?->budget_date === now('UTC')->toDateString() ? (int) $policy->budget_used : 0];
     }
 
@@ -148,13 +149,14 @@ final class AiProviderSettings
      * Serialize all policy/credential writes with paid reservations using the
      * same policy row. The caller already confirmed their current password.
      */
-    public function savePolicy(bool $enabled, bool $paid, int $limit): void
+    public function savePolicy(bool $enabled, bool $paid, int $limit, bool $billingAck): void
     {
-        DB::transaction(function () use ($enabled, $paid, $limit): void {
+        DB::transaction(function () use ($enabled, $paid, $limit, $billingAck): void {
             $this->ensurePolicy();
             DB::table(self::TABLE)->where('slot', self::POLICY)->lockForUpdate()->first();
             DB::table(self::TABLE)->where('slot', self::POLICY)->update([
-                'enabled' => $enabled, 'paid_enabled' => $enabled && $paid,
+                'enabled' => $enabled, 'paid_enabled' => $enabled && $paid && $billingAck && $limit > 0,
+                'verified' => $billingAck,
                 'daily_paid_limit' => $limit, 'updated_at' => now(),
             ]);
         });

@@ -165,7 +165,7 @@ final class HostedOllama
 
     private function chatOptions(array $messages): array
     {
-        $options = ['num_ctx' => 4096, 'num_predict' => 512];
+        $options = ['num_ctx' => 4096, 'num_predict' => AiResponseLimits::LOCAL_TOKENS];
         if (AiLanguagePreference::requiresReview($messages)) {
             $options += ['temperature' => 0.2, 'top_p' => 0.8, 'repeat_penalty' => 1.1];
         }
@@ -186,7 +186,7 @@ final class HostedOllama
         try {
             $response = $this->client(max(1, min(85, $timeout)))->post('/api/chat', [
                 'model' => $model,
-                'messages' => $messages,
+                'messages' => AiResponseLimits::context($messages, AiResponseLimits::LOCAL_CONTEXT),
                 'stream' => false,
                 'options' => $this->chatOptions($messages),
             ]);
@@ -195,25 +195,26 @@ final class HostedOllama
         }
         $content = $response->json('message.content');
         if (! $response->successful() || ! is_array($response->json()) || self::remote($response->json()) || ! is_string($content) || trim($content) === ''
-            || mb_strlen($content) > 4000) {
+            || !mb_check_encoding($content, 'UTF-8') || mb_strlen($content) > AiResponseLimits::PROVIDER_CHARS) {
             throw new RuntimeException('Ollama unavailable');
         }
 
         $prompt = $response->json('prompt_eval_count');
         $completion = $response->json('eval_count');
         $usage = is_int($prompt) && $prompt >= 0 && $prompt <= 4096
-            && is_int($completion) && $completion > 0 && $completion <= 512
+            && is_int($completion) && $completion > 0 && $completion <= AiResponseLimits::LOCAL_TOKENS
             ? ['prompt_tokens' => $prompt, 'completion_tokens' => $completion, 'total_tokens' => $prompt + $completion]
             : null;
 
-        return ['content' => $content, 'usage' => $usage];
+        return ['content' => $content, 'usage' => $usage,
+            'truncated' => AiResponseLimits::truncated($response->json('done_reason'), $completion, AiResponseLimits::LOCAL_TOKENS)];
     }
 
     /**
      * Decode only bounded Ollama NDJSON, forward plain-text deltas, and require an
      * explicit terminal record before returning a complete answer.
      */
-    public function streamChat(string $model, array $messages, callable $onText, callable $cancelled): string
+    public function streamChat(string $model, array $messages, callable $onText, callable $cancelled, ?callable $onFinished = null): string
     {
         $check = static function () use ($cancelled): void {
             if ($cancelled()) {
@@ -229,7 +230,7 @@ final class HostedOllama
             $response = $this->client(85)->withHeaders(['Accept' => 'application/x-ndjson'])
                 ->withOptions(['stream' => true, 'read_timeout' => 25.0])
                 ->post('/api/chat', [
-                    'model' => $model, 'messages' => $messages, 'stream' => true,
+                    'model' => $model, 'messages' => AiResponseLimits::context($messages, AiResponseLimits::LOCAL_CONTEXT), 'stream' => true,
                     'options' => $this->chatOptions($messages),
                 ]);
             $body = $response->toPsrResponse()->getBody();
@@ -239,9 +240,10 @@ final class HostedOllama
             $buffer = '';
             $reply = '';
             $done = false;
+            $truncated = false;
             $bytes = 0;
             $frames = 0;
-            $record = static function (string $line) use (&$reply, &$done, &$frames, $onText, $check): void {
+            $record = static function (string $line) use (&$reply, &$done, &$frames, &$truncated, $onText, $check): void {
                 if (trim($line) === '') {
                     return;
                 }
@@ -263,13 +265,16 @@ final class HostedOllama
                     throw new RuntimeException('Invalid stream');
                 }
                 $reply .= $delta;
-                if (mb_strlen($reply) > 4000) {
+                if (mb_strlen($reply) > AiResponseLimits::PROVIDER_CHARS) {
                     throw new RuntimeException('Reply limit');
                 }
                 if ($delta !== '') {
                     $onText($delta);
                 }
                 $done = $data['done'];
+                if ($done) {
+                    $truncated = AiResponseLimits::truncated($data['done_reason'] ?? null, $data['eval_count'] ?? null, AiResponseLimits::LOCAL_TOKENS);
+                }
             };
             // Read to the NDJSON delimiter without waiting for a large transport
             // buffer. Normal model frames are small; bound hostile frames/total
@@ -307,6 +312,9 @@ final class HostedOllama
             $check();
             if (! $done || trim($reply) === '') {
                 throw new RuntimeException('Incomplete stream');
+            }
+            if ($onFinished !== null) {
+                $onFinished($truncated);
             }
             return $reply;
         } catch (ConnectionException) {

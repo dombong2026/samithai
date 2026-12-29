@@ -40,6 +40,7 @@
     data-expired="{{ __('ai.session_expired') }}" data-model-unavailable="{{ __('ai.model_unavailable') }}"
     data-conflict="{{ __('ai.conflict') }}" data-limit="{{ __('ai.limit') }}" data-cancelled="{{ __('ai.cancelled') }}"
     data-cancelling="{{ __('ai.cancelling') }}" data-history-empty="{{ __('ai.history_empty') }}"
+    data-response-limit="{{ __('ai.response_limit') }}" data-continue-reply="{{ __('ai.continue_reply') }}" data-continue-prompt="{{ __('ai.continue_prompt') }}"
     data-no-results="{{ __('ai.no_results') }}" data-copy="{{ __('ai.copy') }}"
     data-task-labels="{{ json_encode(__('ai.tasks'), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) }}"
     data-copied="{{ __('ai.copied') }}" data-interrupted="{{ __('ai.interrupted') }}">

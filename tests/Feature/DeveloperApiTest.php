@@ -240,5 +240,23 @@ final class DeveloperApiTest extends TestCase
         ])->assertUnprocessable();
         Http::assertNothingSent();
     }
+    public function test_developer_chat_preserves_long_reply_and_length_status(): void
+    {
+        $member = User::factory()->create();
+        $this->approved($member);
+        $key = $this->token($member);
+        $reply = str_repeat('Detailed API sentence. ', 350).'Terminal phrase.';
+        Http::fake([
+            self::TAGS=>Http::response(['models'=>[['name'=>'test:local','size'=>100]]]),
+            self::SHOW=>Http::response(['capabilities'=>['completion']]),
+            self::CHAT=>Http::response(['message'=>['content'=>$reply],'done'=>true,'done_reason'=>'length',
+                'prompt_eval_count'=>12,'eval_count'=>1536]),
+        ]);
+        $this->withToken($key)->postJson('/api/v1/chat',['model'=>'test:local','messages'=>[['role'=>'user','content'=>'Hello']]])
+            ->assertOk()->assertJsonPath('message.content', $reply)->assertJsonPath('truncated', true)
+            ->assertJsonPath('finish_reason', 'length')->assertJsonPath('usage.completion_tokens', 1536);
+        $this->assertDatabaseCount('ai_conversations',0);
+    }
+
 }
 

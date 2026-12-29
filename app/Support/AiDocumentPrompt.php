@@ -66,8 +66,8 @@ final class AiDocumentPrompt
     public static function checkedReply(string $source, string $reply, string $language): string
     {
         $lines = self::lines($source);
-        $shortened = mb_strlen($reply) > 3600;
-        $body = mb_substr($reply, 0, 3600);
+        $shortened = mb_strlen($reply) > AiResponseLimits::PROVIDER_CHARS;
+        $body = mb_substr($reply, 0, AiResponseLimits::PROVIDER_CHARS);
         preg_match_all('/\[L[^\]\r\n]*\]/', $body, $matches);
         $valid = 0;
         $invalid = 0;
