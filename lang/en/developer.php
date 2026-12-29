@@ -30,6 +30,8 @@ return [
     'no_keys' => 'No API keys yet.',
     'requests' => 'Authenticated API requests',
     'last_used' => 'Last used',
+    'usage' => 'API usage',
+    'usage_note' => 'The count includes admitted authenticated requests, including failed requests and usage queries. Chat returns actual model token counts when available; these are not cumulative token usage or billing.',
     'active' => 'Active',
     'expired' => 'Expired',
     'revoked' => 'Revoked',
@@ -37,7 +39,7 @@ return [
     'quickstart' => 'API quickstart',
     'api_note' => 'Use your bearer key in a server-side HTTPS request. This API returns approved locally installed models and a bounded non-streaming text reply. Do not put keys in URLs.',
     'example' => 'JSON chat request example (replace APPROVED_MODEL with a model from GET /api/v1/models):',
-    'limits' => 'Maximum 2 chat requests and 10 model-list requests per minute per approved account. One shared hosted inference at a time, with strict input and response limits. No streaming, tools, arbitrary model downloads or token billing in this pilot.',
+    'limits' => 'Maximum 2 chat requests and 10 combined model-list and usage requests per minute per approved account. One shared hosted inference at a time, with strict input and response limits. No streaming, tools, arbitrary model downloads or token billing in this pilot.',
     'admin_note' => 'Approval permits key creation when the service is enabled. Disabling an account permanently revokes its current keys; reapproval does not restore them. Only aggregate request counts are displayed.',
     'no_accounts' => 'No developer access requests yet.',
 ];

@@ -50,6 +50,11 @@
         @endif
     </section>
 </div>
+<section class="panel-card" id="developer-usage">
+    <h2>{{ __('developer.usage') }}</h2>
+    <p><strong>{{ number_format((int) $tokens->sum('request_count')) }}</strong> {{ __('developer.requests') }}</p>
+    <p>{{ __('developer.usage_note') }}</p>
+</section>
 <section class="panel-card" id="developer-keys">
     <h2>{{ __('developer.keys') }}</h2>
     @if($tokens->isEmpty())
@@ -85,6 +90,7 @@
     <h2>{{ __('developer.quickstart') }}</h2>
     <p>{{ __('developer.api_note') }}</p>
     <p><code>GET {{ url('/api/v1/models') }}</code></p>
+    <p><code>GET {{ url('/api/v1/usage') }}</code></p>
     <p><code>POST {{ url('/api/v1/chat') }}</code></p>
     <p><code>Authorization: Bearer YOUR_API_KEY</code></p>
     <p><code>Content-Type: application/json</code></p>

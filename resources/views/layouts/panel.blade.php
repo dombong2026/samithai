@@ -44,6 +44,7 @@
                 <section class="panel-group">
                     <h2>{{ __('ui.nav_api') }}</h2>
                     <a class="panel-nav-link" href="{{ route('developer') }}#developer-quickstart"><x-nav-icon name="pages"/> {{ __('developer.quickstart') }}</a>
+                    <a class="panel-nav-link" href="{{ route('developer') }}#developer-usage"><x-nav-icon name="dashboard"/> {{ __('developer.usage') }}</a>
                 </section>
             @else
                 <section class="panel-group">

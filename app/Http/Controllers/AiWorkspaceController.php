@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\HostedOllama;
+use App\Support\AiLanguagePreference;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -69,6 +70,13 @@ final class AiWorkspaceController extends Controller
             throw ValidationException::withMessages(['messages' => __('ai.invalid')]);
         }
 
+        $source = $messages[array_key_last($messages)]['content'];
+        $developer = $request->routeIs('developer.api.chat');
+        $context = AiLanguagePreference::context($messages, $source, $developer ? 'en' : app()->getLocale());
+        if (!AiLanguagePreference::modelReviewed($context, $data['model'])) {
+            return response()->json(['message' => __('ai.khmer_unavailable'), 'code' => 'khmer_unavailable'], 422);
+        }
+
         // Conservative alpha: one hosted inference at a time. A shared cache is required
         // before running multiple workers. Lease exceeds the bounded upstream timeout.
         $lock = Cache::lock('samith-ai-v2:inference', 110);
@@ -76,9 +84,16 @@ final class AiWorkspaceController extends Controller
             return response()->json(['message' => __('ai.busy')], 429);
         }
         try {
-            $content = $ollama->chat($data['model'], $messages);
+            $result = $ollama->chatResult($data['model'], $context);
+            if (AiLanguagePreference::failedReply($context, $source, $result['content'])) {
+                return response()->json(['message' => __('ai.quality'), 'code' => 'quality'], 422);
+            }
+            $payload = ['message' => ['role' => 'assistant', 'content' => $result['content']]];
+            if ($developer && $result['usage'] !== null) {
+                $payload['usage'] = $result['usage'];
+            }
 
-            return response()->json(['message' => ['role' => 'assistant', 'content' => $content]]);
+            return response()->json($payload);
         } catch (InvalidArgumentException) {
             return response()->json(['message' => __('ai.model_unavailable')], 422);
         } catch (RuntimeException) {

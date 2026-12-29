@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\HostedOllama;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 final class DeveloperApiController extends Controller
 {
@@ -15,6 +16,26 @@ final class DeveloperApiController extends Controller
             return response()->json(['message' => 'Unexpected query parameters.'], 422);
         }
         return app(AiWorkspaceController::class)->models($ollama);
+    }
+
+    /** Account-scoped admitted request totals; never return credentials or prompt history. */
+    public function usage(Request $request): JsonResponse
+    {
+        if ($request->query->count() !== 0) {
+            return response()->json(['message' => 'Unexpected query parameters.'], 422);
+        }
+        $user = $request->attributes->get('samith_developer_user_id');
+        abort_unless(is_int($user) && $user > 0, 401);
+        $query = DB::table('developer_api_tokens')->where('user_id', $user);
+        $totals = (clone $query)->selectRaw('COUNT(*) AS records, COALESCE(SUM(request_count), 0) AS requests, MAX(last_used_at) AS last_used')->first();
+        $active = (clone $query)->whereNull('revoked_at')->where('expires_at', '>', now())->count();
+
+        return response()->json(['usage' => [
+            'admitted_requests' => (int) $totals->requests,
+            'active_keys' => (int) $active,
+            'total_key_records' => (int) $totals->records,
+            'last_used_at' => $totals->last_used,
+        ]]);
     }
 
     public function chat(Request $request, HostedOllama $ollama): JsonResponse

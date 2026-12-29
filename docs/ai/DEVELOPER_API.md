@@ -15,10 +15,11 @@ Use validated HTTPS only. Do not put credentials in URLs. Supply Authorization: 
 
 ```
 GET /api/v1/models
+GET /api/v1/usage
 POST /api/v1/chat
 ```
 
-Models returns `{"models":["APPROVED_LOCAL_MODEL"]}` using the same WebUI allowlist and local installed model checks. Use a model actually returned by that endpoint. Chat request example:
+Usage returns account-scoped aggregate admitted request count, number of active keys, total key records and last-used timestamp. It includes admitted usage queries and failed requests, never key secrets, hashes, prompt history or another account. This is not billed token usage. Models returns `{"models":["APPROVED_LOCAL_MODEL"]}` using the same WebUI allowlist and local installed model checks. Use a model actually returned by that endpoint. Chat request example:
 
 ```json
 {"model":"APPROVED_LOCAL_MODEL","messages":[{"role":"user","content":"Hello"}]}
@@ -26,14 +27,17 @@ Models returns `{"models":["APPROVED_LOCAL_MODEL"]}` using the same WebUI allowl
 
 Chat returns `{"message":{"role":"assistant","content":"Actual model reply"}}` from the same bounded hosted inference service. Alternating user and assistant messages only, last role user, max 11 messages, max 4,000 characters per message and 16,000 total, max 64 KiB JSON request; no system/tool role, arbitrary options, streaming, model downloads, external upstream or API compatibility claim. The existing output/timeout bounds and one global inference lock are unchanged. This is a small pilot contract, not a full public LLM platform.
 
+When the upstream provides valid integer counters within our existing context/output limits, chat additionally returns `"usage":{"prompt_tokens":21,"completion_tokens":7,"total_tokens":28}` (illustrative counts only). Counts are exact upstream metadata for that response; the field is omitted if unavailable or out of bounds. No token estimate, cumulative token ledger or billing is fabricated. The optional Khmer acceptance gate and bounded output review apply equally to API chat; a blocked Khmer response does not contact the engine, or if already generated but rejected is not returned.
+
 Status codes: 401 missing/invalid/expired/revoked credential; 422 malformed or unsupported model/messages; 415 wrong content type; 413 oversized JSON; 429 capacity/rate limit; 503 feature disabled or local engine unavailable. A disabled service does not contact Ollama or issue tokens.
 
 ## Capacity and activation requirements
 
-30 requests/minute per request IP, additionally 10 model-list and two chat requests/minute per approved account (all keys share the same quota) and the same shared cache-based global inference lock as WebUI. This conservative pilot does not increase the machine's Ollama limits. IP-based policy uses the application's existing trusted-proxy boundary; review actual Cloudflare/proxy behavior before activation. Account rate limits and global lock do not rely on public IP. Verify no bearer credentials in application, worker, proxy or Cloudflare logging and no shared caching for portal or API responses.
+30 requests/minute per request IP, additionally 10 combined model-list/usage and two chat requests/minute per approved account (all keys share the same quota) and the same shared cache-based global inference lock as WebUI. This conservative pilot does not increase the machine's Ollama limits. IP-based policy uses the application's existing trusted-proxy boundary; review actual Cloudflare/proxy behavior before activation. Account rate limits and global lock do not rely on public IP. Verify no bearer credentials in application, worker, proxy or Cloudflare logging and no shared caching for portal or API responses.
 
 The migration adds two dedicated tables. Before a later production upgrade, preserve all existing data, APP_KEY, and private files, verify a data-only recovery copy and run additive migration on an isolated restored clone. Do not run migrate:fresh, reset, or rollback against production; for code rollback disable the API and retain developer tables. A production activation needs independent authentication, abuse/security, actual hosted load, proxy timeout, log/redaction, TLS, role and responsive English/Khmer acceptance. Existing WebUI remains independent. No changes to other vhosts, Cloudflare or the raw Ollama port.
 
 ## Deferred
 
-Scoped/rotating project keys beyond the pilot, real tokenizer accounting, quota windows, usage charts, streaming/SDK compatibility and optional billing are further separately reviewed phases. Never fabricate token statistics or expose the upstream port.
+Scoped/rotating project keys beyond the pilot, persistent real-token accounting, quota windows, usage charts, streaming/SDK compatibility and optional billing are further separately reviewed phases. Never fabricate token statistics or expose the upstream port.
+

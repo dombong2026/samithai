@@ -62,6 +62,8 @@ final class DeveloperApiAuth
             return $this->error(401, 'Invalid API credential.');
         }
 
+        // Trusted request attribute, set only after bearer/account checks.
+        $request->attributes->set('samith_developer_user_id', (int) $key->user_id);
         $response = $next($request);
         $response->headers->set('Cache-Control', 'private, no-store');
 

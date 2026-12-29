@@ -207,7 +207,7 @@
     };
     const headers = {'Accept':'application/json','X-CSRF-TOKEN':csrf};
     const codeFor = code => ({conflict:copy.conflict,limit:copy.limit,cancelled:copy.cancelled,model:copy.modelUnavailable,
-        busy:copy.busy,unavailable:copy.unavailable,quality:copy.quality})[code] || copy.error;
+        busy:copy.busy,unavailable:copy.unavailable,quality:copy.quality,khmer_unavailable:copy.khmerUnavailable})[code] || copy.error;
     const errorFor = statusCode => {
         if (statusCode === 401 || statusCode === 419 || statusCode === 403) return copy.expired;
         if (statusCode === 429) return copy.busy;

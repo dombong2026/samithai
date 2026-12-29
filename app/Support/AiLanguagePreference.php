@@ -5,9 +5,9 @@ namespace App\Support;
 /** Server-owned, bounded language guidance for Web chat and writing tools. */
 final class AiLanguagePreference
 {
-    private const GUIDANCE = 'When Khmer is requested or is the user\'s language, respond in natural, idiomatic standard Khmer. Use correct spelling, grammar and punctuation, clear paragraphs and an appropriate level of formality. Answer the request rather than repeating it; do not invent Khmer words. Avoid unnecessary repetition and mixing in English. Follow explicit instructions to respond in another language. If unsure of a fact or wording, say so rather than inventing information.';
+    private const GUIDANCE = 'Answer in natural, idiomatic standard Khmer with a neutral, professional tone. Use complete sentences, familiar vocabulary, accurate meaning and clear paragraphs. Avoid invented words, stereotypes, repetition and unnecessary English. ឆ្លើយជាភាសាខ្មែរដែលច្បាស់លាស់ សមរម្យ និងងាយយល់។ Follow the requested format and language.';
 
-    private const TRANSLATION_GUIDANCE = 'Translate into natural, idiomatic standard Khmer. Preserve the original meaning, names, technical terms and formatting. Use natural Cambodian syntax and appropriate formality. Return only the requested translation.';
+    private const TRANSLATION_GUIDANCE = 'Translate into natural, idiomatic standard Khmer with a neutral professional tone. Preserve meaning, names, terms and formatting; do not paraphrase in the source language. បកប្រែជាភាសាខ្មែរដែលច្បាស់លាស់ និងងាយយល់។ Return only the translation.';
 
     /** Respect an explicitly requested target over locale or detected script. */
     private static function explicitTarget(string $source): ?string
@@ -78,6 +78,66 @@ final class AiLanguagePreference
         }
 
         return [$system, ...$context];
+    }
+
+    /** Server-owned guidance only; explicit non-Khmer and evidence/code tasks are not reviewed here. */
+    public static function requiresReview(array $context): bool
+    {
+        return ($context[0]['role'] ?? null) === 'system'
+            && in_array($context[0]['content'] ?? null, [self::GUIDANCE, self::TRANSLATION_GUIDANCE], true);
+    }
+
+    /**
+     * Optional operator acceptance gate: a model tag is not proof of Khmer fluency.
+     * The qualified list must be populated only after digest and live native-language review.
+     * Default off preserves the existing deployment until independently approved.
+     */
+    public static function modelReviewed(array $context, string $model): bool
+    {
+        return !self::requiresReview($context) || config('ai_workspace.khmer_review_required') !== true
+            || in_array($model, config('ai_workspace.khmer_models', []), true);
+    }
+
+    /**
+     * Reject only clear language mismatch, substantial repeated lines or an echoed
+     * original-writing request. This is NOT a grammar/semantic fluency classifier.
+     * Do not reject short names, literal quotations, or requested code/format examples.
+     */
+    public static function failedReply(array $context, string $source, string $reply, ?array $task = null): bool
+    {
+        if (!self::requiresReview($context)) {
+            return false;
+        }
+        if (self::echoedWritingRequest($context, $source, $reply, $task)) {
+            return true;
+        }
+        if (preg_match('/\b(?:repeat|copy|quote|transcribe|verbatim|exactly|code only|return only code)\b|ចម្លង|ដដែល|តាមពាក្យដើម|កូដតែប៉ុណ្ណោះ/iu', $source)) {
+            return false;
+        }
+
+        // Independent Khmer letters, not diacritics, digits or punctuation.
+        $khmer = preg_match_all('/[\x{1780}-\x{17B3}]/u', $reply);
+        $letters = preg_match_all('/\p{L}/u', $reply);
+        if ($letters >= 24 && $khmer === 0) {
+            return true;
+        }
+        if ($letters >= 80 && $khmer < 8) {
+            return true;
+        }
+
+        $seen = [];
+        foreach (preg_split('/\R/u', $reply) ?: [] as $line) {
+            $line = preg_replace('/^\s*(?:[-*+]|\d+[.)])\s*/u', '', $line) ?? '';
+            $line = preg_replace('/[\p{Z}\p{P}\s]+/u', '', $line) ?? '';
+            if (mb_strlen($line) >= 12) {
+                $seen[$line] = ($seen[$line] ?? 0) + 1;
+                if ($seen[$line] >= 3) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
