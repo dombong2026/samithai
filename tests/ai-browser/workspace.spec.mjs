@@ -6,6 +6,15 @@ import {reviewImage} from './image-review-flow.mjs';
 import office from '../../apps/desktop/tests/office-fixtures.cjs';
 import pdf from '../../apps/desktop/tests/pdf-fixtures.cjs';
 
+async function chooseTool(page, kind) {
+  if (await page.evaluate(()=>innerWidth<768) && await page.locator('#ai-menu').getAttribute('aria-expanded')==='true') await page.locator('#ai-menu').click();
+  await page.locator('#ai-tool-toggle').click();
+  await page.locator('[data-ai-tool="'+kind+'"]').click();
+}
+async function openConversationActions(page) {
+  if (await page.locator('#ai-conversation-bar').getAttribute('open')===null) await page.locator('#ai-conversation-actions').click();
+}
+
 test('private workspace history, streamed turn, stop, theme, Khmer and responsive UI', async ({page}) => {
   await page.goto('/register');
   await page.locator('#name').fill('AI Browser Test');
@@ -18,7 +27,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   // and Chromium transport. No real model inference or production data.
   await page.goto('/account/ai');
   await expect(page.getByRole('heading',{name:'What would you like to work on?'})).toBeVisible();
-  await expect(page.locator('#ai-model')).toHaveValue('test:local');
+  await expect(page.locator('#ai-model')).toHaveValue('@auto');
   const before=await page.locator('html').getAttribute('data-theme');
   await page.locator('#ai-theme').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme',before==='dark'?'light':'dark');
@@ -32,20 +41,20 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('#ai-conversation-title')).toHaveText('Test workspace');
   await page.reload();
   await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
-  await expect(page.locator('#ai-model')).toHaveValue('test:local');
-  await page.locator('#ai-rename').click();
+  await expect(page.locator('#ai-model')).toHaveValue('@auto');
+  await openConversationActions(page);await page.locator('#ai-rename').click();
   await page.locator('#ai-rename-input').fill('My private chat');
   await page.locator('#ai-rename-dialog button[type="submit"]').click();
   await expect(page.locator('#ai-conversation-title')).toHaveText('My private chat');
   const downloadPromise=page.waitForEvent('download');
-  await page.locator('#ai-export').click();
+  await openConversationActions(page);await page.locator('#ai-export').click();
   const download=await downloadPromise;
   expect(download.suggestedFilename()).toBe('samith-ai-conversation.txt');
   expect(await readFile(await download.path(),'utf8')).toContain('safe literal');
   // All formats preserve literal text and the JSON export excludes account UUIDs.
   for(const format of ['md','json']){
-    await page.locator('#ai-export-format').selectOption(format);
-    const nextDownload=page.waitForEvent('download');await page.locator('#ai-export').click();
+    await openConversationActions(page);await page.locator('#ai-export-format').selectOption(format);
+    const nextDownload=page.waitForEvent('download');await openConversationActions(page);await page.locator('#ai-export').click();
     const exported=await nextDownload;expect(exported.suggestedFilename()).toBe('samith-ai-conversation.'+format);
     const content=await readFile(await exported.path(),'utf8');
     if(format==='json'){
@@ -53,7 +62,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
         {role:'user',content:'Test workspace'},{role:'assistant',content:'<img src=x onerror=alert(1)> safe literal'}]});
     }else expect(content).toContain('```text\n<img src=x onerror=alert(1)> safe literal\n```');
   }
-  await page.locator('#ai-export-format').selectOption('txt');
+  await openConversationActions(page);await page.locator('#ai-export-format').selectOption('txt');await page.locator('#ai-conversation-actions').click();
   const reuse=page.locator('[data-role="assistant"] [data-reuse]');
   await page.locator('#ai-prompt').fill('Keep this draft');
   await expect(reuse).toBeDisabled();
@@ -121,7 +130,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('#ai-task-mode')).toHaveValue('document');
   await expect(page.locator('#ai-prompt')).toHaveValue(excerpt);
   await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
-  await page.locator('#ai-task-mode').selectOption('assistant');
+  await chooseTool(page, 'assistant');
   await expect(page.locator('#ai-prompt')).toHaveValue('');
   if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
   await page.locator('#knowledge-open').click();
@@ -163,7 +172,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('#ai-task-primary')).toHaveValue('compare');
   await expect(page.locator('#ai-prompt')).toHaveValue(['--- Source 1: "Reviewed source" ---',excerpt,'','--- Source 2: "Revised second source" ---','Second reviewed excerpt'].join('\n'));
   await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
-  await page.locator('#ai-task-mode').selectOption('assistant');
+  await chooseTool(page, 'assistant');
   if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
   await page.locator('#knowledge-open').click();
   let semanticCalls=0;
@@ -200,7 +209,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('#ai-document-question')).toHaveValue('policy change');
   await expect(page.locator('#ai-prompt')).toHaveValue(['--- Source 1: "Reviewed source" ---',excerpt,'','--- Source 2: "Revised second source" ---','Second reviewed excerpt'].join('\n'));
   await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
-  await page.locator('#ai-task-mode').selectOption('assistant');
+  await chooseTool(page, 'assistant');
   if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
   await page.locator('#knowledge-open').click();
   await expect(page.locator('#knowledge-index-count')).toContainText('0/50');
@@ -255,7 +264,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('#ai-task-primary')).toHaveValue('ask');
   await expect(page.locator('#ai-document-question')).toHaveValue('policy change');
   await expect(page.locator('[data-role="assistant"]')).toHaveCount(1);
-  await page.locator('#ai-task-mode').selectOption('assistant');
+  await chooseTool(page, 'assistant');
   if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
   await page.locator('#knowledge-open').click();
   await expect(page.locator('#knowledge-index-count')).toContainText('2/50');
@@ -301,7 +310,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('#knowledge-dialog')).toBeHidden();
   await expect(page.locator('#ai-task-primary')).toHaveValue('summarize');
   await expect(page.locator('#ai-prompt')).toHaveValue(/passage 2\/2/);
-  await page.locator('#ai-task-mode').selectOption('assistant');
+  await chooseTool(page, 'assistant');
   if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
   await page.locator('#knowledge-open').click();
   await page.locator('#knowledge-list').getByRole('button',{name:'Passage navigation fixture',exact:true}).click();
@@ -312,7 +321,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('#knowledge-dialog')).toBeHidden();
   await expect(page.locator('#ai-task-primary')).toHaveValue('report');
   await expect(page.locator('#ai-prompt')).toHaveValue(/passage 2\/2/);
-  await page.locator('#ai-task-mode').selectOption('assistant');
+  await chooseTool(page, 'assistant');
   if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
   await page.locator('#knowledge-open').click();
   await page.locator('#knowledge-list').getByRole('button',{name:'Passage navigation fixture',exact:true}).click();
@@ -347,19 +356,19 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.locator('#ai-history-search').fill('private');
   await page.locator('#ai-history-list').getByRole('button',{name:'My private chat'}).click({timeout:10000});
   await expect(page.locator('#ai-conversation-title')).toHaveText('My private chat');
-  await page.locator('#ai-delete').click();
+  await openConversationActions(page);await page.locator('#ai-delete').click();
   await page.locator('#ai-delete-dialog button[type="submit"]').click();
   await expect(page.locator('#ai-welcome')).toBeVisible();
   // Structured tools use independently saved conversations and actual server compilation.
   await page.setViewportSize({width:1440,height:900});
   await page.locator('#ai-history-search').fill(''); // Clear the earlier history search before checking all saved tasks.
-  const tool=page.locator('#ai-task-mode'),primary=page.locator('#ai-task-primary'),secondary=page.locator('#ai-task-secondary');
+  const primary=page.locator('#ai-task-primary'),secondary=page.locator('#ai-task-secondary');
   for(const [kind,first,second,input,expected] of [
     ['writer','rewrite','professional','fixture writer','Rewrite the supplied text'],
     ['developer','review','php','fixture developer','Review the supplied code'],
     ['translator','en','km','fixture translator','Translate from English to Khmer']
   ]){
-    await tool.selectOption(kind);
+    await chooseTool(page, kind);
     await primary.selectOption(first);await secondary.selectOption(second);
     await page.locator('#ai-prompt').fill(input);
     if(kind==='translator'){
@@ -394,7 +403,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.locator('a[lang="km"]').click();
   await expect(page.locator('html')).toHaveAttribute('lang','km');
   await expect(page.getByRole('heading',{name:'តើអ្នកចង់ធ្វើអ្វីថ្ងៃនេះ?'})).toBeVisible();
-  await page.locator('#ai-task-mode').selectOption('translator');
+  await chooseTool(page, 'translator');
   await expect(page.getByRole('heading',{name:'AI បកប្រែ'})).toBeVisible();
   await expect(page.locator('#ai-task-primary-label')).toHaveText('ភាសាដើម');
   await page.locator('#ai-theme').click();
@@ -406,7 +415,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   expect(khmerFontLoaded).toBe(true);
   await page.screenshot({path:test.info().outputPath('translator-khmer-mobile-preview.png')});
   await page.route('**/account/ai/models',route=>route.fulfill({status:503,json:{message:'Unavailable'}}));
-  await page.locator('#ai-refresh').click();
+  await page.locator('#ai-model').selectOption('@refresh');
   await expect(page.locator('#ai-model-status')).toHaveAttribute('data-error','true');
   await expect(page.locator('#ai-send')).toBeDisabled();
 });
@@ -420,11 +429,11 @@ test('bounded text and Office import, citation grounding and honest file boundar
   await page.locator('#password_confirmation').fill('SecurePass12345');
   await page.getByRole('button',{name:'Create account'}).click();
   await page.goto('/account/ai');
-  await expect(page.locator('#ai-model')).toHaveValue('test:local');
+  await expect(page.locator('#ai-model')).toHaveValue('@auto');
   await reviewLargerTextFile(page);
   await reviewLargerPdf(page);
   await reviewImage(page);
-  await page.locator('#ai-task-mode').selectOption('document');
+  await chooseTool(page, 'document');
   await expect(page.getByRole('heading',{name:'AI Documents'})).toBeVisible();
   await expect(page.locator('[data-ai-tool="document"]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('[data-ai-tool="assistant"]')).toHaveAttribute('aria-pressed','false');
@@ -476,8 +485,8 @@ test('bounded text and Office import, citation grounding and honest file boundar
   await page.screenshot({path:test.info().outputPath('research-report-mobile-preview.png')});
   await page.setViewportSize({width:1440,height:900});
   for(const format of ['report-md','report-json']){
-    await page.locator('#ai-export-format').selectOption(format);
-    const promise=page.waitForEvent('download');await page.locator('#ai-export').click();
+    await openConversationActions(page);await page.locator('#ai-export-format').selectOption(format);
+    const promise=page.waitForEvent('download');await openConversationActions(page);await page.locator('#ai-export').click();
     const exported=await promise,content=await readFile(await exported.path(),'utf8');
     expect(exported.suggestedFilename()).toBe('samith-ai-research-report.'+format.slice(7));
     if(format==='report-json'){
@@ -487,7 +496,7 @@ test('bounded text and Office import, citation grounding and honest file boundar
       expect(parsed.source).toEqual([{line:1,text:'Fixture document line one.'},{line:2,text:'Fixture document line two.'}]);
     }else expect(content).toContain('L2: Fixture document line two.');
   }
-  await page.locator('[data-ai-tool="document"]').click();
+  await chooseTool(page,'document');
   await page.locator('#ai-task-primary').selectOption('compare');
   const inputs=[{name:'private-report.csv',mimeType:'text/csv',buffer:Buffer.from('status,open')},{name:'private-report.json',mimeType:'application/json',buffer:Buffer.from('{"status":"closed"}')}];
   await file.setInputFiles([...inputs,{name:'third.txt',mimeType:'text/plain',buffer:Buffer.from('text')},{name:'fourth.txt',mimeType:'text/plain',buffer:Buffer.from('text')}]);
@@ -522,7 +531,7 @@ test('bounded text and Office import, citation grounding and honest file boundar
   await page.setViewportSize({width:390,height:844});
   await page.locator('#ai-menu').click();
   await page.locator('a[lang="km"]').click();
-  await page.locator('#ai-task-mode').selectOption('document');
+  await chooseTool(page, 'document');
   await expect(page.getByRole('heading',{name:'AI ឯកសារ'})).toBeVisible();
   await expect(page.locator('#ai-document-privacy')).toContainText('ឯកសារ');
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
@@ -534,7 +543,7 @@ test('bounded text and Office import, citation grounding and honest file boundar
 // minute would intentionally hit the unchanged production registration throttle.
 async function checkOffice(page){
   await page.locator('#ai-new-chat').click();
-  await page.locator('#ai-task-mode').selectOption('document');
+  await chooseTool(page, 'document');
   await page.locator('#ai-task-primary').selectOption('compare');
   const file=page.locator('#ai-document-file'),prompt=page.locator('#ai-prompt'),send=page.locator('#ai-send'),status=page.locator('#ai-document-status');
   let turns=0,external=0;
@@ -581,7 +590,7 @@ async function checkOffice(page){
 
 async function checkPdf(page){
   await page.locator('#ai-new-chat').click();
-  await page.locator('#ai-task-mode').selectOption('document');
+  await chooseTool(page, 'document');
   await page.locator('#ai-task-primary').selectOption('compare');
   const file=page.locator('#ai-document-file'),prompt=page.locator('#ai-prompt'),send=page.locator('#ai-send'),status=page.locator('#ai-document-status');
   const item=(name,buffer)=>({name,mimeType:name.endsWith('.pdf')?'application/pdf':'text/plain',buffer});
@@ -639,12 +648,26 @@ test('premium chat scroll, composer order and grouped account portals', async ({
   await page.locator('#password_confirmation').fill('SecurePass12345');
   await page.getByRole('button',{name:'Create account'}).click();
   await page.goto('/account/ai');
-  await expect(page.locator('#ai-model')).toHaveValue('test:local');
+  await expect(page.locator('#ai-model')).toHaveValue('@auto');
   await expect(page.locator('body')).not.toContainText('Hosted AI');
   await expect(page.locator('#ai-send svg')).toHaveCount(1);
+  await expect(page.locator('#ai-tool-toggle svg')).toHaveCount(1);
+  await expect(page.locator('.ai-sidebar [data-ai-tool]')).toHaveCount(0);
+  await page.locator('#ai-tool-toggle').click();
+  await expect(page.locator('[data-ai-tool="translator"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-ai-tool="translator"]')).toBeHidden();
+  await expect(page.locator('.ai-privacy')).toHaveText('Samith AI can make mistakes. Avoid sensitive information.');
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  await page.locator('#ai-profile-menu summary').click();
+  await expect(page.locator('#ai-profile-menu a[href$="/account/settings"]')).toBeVisible();
+  await expect(page.locator('#ai-profile-menu button[type="submit"]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  if(await page.evaluate(()=>innerWidth<768))await page.locator('#ai-menu').click();
   await expect.poll(()=>page.evaluate(()=>{
     const model=document.querySelector('#ai-model').getBoundingClientRect(), send=document.querySelector('#ai-send').getBoundingClientRect();
-    return model.right<=send.left+1&&Math.abs(model.top-send.top)<15;
+    const plus=document.querySelector('#ai-tool-toggle').getBoundingClientRect(),prompt=document.querySelector('#ai-prompt').getBoundingClientRect();
+    return plus.right<=prompt.left+1&&prompt.right<=model.left+1&&model.right<=send.left+1&&Math.abs(model.top-send.top)<15;
   })).toBe(true);
   const prompt=page.locator('#ai-prompt'),transcript=page.locator('#ai-transcript');
   const initialHeight=await prompt.evaluate(el=>el.getBoundingClientRect().height);
@@ -663,14 +686,25 @@ test('premium chat scroll, composer order and grouped account portals', async ({
   await expect(page.locator('#ai-jump-latest')).toBeVisible();
   await page.locator('#ai-jump-latest').click();
   await expect.poll(()=>transcript.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThan(85);
+  const activeId=await page.evaluate(()=>sessionStorage.getItem('samith-ai-v2-active'));
+  await page.locator('#ai-model').selectOption('test:alternate');
+  await expect(page.locator('#ai-conversation-title')).toHaveText('Scroll quality fixture');
+  await expect(page.locator('[data-role="assistant"] [data-reuse] svg')).toHaveCount(1);
+  await expect(page.locator('[data-role="assistant"] .ai-copy svg')).toHaveCount(2);
   await prompt.fill('Continue scroll fixture');
   await page.locator('#ai-send').click();
   await expect(page.locator('[data-role="assistant"][data-pending="true"]')).toBeVisible();
+  await expect(page.locator('[data-role="assistant"][data-pending="true"] h3')).toHaveText('Reading the response');
+  await expect(page.locator('[data-role="assistant"][data-pending="true"] strong:not(.ai-message-author)')).toHaveText('Important:');
   await expect.poll(()=>transcript.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThan(85);
   await transcript.focus();
   await page.keyboard.press('Home');
   await expect(page.locator('#ai-jump-latest')).toBeVisible();
   await expect(page.locator('[data-role="assistant"]').last()).toContainText('End of response.');
+  expect(await page.evaluate(()=>sessionStorage.getItem('samith-ai-v2-active'))).toBe(activeId);
+  await expect(page.locator('[data-role="assistant"]')).toHaveCount(2);
+  await page.locator('#ai-model').selectOption('@auto');
+  await expect(page.locator('#ai-model')).toHaveAttribute('title','test:alternate');
   await expect.poll(()=>transcript.evaluate(el=>el.scrollTop)).toBeLessThan(100);
   await page.locator('#ai-jump-latest').click();
   await expect.poll(()=>transcript.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThan(85);
@@ -749,7 +783,7 @@ test('authenticated workspace, admin and account reflow in both languages and th
         : ['#account-profile input[name="name"]','#account-security input[name="current_password"]'];
       await expect(page.locator(workspace?'#ai-form':'.panel-shell')).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('lang',locale);
-      if (workspace) await expect(page.locator('#ai-model')).toHaveValue('test:local');
+      if (workspace) await expect(page.locator('#ai-model')).toHaveValue('@auto');
       for (const theme of ['light','dark']) {
         const button=page.locator(workspace?'#ai-theme':'#panel-theme');
         if (await page.locator('html').getAttribute('data-theme')!==theme) await button.click();
@@ -780,7 +814,7 @@ test('authenticated workspace, admin and account reflow in both languages and th
   // remain in history, and the exact draft stays editable.
   await page.goto('/en');
   await page.locator('#ai-new-chat').click();
-  await expect(page.locator('#ai-model')).toHaveValue('test:local');
+  await expect(page.locator('#ai-model')).toHaveValue('@auto');
   const writing='Please write a short story in Khmer for primary school children about helping friends.';
   await page.locator('#ai-prompt').fill(writing);
   await page.locator('#ai-send').click();

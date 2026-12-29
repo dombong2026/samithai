@@ -125,3 +125,11 @@ accuracy. Actual-host and individual physical-device acceptance stay gated.
 
 
 Developer API pilot: separate approval required. Keep `SAMITH_DEVELOPER_API_ENABLED=false` until role/ownership, one-time secret display, hash-only storage, expiry/revoke/disable, disabled inference, strict JSON bounds, per-account rate limits and shared WebUI global lock pass. Rehearse additive migration on restored data; retain existing APP_KEY, users, history and developer tables. Inspect English/Khmer responsive portal and admin screenshots; independently test real local model capacity, TLS, Cloudflare/proxy auth header forwarding, IP policy, timeout, request/response cache and secret/prompt log redaction. No automatic rollout or exposure of Ollama. See docs/ai/DEVELOPER_API.md.
+
+Compact Web chat acceptance: verify one expanding row, tool/profile/action
+disclosures (keyboard, focus, dismissal, and narrow Khmer layouts), safe
+formatting in streaming and saved replies, unchanged literal evidence and raw
+exports, and same UUID/revision continuity after switching between two approved
+fixture models. Auto must resolve only to the approved endpoint list, with
+refresh fail-closed; do not enable new production models or change resource
+limits. Confirm actual-host authenticated WebUI before any production cutover.

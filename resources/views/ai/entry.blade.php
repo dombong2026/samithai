@@ -16,12 +16,6 @@
         <aside id="ai-sidebar" class="ai-sidebar" aria-label="{{ __('ai.navigation') }}">
             <a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><x-nav-icon name="spark"/></span><span>Samith AI</span></a>
             <button type="button" class="ai-new-chat" id="ai-new-chat"><x-nav-icon name="plus"/> {{ __('ai.new_chat') }}</button>
-            <nav class="ai-nav" aria-label="{{ __('webui.ai_tools') }}">
-                <h2 class="ai-nav-heading">{{ __('ai.nav_tools') }}</h2>
-                @foreach($tools as $tool => $icon)
-                    <button type="button" class="ai-tool-link" data-entry-tool="{{ $tool }}" aria-pressed="{{ $tool === 'assistant' ? 'true' : 'false' }}" data-title="{{ $tool === 'assistant' ? __('ai.greeting') : __('ai.tasks.'.$tool.'.label') }}" data-description="{{ __('webui.tools.'.$tool) }}" data-placeholder="{{ $tool === 'assistant' ? __('ai.prompt_placeholder') : __('ai.tasks.'.$tool.'.placeholder') }}"><x-nav-icon :name="$icon"/> {{ __('ai.tasks.'.($tool === 'assistant' ? $tool : $tool.'.label')) }}</button>
-                @endforeach
-            </nav>
             <section class="ai-history" aria-labelledby="entry-history-heading">
                 <div class="ai-history-heading"><h2 id="entry-history-heading">{{ __('ai.history') }}</h2></div>
                 <p class="ai-history-status">@auth{{ __('webui.history_paused') }}@else{{ __('webui.history_signin') }}@endauth</p>
@@ -83,10 +77,20 @@
                     </section>
                 </div>
                 <div class="ai-composer-wrap">
-                    <div class="ai-composer" aria-disabled="true">
+                    <div class="ai-composer">
+                        <div class="ai-composer-row">
+                            <details class="ai-dropdown ai-tool-menu" id="entry-tool-menu">
+                                <summary class="ai-icon-button ai-plus" id="entry-tool-toggle" aria-label="{{ __('ai.nav_tools') }}" title="{{ __('ai.nav_tools') }}"><x-nav-icon name="plus"/></summary>
+                                <nav class="ai-popup ai-tool-popup" aria-label="{{ __('webui.ai_tools') }}">
+                                    <h2 class="ai-nav-heading">{{ __('ai.nav_tools') }}</h2>
+                                    @foreach($tools as $tool => $icon)
+                                        <button type="button" class="ai-tool-link" data-entry-tool="{{ $tool }}" aria-pressed="{{ $tool === 'assistant' ? 'true' : 'false' }}" data-title="{{ $tool === 'assistant' ? __('ai.greeting') : __('ai.tasks.'.$tool.'.label') }}" data-description="{{ __('webui.tools.'.$tool) }}" data-placeholder="{{ $tool === 'assistant' ? __('ai.prompt_placeholder') : __('ai.tasks.'.$tool.'.placeholder') }}"><x-nav-icon :name="$icon"/> {{ __('ai.tasks.'.($tool === 'assistant' ? $tool : $tool.'.label')) }}</button>
+                                    @endforeach
+                                </nav>
+                            </details>
                         <label for="ai-prompt" class="ai-sr-only">{{ __('ai.prompt_label') }}</label>
                         <textarea id="ai-prompt" rows="1" disabled placeholder="{{ __('ai.prompt_placeholder') }}"></textarea>
-                        <div class="ai-composer-bottom ai-entry-composer-bottom"><div class="ai-composer-actions">
+                        <div class="ai-composer-actions">
                             <label class="ai-sr-only" for="ai-model">{{ __('ai.model') }}</label><select class="ai-model-select" id="ai-model" disabled aria-label="{{ __('ai.model') }}"><option>{{ __('ai.choose_model') }}</option></select>
                             <button type="button" class="ai-send ai-send-icon" id="ai-send" disabled aria-label="{{ __('ai.send') }}" title="{{ __('ai.send') }}"><x-nav-icon name="send"/></button>
                         </div></div>

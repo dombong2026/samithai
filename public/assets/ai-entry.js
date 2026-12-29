@@ -7,6 +7,9 @@
     const theme = document.getElementById('ai-theme');
     const shell = entry.querySelector('[data-shell]');
     const mobile = matchMedia('(max-width: 767px)');
+    const toolMenu=document.getElementById('entry-tool-menu');
+    document.addEventListener('pointerdown',event=>{if(toolMenu.open&&!toolMenu.contains(event.target))toolMenu.open=false;});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&toolMenu.open){toolMenu.open=false;toolMenu.querySelector('summary').focus();event.stopImmediatePropagation();}});
     const toolButtons = Array.from(entry.querySelectorAll('[data-entry-tool]'));
     const cards = Array.from(entry.querySelectorAll('[data-entry-card]'));
     const setTheme = value => {
@@ -44,6 +47,7 @@
     }
     toolButtons.forEach(button => button.addEventListener('click', () => {
         choose(button.dataset.entryTool);
+        toolMenu.open=false;
         if (mobile.matches) { collapse(true); menu.focus(); }
     }));
     cards.forEach(button => button.addEventListener('click', () => choose(button.dataset.entryCard)));
