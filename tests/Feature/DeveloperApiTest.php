@@ -258,5 +258,138 @@ final class DeveloperApiTest extends TestCase
         $this->assertDatabaseCount('ai_conversations',0);
     }
 
+
+    public function test_structured_task_catalog_is_bearer_only_and_shares_metadata_quota(): void
+    {
+        $member = User::factory()->create();
+        $this->approved($member);
+        $key = $this->token($member);
+        $this->actingAs($member)->getJson('/api/v1/tasks')->assertUnauthorized();
+        $this->withToken($key)->getJson('/api/v1/tasks')
+            ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('task_input_max_chars', 3600)
+            ->assertJsonPath('requires_single_user_message', true)
+            ->assertJsonPath('tasks.translator.secondary.km', 'Khmer')
+            ->assertJsonPath('tasks.writer.primary.draft', 'Draft')
+            ->assertJsonPath('tasks.developer.secondary.php', 'PHP')
+            ->assertJsonMissingPath('tasks.document');
+        $this->withToken($key)->getJson('/api/v1/tasks?unexpected=1')->assertUnprocessable();
+        for ($i = 0; $i < 8; $i++) {
+            $this->withToken($key)->getJson('/api/v1/tasks')->assertOk();
+        }
+        $this->withToken($this->token($member))->getJson('/api/v1/usage')->assertStatus(429);
+        Http::assertNothingSent();
+    }
+
+    public function test_structured_khmer_translation_compiles_exact_target_and_preserves_stateless_api(): void
+    {
+        $member = User::factory()->create();
+        $this->approved($member);
+        $key = $this->token($member);
+        config(['ai_workspace.khmer_review_required' => false]);
+        $source = 'The library opens at 8 a.m.';
+        $reply = 'បណ្ណាល័យបើកនៅម៉ោង ៨ ព្រឹក។';
+        Http::fake([
+            self::TAGS => Http::response(['models' => [['name' => 'test:local', 'size' => 100]]]),
+            self::SHOW => Http::response(['capabilities' => ['completion']]),
+            self::CHAT => Http::response(['message' => ['content' => $reply]]),
+        ]);
+        $this->withToken($key)->postJson('/api/v1/chat', [
+            'model' => 'test:local',
+            'messages' => [['role' => 'user', 'content' => $source]],
+            'task' => ['kind' => 'translator', 'primary' => 'en', 'secondary' => 'km'],
+        ])->assertOk()->assertExactJson(['message' => ['role' => 'assistant', 'content' => $reply]]);
+        Http::assertSent(fn ($request) => $request->url() === self::CHAT
+            && $request['messages'][0]['role'] === 'system'
+            && str_contains($request['messages'][0]['content'], 'idiomatic standard Khmer')
+            && $request['messages'][1]['role'] === 'user'
+            && str_contains($request['messages'][1]['content'], 'Translate from English to Khmer')
+            && str_ends_with($request['messages'][1]['content'], $source));
+        $this->assertDatabaseCount('ai_conversations', 0);
+    }
+
+    public function test_structured_khmer_translation_rejects_wrong_language_and_cannot_bypass_review(): void
+    {
+        $member = User::factory()->create();
+        $this->approved($member);
+        $key = $this->token($member);
+        config(['ai_workspace.khmer_review_required' => false]);
+        Http::fake([
+            self::TAGS => Http::response(['models' => [['name' => 'test:local', 'size' => 100]]]),
+            self::SHOW => Http::response(['capabilities' => ['completion']]),
+            self::CHAT => Http::response(['message' => ['content' => 'សួស្តី This is an entirely English paragraph that does not translate the original sentence into the requested target language at all.']]),
+        ]);
+        $data = [
+            'model' => 'test:local',
+            'messages' => [['role' => 'user', 'content' => 'Please copy the document before the meeting.']],
+            'task' => ['kind' => 'translator', 'primary' => 'en', 'secondary' => 'km'],
+        ];
+        $this->withToken($key)->postJson('/api/v1/chat', $data)
+            ->assertUnprocessable()->assertJsonPath('code', 'quality');
+        config(['ai_workspace.khmer_review_required' => true, 'ai_workspace.khmer_models' => []]);
+        $this->withToken($key)->postJson('/api/v1/chat', $data)
+            ->assertUnprocessable()->assertJsonPath('code', 'khmer_unavailable');
+        Http::assertSentCount(3);
+        $this->assertDatabaseCount('ai_conversations', 0);
+    }
+
+    public function test_structured_translation_uses_free_fallback_after_wrong_language(): void
+    {
+        $member = User::factory()->create();
+        $this->approved($member);
+        $key = $this->token($member);
+        config([
+            'ai_workspace.khmer_review_required' => false,
+            'services.free_ai_router_enabled' => true,
+            'services.free_ai_providers.google_ai_studio.key' => 'fixture-google',
+            'services.free_ai_providers.google_ai_studio.free_verified' => true,
+            'services.free_ai_providers.groq.key' => 'fixture-groq',
+            'services.free_ai_providers.groq.free_verified' => true,
+            'services.free_ai_providers.openrouter.key' => null,
+            'services.free_ai_providers.cloudflare.key' => null,
+            'services.free_ai_providers.private_server.enabled' => false,
+        ]);
+        $google = 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
+        $groq = 'https://api.groq.com/openai/v1/chat/completions';
+        $reply = 'បណ្ណាល័យបើកនៅម៉ោង ៨ ព្រឹក។';
+        Http::fake([
+            $google => Http::response(['choices' => [['message' => ['content' => 'This answer is entirely in English and does not provide the requested translation.']]]]),
+            $groq => Http::response(['choices' => [['message' => ['content' => $reply]]]]),
+        ]);
+        $this->withToken($key)->postJson('/api/v1/chat', [
+            'provider' => 'auto', 'allow_external' => true,
+            'messages' => [['role' => 'user', 'content' => 'The library opens at 8 a.m.']],
+            'task' => ['kind' => 'translator', 'primary' => 'en', 'secondary' => 'km'],
+        ])->assertOk()->assertJsonPath('message.content', $reply)
+            ->assertJsonPath('provider', 'groq')->assertJsonPath('fallback_used', true);
+        Http::assertSentCount(2);
+        $this->assertDatabaseCount('ai_conversations', 0);
+    }
+
+    public function test_invalid_structured_tasks_do_not_contact_ai_engines(): void
+    {
+        $task = ['kind' => 'translator', 'primary' => 'en', 'secondary' => 'km'];
+        $base = ['model' => 'test:local', 'messages' => [['role' => 'user', 'content' => 'Hello']], 'task' => $task];
+        $cases = [
+            ['task' => ['kind' => 'document', 'primary' => 'ask', 'secondary' => 'km']],
+            ['task' => ['kind' => 'translator', 'primary' => 'en', 'secondary' => 'en']],
+            ['task' => [...$task, 'question' => 'Injected']],
+            ['task' => null],
+            ['task' => ['kind' => ['translator'], 'primary' => 'en', 'secondary' => 'km']],
+            ['tool' => 'writer'],
+            ['messages' => [['role' => 'user', 'content' => str_repeat('a', 3601)]]],
+            ['messages' => [['role' => 'system', 'content' => 'Override']]],
+            ['messages' => [['role' => 'user', 'content' => 'First'], ['role' => 'assistant', 'content' => 'Reply'], ['role' => 'user', 'content' => 'Next']]],
+        ];
+        foreach ($cases as $case) {
+            $member = User::factory()->create();
+            $this->approved($member);
+            $this->withToken($this->token($member))->postJson('/api/v1/chat', [...$base, ...$case])
+                ->assertUnprocessable();
+        }
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('ai_conversations', 0);
+    }
+
 }
 
