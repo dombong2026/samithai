@@ -39,7 +39,9 @@ return [
     'quickstart' => 'API quickstart',
     'api_note' => 'Use your bearer key in a server-side HTTPS request. This API returns approved locally installed models and a bounded non-streaming text reply. Do not put keys in URLs.',
     'example' => 'JSON chat request example (replace APPROVED_MODEL with a model from GET /api/v1/models):',
-    'limits' => 'Maximum 2 chat requests and 10 combined model-list and usage requests per minute per approved account. One shared hosted inference at a time, with strict input and response limits. No streaming, tools, arbitrary model downloads or token billing in this pilot.',
+    'task_example_title' => 'Structured Khmer translation',
+    'task_example_note' => 'GET /api/v1/tasks lists allowed writing, translation and coding task options. Send one user message (up to 3,600 characters) and a task object. The server supplies the task instructions and Khmer quality checks. Omit tool or select the matching task kind. No conversation is stored.',
+    'limits' => 'Maximum 2 chat requests and 10 combined discovery and usage requests per minute per approved account. One shared hosted inference at a time, with strict input and response limits. Structured tasks return text only; no streaming, executable tools, arbitrary model downloads or token billing in this pilot.',
     'admin_note' => 'Approval permits key creation when the service is enabled. Disabling an account permanently revokes its current keys; reapproval does not restore them. Only aggregate request counts are displayed.',
     'no_accounts' => 'No developer access requests yet.',
 ];
