@@ -716,6 +716,29 @@ test('premium chat scroll, composer order and grouped account portals', async ({
   await page.screenshot({path:test.info().outputPath('premium-chat-preview.png')});
   await page.locator('#ai-theme').click();
   await page.screenshot({path:test.info().outputPath('premium-chat-other-theme-preview.png')});
+  // Reuse this authenticated fixture account: registration rate limits remain enabled.
+  if(await page.locator('#ai-menu').getAttribute('aria-expanded')==='false')await page.locator('#ai-menu').click();
+  await page.locator('#ai-new-chat').click();
+  await page.locator('#ai-prompt').fill('Long response fixture');
+  await page.locator('#ai-send').click();
+  const answer=page.locator('[data-role="assistant"]');
+  await expect(answer).toContainText('Unique final response phrase.');
+  await expect(answer.locator('.ai-response-limit')).toBeVisible();
+  await expect(page.locator('#ai-stop')).toBeHidden();
+  const longChatId=await page.evaluate(()=>sessionStorage.getItem('samith-ai-v2-active'));
+  await page.reload();
+  await expect(answer).toContainText('Unique final response phrase.');
+  await expect(answer.locator('.ai-response-limit')).toBeVisible();
+  await openConversationActions(page);
+  await page.locator('#ai-export-format').selectOption('json');
+  const download=page.waitForEvent('download');
+  await openConversationActions(page);await page.locator('#ai-export').click();
+  const saved=JSON.parse(await readFile(await (await download).path(),'utf8'));
+  expect(saved.messages[1].content).toBe('Detailed explanation. '.repeat(400)+'Unique final response phrase.');
+  expect(saved.messages[1].truncated).toBe(true);
+  await answer.getByRole('button',{name:'Continue response'}).click();
+  await expect(page.locator('#ai-prompt')).toHaveValue('Continue');
+  expect(await page.evaluate(()=>sessionStorage.getItem('samith-ai-v2-active'))).toBe(longChatId);
   await page.goto('/account');
   await expect(page.locator('.panel-shell')).toHaveAttribute('data-panel-context','account');
   await expect(page.locator('#account-profile')).toBeVisible();
@@ -822,35 +845,4 @@ test('authenticated workspace, admin and account reflow in both languages and th
   await expect(page.locator('#ai-prompt')).toHaveValue(writing);
   await expect(page.locator('[data-role="assistant"]')).toHaveCount(0);
 
-});
-
-
-test('long replies survive streaming, reload, export and manual continuation', async ({page}) => {
-  await page.goto('/register');
-  await page.locator('#name').fill('Long Reply Browser Test');
-  await page.locator('#email').fill('long-reply-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'@example.test');
-  await page.locator('#password').fill('SecurePass12345');
-  await page.locator('#password_confirmation').fill('SecurePass12345');
-  await page.getByRole('button',{name:'Create account'}).click();
-  await page.goto('/account/ai');
-  await page.locator('#ai-prompt').fill('Long response fixture');
-  await page.locator('#ai-send').click();
-  const answer=page.locator('[data-role="assistant"]');
-  await expect(answer).toContainText('Unique final response phrase.');
-  await expect(answer.locator('.ai-response-limit')).toBeVisible();
-  await expect(page.locator('#ai-stop')).toBeHidden();
-  const activeId=await page.evaluate(()=>sessionStorage.getItem('samith-ai-v2-active'));
-  await page.reload();
-  await expect(answer).toContainText('Unique final response phrase.');
-  await expect(answer.locator('.ai-response-limit')).toBeVisible();
-  await openConversationActions(page);
-  await page.locator('#ai-export-format').selectOption('json');
-  const download=page.waitForEvent('download');
-  await openConversationActions(page);await page.locator('#ai-export').click();
-  const saved=JSON.parse(await readFile(await (await download).path(),'utf8'));
-  expect(saved.messages[1].content).toBe('Detailed explanation. '.repeat(400)+'Unique final response phrase.');
-  expect(saved.messages[1].truncated).toBe(true);
-  await answer.getByRole('button',{name:'Continue response'}).click();
-  await expect(page.locator('#ai-prompt')).toHaveValue('Continue');
-  expect(await page.evaluate(()=>sessionStorage.getItem('samith-ai-v2-active'))).toBe(activeId);
 });
