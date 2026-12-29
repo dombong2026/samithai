@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\FreeAiRouter;
 use App\Support\HostedOllama;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,14 @@ final class DeveloperApiController extends Controller
             return response()->json(['message' => 'Unexpected query parameters.'], 422);
         }
         return app(AiWorkspaceController::class)->models($ollama);
+    }
+
+    public function providers(Request $request, FreeAiRouter $router): JsonResponse
+    {
+        if ($request->query->count() !== 0) {
+            return response()->json(['message' => 'Unexpected query parameters.'], 422);
+        }
+        return app(AiWorkspaceController::class)->providers($router);
     }
 
     /** Account-scoped admitted request totals; never return credentials or prompt history. */
@@ -47,11 +56,11 @@ final class DeveloperApiController extends Controller
             return response()->json(['message' => 'Request body is too large.'], 413);
         }
         if ($request->query->count() !== 0 ||
-            array_diff(array_keys($request->json()->all()), ['model', 'messages']) !== []) {
-            return response()->json(['message' => 'Only model and messages are supported.'], 422);
+            array_diff(array_keys($request->json()->all()), ['model', 'messages', 'provider', 'use_private_engine', 'allow_external', 'tool']) !== []) {
+            return response()->json(['message' => 'Unexpected chat parameters.'], 422);
         }
 
-        // Reuse the existing strict message limits, fixed private Ollama endpoint,
+        // Reuse the existing strict message limits, approved provider endpoints,
         // timeout and shared global inference lock; no API-history storage.
         return app(AiWorkspaceController::class)->chat($request, $ollama);
     }

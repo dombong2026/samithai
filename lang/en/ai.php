@@ -213,4 +213,8 @@ return [
             ],
         ],
     ],
+    'free_auto' => 'Auto · Free external AI',
+    'free_provider_consent' => 'External AI may receive your current message, recent conversation and document excerpts. Free services may retain or use this content. Continue only if you agree; do not include sensitive information. The router may switch among free providers.',
+    'provider_cooldown' => 'Temporarily unavailable',
+    'free_exhausted' => 'All free AI engines are currently unavailable. Please try again later.',
 ];

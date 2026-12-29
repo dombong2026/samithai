@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\AllAiProvidersExhaustedException;
+use App\Services\FreeAiRouter;
 use App\Support\AiConversationStore;
 use App\Support\AiDocumentPrompt;
 use App\Support\AiLanguagePreference;
@@ -38,17 +40,19 @@ final class AiTurnController extends Controller
         return response()->json(['requested' => true], 202);
     }
 
-    public function stream(Request $request, string $conversation, AiConversationStore $store, HostedOllama $ollama)
+    public function stream(Request $request, string $conversation, AiConversationStore $store, HostedOllama $ollama, FreeAiRouter $router)
     {
         $user = $this->user($request);
         $chat = $store->find($user, $conversation);
         $data = $request->validate([
-            'model' => ['required', 'string', 'max:150', Rule::in($ollama->approvedModels())],
+            'model' => ['sometimes', 'required', 'string', 'max:150', Rule::in($ollama->approvedModels())],
             'prompt' => ['required', 'string', 'max:4000'],
             'revision' => ['required', 'integer', 'min:0', 'max:1000000'],
             'operation' => ['required', 'uuid'],
             'task' => ['sometimes', 'array:kind,primary,secondary,question'],
+            ...FreeAiRouter::requestRules(),
         ]);
+        $routed = $router->shouldRoute($data);
         $source = trim($data['prompt']);
         $prompt = $source;
         abort_if($prompt === '', 422);
@@ -70,7 +74,7 @@ final class AiTurnController extends Controller
         $context = $store->context($chat, $prompt);
         $context = AiLanguagePreference::context($context, $source, app()->getLocale(), $task);
 
-        return response()->stream(function () use ($store, $ollama, $chat, $revision, $context, $data, $prompt, $key, $source, $task): void {
+        return response()->stream(function () use ($store, $ollama, $chat, $revision, $context, $data, $prompt, $key, $source, $task, $router, $routed): void {
             $previousAbort = ignore_user_abort(true);
             $lock = null;
             $acquired = false;
@@ -87,7 +91,7 @@ final class AiTurnController extends Controller
                 }
             };
             try {
-                if (!AiLanguagePreference::modelReviewed($context, $data['model'])) {
+                if (!$routed && !AiLanguagePreference::modelReviewed($context, $data['model'])) {
                     $emit(['type' => 'error', 'code' => 'khmer_unavailable']);
                     return;
                 }
@@ -99,12 +103,28 @@ final class AiTurnController extends Controller
                     return;
                 }
                 $emit(['type' => 'start']);
-                $reply = $ollama->streamChat($data['model'], $context,
-                    static function (string $delta) use ($emit, $review): void {
-                        if (!$review) {
-                            $emit(['type' => 'delta', 'content' => $delta]);
-                        }
-                    }, $cancelled);
+                $metadata = [];
+                $model = $data['model'] ?? '';
+                if ($routed) {
+                    $result = $router->chat(
+                        $router->toolContext($context, $task['kind'] ?? 'assistant'),
+                        $data['provider'] ?? null, (bool) ($data['use_private_engine'] ?? false),
+                        $cancelled,
+                        static fn (string $reply) => !AiLanguagePreference::failedReply($context, $source, $reply, $task),
+                        $context, (bool) ($data['allow_external'] ?? false),
+                        static fn (string $candidate) => AiLanguagePreference::modelReviewed($context, $candidate),
+                    );
+                    $reply = $result['reply'];
+                    $model = $result['model'];
+                    $metadata = array_intersect_key($result, array_flip(['provider', 'label', 'model', 'fallback_used']));
+                } else {
+                    $reply = $ollama->streamChat($model, $context,
+                        static function (string $delta) use ($emit, $review): void {
+                            if (!$review) {
+                                $emit(['type' => 'delta', 'content' => $delta]);
+                            }
+                        }, $cancelled);
+                }
                 if ($cancelled()) {
                     throw new AiStreamCancelled;
                 }
@@ -117,16 +137,18 @@ final class AiTurnController extends Controller
                 }
                 // Only complete successful responses are persisted; a stale or
                 // deleted conversation cannot be overwritten by late inference.
-                $saved = $store->append($chat, $revision, $data['model'], $prompt, $reply);
+                $saved = $store->append($chat, $revision, $model, $prompt, $reply);
                 if (! $saved) {
                     $emit(['type' => 'error', 'code' => 'conflict']);
                     return;
                 }
                 // Khmer output is presented only after bounded review and persistence.
-                if ($review) {
+                if ($review || $routed) {
                     $emit(['type' => 'delta', 'content' => $reply]);
                 }
-                $emit(['type' => 'done', 'conversation' => $store->detail($saved)]);
+                $emit(['type' => 'done', 'conversation' => $store->detail($saved), ...$metadata]);
+            } catch (AllAiProvidersExhaustedException) {
+                $emit(['type' => 'error', 'code' => 'free_exhausted']);
             } catch (AiStreamCancelled) {
                 $emit(['type' => 'error', 'code' => 'cancelled']);
             } catch (InvalidArgumentException) {

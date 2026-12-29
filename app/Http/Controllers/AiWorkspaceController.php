@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\AllAiProvidersExhaustedException;
+use App\Services\FreeAiRouter;
 use App\Support\HostedOllama;
 use App\Support\AiLanguagePreference;
 use Illuminate\Http\JsonResponse;
@@ -50,16 +52,27 @@ final class AiWorkspaceController extends Controller
         }
     }
 
+    public function providers(FreeAiRouter $router): JsonResponse
+    {
+        $this->enabled();
+        return response()->json(['enabled' => $router->enabled(), 'providers' => $router->availability()])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function chat(Request $request, HostedOllama $ollama): JsonResponse
     {
         $this->enabled();
         $data = $request->validate([
-            'model' => ['required', 'string', 'max:150', Rule::in($ollama->approvedModels())],
+            'model' => ['sometimes', 'required', 'string', 'max:150', Rule::in($ollama->approvedModels())],
             'messages' => ['required', 'array', 'list', 'min:1', 'max:11'],
             'messages.*' => ['required', 'array:role,content'],
             'messages.*.role' => ['required', Rule::in(['user', 'assistant'])],
             'messages.*.content' => ['required', 'string', 'max:4000'],
+            'tool' => ['sometimes', Rule::in(['assistant', 'writer', 'developer', 'translator', 'documents'])],
+            ...FreeAiRouter::requestRules(),
         ]);
+        $router = app(FreeAiRouter::class);
+        $routed = $router->shouldRoute($data);
         $messages = $data['messages'];
         foreach ($messages as $index => $message) {
             if ($message['role'] !== ($index % 2 === 0 ? 'user' : 'assistant') || trim($message['content']) === '') {
@@ -73,7 +86,7 @@ final class AiWorkspaceController extends Controller
         $source = $messages[array_key_last($messages)]['content'];
         $developer = $request->routeIs('developer.api.chat');
         $context = AiLanguagePreference::context($messages, $source, $developer ? 'en' : app()->getLocale());
-        if (!AiLanguagePreference::modelReviewed($context, $data['model'])) {
+        if (!$routed && !AiLanguagePreference::modelReviewed($context, $data['model'])) {
             return response()->json(['message' => __('ai.khmer_unavailable'), 'code' => 'khmer_unavailable'], 422);
         }
 
@@ -84,16 +97,31 @@ final class AiWorkspaceController extends Controller
             return response()->json(['message' => __('ai.busy')], 429);
         }
         try {
-            $result = $ollama->chatResult($data['model'], $context);
+            $metadata = [];
+            if ($routed) {
+                $answer = $router->chat(
+                    $router->toolContext($context, $data['tool'] ?? 'assistant'),
+                    $data['provider'] ?? null, (bool) ($data['use_private_engine'] ?? false), null,
+                    static fn (string $reply) => !AiLanguagePreference::failedReply($context, $source, $reply),
+                    $context, (bool) ($data['allow_external'] ?? false),
+                    static fn (string $candidate) => AiLanguagePreference::modelReviewed($context, $candidate),
+                );
+                $result = ['content' => $answer['reply'], 'usage' => $answer['usage']];
+                $metadata = array_intersect_key($answer, array_flip(['provider', 'label', 'model', 'fallback_used']));
+            } else {
+                $result = $ollama->chatResult($data['model'], $context);
+            }
             if (AiLanguagePreference::failedReply($context, $source, $result['content'])) {
                 return response()->json(['message' => __('ai.quality'), 'code' => 'quality'], 422);
             }
-            $payload = ['message' => ['role' => 'assistant', 'content' => $result['content']]];
+            $payload = ['message' => ['role' => 'assistant', 'content' => $result['content']], ...$metadata];
             if ($developer && $result['usage'] !== null) {
                 $payload['usage'] = $result['usage'];
             }
 
             return response()->json($payload);
+        } catch (AllAiProvidersExhaustedException) {
+            return response()->json(['message' => __('ai.free_exhausted'), 'code' => 'free_exhausted'], 503);
         } catch (InvalidArgumentException) {
             return response()->json(['message' => __('ai.model_unavailable')], 422);
         } catch (RuntimeException) {

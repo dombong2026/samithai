@@ -5,14 +5,14 @@ namespace App\Support;
 /** Server-owned, bounded language guidance for Web chat and writing tools. */
 final class AiLanguagePreference
 {
-    private const GUIDANCE = 'Answer in natural, idiomatic standard Khmer with a neutral, professional tone. Use complete sentences, familiar vocabulary, accurate meaning and clear paragraphs. Avoid invented words, stereotypes, repetition and unnecessary English. ឆ្លើយជាភាសាខ្មែរដែលច្បាស់លាស់ សមរម្យ និងងាយយល់។ Follow the requested format and language.';
+    private const GUIDANCE = 'Answer in natural, idiomatic standard Khmer with a neutral, professional tone. Use complete sentences, familiar vocabulary, accurate meaning and clear paragraphs. Prefer modern Cambodian usage and avoid invented transliterations. Translate the requested text first, then explain nuance only if requested. Avoid invented words, stereotypes, repetition and unnecessary English. ឆ្លើយជាភាសាខ្មែរដែលច្បាស់លាស់ សមរម្យ និងងាយយល់។ Follow the requested format and language.';
 
     private const TRANSLATION_GUIDANCE = 'Translate into natural, idiomatic standard Khmer with a neutral professional tone. Preserve meaning, names, terms and formatting; do not paraphrase in the source language. បកប្រែជាភាសាខ្មែរដែលច្បាស់លាស់ និងងាយយល់។ Return only the translation.';
 
     /** Respect an explicitly requested target over locale or detected script. */
     private static function explicitTarget(string $source): ?string
     {
-        preg_match_all('/\b(?:in|into|to|using|write|speak)\s+(?:the\s+)?(Khmer|Cambodian|English|French|Chinese|Japanese|Korean|Vietnamese|Thai|Spanish)\b|ជាភាសា\s*(ខ្មែរ|អង់គ្លេស|បារាំង|ចិន|ជប៉ុន|កូរ៉េ|វៀតណាម|ថៃ|អេស្ប៉ាញ)/iu', $source, $matches, PREG_SET_ORDER);
+        preg_match_all('/\b(?:in|into|to|using|write|speak)\s+(?:the\s+)?(?:(?:natural|fluent|professional|neutral|standard|idiomatic|formal|conversational|clear)\s+){0,4}(Khmer|Cambodian|English|French|Chinese|Japanese|Korean|Vietnamese|Thai|Spanish)\b|ជាភាសា\s*(ខ្មែរ|អង់គ្លេស|បារាំង|ចិន|ជប៉ុន|កូរ៉េ|វៀតណាម|ថៃ|អេស្ប៉ាញ)/iu', $source, $matches, PREG_SET_ORDER);
         if ($matches === []) {
             return null;
         }
@@ -122,6 +122,14 @@ final class AiLanguagePreference
             return true;
         }
         if ($letters >= 80 && $khmer < 8) {
+            return true;
+        }
+
+        // Explicit Khmer-only requests with long mostly non-Khmer prose should
+        // not pass merely because a handful of Khmer letters were included.
+        if (self::explicitTarget($source) === 'km' && $letters >= 80
+            && $khmer / $letters < 0.25
+            && !preg_match('/\b(?:bilingual|both languages|side.by.side|code|English explanation)\b/iu', $source)) {
             return true;
         }
 

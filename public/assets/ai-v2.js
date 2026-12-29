@@ -86,7 +86,11 @@
     const rename = byId('ai-rename'), remove = byId('ai-delete'), exportChat = byId('ai-export'), exportFormat=byId('ai-export-format');
     const searchDialog=byId('ai-search-dialog'),searchOpen=byId('ai-search-open'),searchQuery=byId('ai-search-query'),searchSubmit=byId('ai-search-submit'),searchStatus=byId('ai-search-status'),searchResults=byId('ai-search-results');
     let searchPending=false,searchVersion=0;
-    let approvedModels=[],preferredModel="@auto";
+    let approvedModels=[],providers=[],preferredModel="@auto";
+    const providerChoice=()=>model.value.startsWith('@provider:')?model.value.slice(10):null;
+    const hasProvider=()=>providerChoice()==='private_server'?providers.some(p=>p.provider==='private_server'&&p.available):providers.some(p=>p.available&&(p.provider!=='private_server'||p.automatic_fallback===true));
+    const hasEngine=()=>providerChoice()?hasProvider():!!resolvedModel();
+    const defaultEngine=()=>providers.some(p=>p.provider!=='private_server')?'@provider:auto':approvedModels.length?'@auto':(providers.find(p=>p.available)?'@provider:'+providers.find(p=>p.available).provider:'');
     const automaticModel=()=>approvedModels.includes(active?.last_model)?active.last_model:(approvedModels[0]??'');
     const resolvedModel=()=>model.value==='@auto'?automaticModel():approvedModels.includes(model.value)?model.value:'';
     const taskMode=byId('ai-task-mode'), taskPrimary=byId('ai-task-primary'), taskSecondary=byId('ai-task-secondary');
@@ -180,17 +184,17 @@
         const task=selectedTask(), invalidTask=task&&(sameLanguages()||(docMode()?(!!prompt.value.trim()&&!docValid(prompt.value))||questionMissing:[...prompt.value.trim()].length>3600));
         const auto=model.querySelector('option[value="@auto"]');
         if(auto)auto.textContent=copy.autoModel+' · '+automaticModel();
-        model.title=resolvedModel();
+        model.title=providerChoice()?(model.selectedOptions[0]?.textContent??''):resolvedModel();
         const selectedTool=document.querySelector('[data-ai-tool][aria-pressed="true"]');
         const toggle=toolMenu.querySelector('summary');
         toggle.title=selectedTool?.textContent.trim()??'';
         toggle.classList.toggle('ai-tool-selected',taskMode.value!=='assistant');
         send.hidden=generating&&!!operation;
-        send.disabled = readingDocument || busy || checking || historyLoading || !resolvedModel() || !prompt.value.trim() || !!invalidTask;
+        send.disabled = readingDocument || busy || checking || historyLoading || !hasEngine() || !prompt.value.trim() || !!invalidTask;
         taskMode.disabled=busy;taskPrimary.disabled=busy;taskSecondary.disabled=busy;documentFile.disabled=busy||readingDocument;
         taskHint.textContent=docMode()?(questionMissing?taskLabels.document.questionInvalid:invalidTask?taskLabels.document.invalid:taskLabels.document.help):sameLanguages()?taskLabels.same:invalidTask?taskLabels.invalid:taskLabels.help;
         taskHint.dataset.error=String(!!invalidTask);
-        model.disabled = busy || checking || approvedModels.length===0;
+        model.disabled = busy || checking || approvedModels.length===0&&providers.length===0;
         refresh.hidden=approvedModels.length>0;
         fresh.disabled = busy || historyLoading; refresh.disabled = busy || checking || historyLoading;
         historyRefresh.disabled = busy || historyLoading || checking; search.disabled = busy;
@@ -207,7 +211,7 @@
     };
     const headers = {'Accept':'application/json','X-CSRF-TOKEN':csrf};
     const codeFor = code => ({conflict:copy.conflict,limit:copy.limit,cancelled:copy.cancelled,model:copy.modelUnavailable,
-        busy:copy.busy,unavailable:copy.unavailable,quality:copy.quality,khmer_unavailable:copy.khmerUnavailable})[code] || copy.error;
+        busy:copy.busy,unavailable:copy.unavailable,quality:copy.quality,free_exhausted:copy.freeExhausted,khmer_unavailable:copy.khmerUnavailable})[code] || copy.error;
     const errorFor = statusCode => {
         if (statusCode === 401 || statusCode === 419 || statusCode === 403) return copy.expired;
         if (statusCode === 429) return copy.busy;
@@ -442,7 +446,7 @@
         try {
             const data=await json(endpoint(id));adopt(data.conversation, true);
             prompt.value='';resetTask();
-            if(approvedModels.length)model.value=preferredModel='@auto';
+            model.value=preferredModel=defaultEngine();
             if(mobile.matches)collapse(true);
         }catch(error){notice(chatStatus,error.message,true);}
         finally{mutating=false;sync();}
@@ -456,20 +460,29 @@
         if (checking || historyLoading || locked()) return;
         checking = true;
         const previous = model.value;
-        approvedModels=[];
+        approvedModels=[];providers=[];
         while (model.options.length > 1) model.remove(1);
         model.value = '';notice(status, copy.loading);sync();
         try {
-            const data=await json(copy.modelsUrl);
-            if (!Array.isArray(data.models)) throw new Error(copy.error);
-            approvedModels=[...new Set(data.models.filter(name=>typeof name==='string'&&name))];
-            if (approvedModels.length) {
+            const [local, remote]=await Promise.allSettled([json(copy.modelsUrl),copy.providersUrl?json(copy.providersUrl):Promise.resolve({enabled:false})]);
+            if(local.status==='fulfilled'&&Array.isArray(local.value.models))
+                approvedModels=[...new Set(local.value.models.filter(name=>typeof name==='string'&&name))];
+            if(remote.status==='fulfilled'&&remote.value.enabled===true&&Array.isArray(remote.value.providers))
+                providers=remote.value.providers.filter(p=>['google_ai_studio','groq','openrouter','cloudflare','private_server'].includes(p?.provider)&&typeof p.label==='string'&&typeof p.model==='string'&&typeof p.available==='boolean');
+            if(approvedModels.length){
                 model.add(new Option(copy.autoModel+' · '+automaticModel(),'@auto'));
                 for(const name of approvedModels)model.add(new Option(name,name));
+            }
+            if(providers.some(p=>p.provider!=='private_server'))model.add(new Option(copy.freeAuto,'@provider:auto'));
+            for(const p of providers){
+                const option=new Option(p.label+' · '+p.model+(p.available?'':' · '+copy.providerCooldown),'@provider:'+p.provider);
+                option.disabled=p.provider==='private_server'&&!p.available;model.add(option);
+            }
+            if(approvedModels.length||providers.length){
                 model.add(new Option(refresh.title,'@refresh'));
-                model.value=preferredModel=approvedModels.includes(previous)?previous:'@auto';
-                notice(status,copy.ready);
-            } else notice(status,copy.empty);
+                model.value=preferredModel=previous&&Array.from(model.options).some(o=>o.value===previous&&!o.disabled&&o.value!=='@refresh')?previous:defaultEngine();
+                notice(status,hasEngine()?copy.ready:copy.empty);
+            }else notice(status,local.status==='rejected'&&local.reason?.message===copy.expired?copy.expired:local.status==='rejected'?copy.unavailable:copy.empty);
         } catch(error) { notice(status,error.message===copy.expired?copy.expired:copy.unavailable,true); }
         finally { checking = false; sync(); }
     }
@@ -636,12 +649,16 @@
     });
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        const text=prompt.value.trim(),chosen=resolvedModel(),task=selectedTask();
-        if (readingDocument || locked() || checking || historyLoading || !chosen || !text) return;
+        const text=prompt.value.trim(),chosen=resolvedModel(),task=selectedTask(),provider=providerChoice();
+        if (readingDocument || locked() || checking || historyLoading || !hasEngine() || !text) return;
         if(task&&(sameLanguages()||(docMode()?(!docValid(text)||(asksQuestion()&&!questionValid())):[...text].length>3600))){notice(chatStatus,docMode()?taskLabels.document.invalid:taskLabels.invalid,true);return;}
         if([...text].length>4000||(!task&&((active?.messages.length??0)+2)>80)){notice(chatStatus,copy.limit,true);return;}
+        // Every external turn explicitly includes recent history/excerpts; no
+        // implicit consent persists across chats, tabs or reloads.
+        const external=provider!==null&&provider!=='private_server';
+        if(external&&!window.confirm(copy.freeProviderConsent))return;
         generating=true;sync();notice(chatStatus,copy.working);
-        let completed=false,serverError=null,partial='',paintFrame=0;
+        let completed=false,serverError=null,partial='',paintFrame=0,engineLabel='';
         try {
             if(!active||(task&&active.messages.length>0)){
                 const baseTitle=docMode()?taskLabels.document.label:task?taskLabels[task.kind].label+': '+text:text;
@@ -652,7 +669,7 @@
             operation=crypto.randomUUID();cancelling=false;sync();
             const pending=[...active.messages,{role:'user',content:text}];
             render(pending,true,true);
-            const response=await request(endpoint(id)+'/turn','POST',{model:chosen,prompt:text,revision,operation,...(task?{task}:{})});
+            const response=await request(endpoint(id)+'/turn','POST',{...(provider?{provider,allow_external:external,use_private_engine:provider==='private_server'}:{model:chosen}),prompt:text,revision,operation,...(task?{task}:{})});
             if(!response.ok){
                 const data=await response.json().catch(()=>null);
                 if(response.status===409)await reconcile();
@@ -677,10 +694,10 @@
                     }
                 }else if(event.type==='done'){
                     if(event.conversation.id!==id||event.conversation.revision!==revision+1)throw new Error(copy.error);
-                    adopt(event.conversation);completed=true;
+                    adopt(event.conversation);engineLabel=typeof event.label==='string'?event.label:'';completed=true;
                 }else if(event.type==='error')serverError=event.code;
             });
-            if(completed){prompt.value='';documentQuestion.value='';resetDocumentRead();notice(chatStatus,'');}
+            if(completed){prompt.value='';documentQuestion.value='';resetDocumentRead();notice(chatStatus,engineLabel);}
             else if(serverError){if(serverError==='conflict')await reconcile();notice(chatStatus,codeFor(serverError),serverError!=='cancelled');}
             else throw new Error(copy.error);
         }catch(error){

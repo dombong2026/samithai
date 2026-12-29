@@ -179,12 +179,12 @@ final class HostedOllama
     }
 
     /** Real upstream token counts, if present and sane; no estimation or billing. */
-    public function chatResult(string $model, array $messages): array
+    public function chatResult(string $model, array $messages, int $timeout = 85): array
     {
         $this->checkModel($model);
 
         try {
-            $response = $this->client(85)->post('/api/chat', [
+            $response = $this->client(max(1, min(85, $timeout)))->post('/api/chat', [
                 'model' => $model,
                 'messages' => $messages,
                 'stream' => false,
