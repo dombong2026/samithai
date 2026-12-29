@@ -251,6 +251,48 @@ final class AiConversationTest extends TestCase
         $this->assertFalse(AiLanguagePreference::failedReply($context, 'Please quote exactly in Khmer', $answer));
     }
 
+    public function test_khmer_translation_quality_guard_respects_structured_target_and_source_data(): void
+    {
+        $source = 'Please copy this notice: The community library opens at 8 a.m. on Monday. Everyone can borrow two books for seven days.';
+        $task = ['kind' => 'translator', 'primary' => 'en', 'secondary' => 'km'];
+        $context = AiLanguagePreference::context([['role' => 'user', 'content' => $source]], $source, 'en', $task);
+
+        $this->assertTrue(AiLanguagePreference::requiresReview($context));
+        $this->assertStringContainsString('negation', $context[0]['content']);
+        $this->assertStringContainsString('កិច្ចប្រជុំ', $context[0]['content']);
+        $this->assertTrue(AiLanguagePreference::failedReply($context, $source, $source, $task));
+        $mixed = 'បណ្ណាល័យសហគមន៍។ The community library opens at 8 a.m. on Monday. Everyone can borrow two books for seven days.';
+        $this->assertTrue(AiLanguagePreference::failedReply($context, $source, $mixed, $task));
+        $natural = 'សូមចម្លងសេចក្តីជូនដំណឹងនេះ៖ បណ្ណាល័យសហគមន៍បើកនៅម៉ោង ៨ ព្រឹកថ្ងៃចន្ទ។ មនុស្សគ្រប់រូបអាចខ្ចីសៀវភៅពីរក្បាលរយៈពេលប្រាំពីរថ្ងៃ។';
+        $this->assertFalse(AiLanguagePreference::failedReply($context, $source, $natural, $task));
+        $this->assertFalse(AiLanguagePreference::failedReply($context, 'NASA', 'NASA', $task));
+        $this->assertFalse(AiLanguagePreference::failedReply($context, 'Use PHP 8.5.', 'សូមប្រើ PHP 8.5។', $task));
+    }
+
+    public function test_khmer_review_detects_same_sentence_loops_without_rejecting_requested_practice(): void
+    {
+        $source = 'សូមពន្យល់អំពីការអានសៀវភៅ។';
+        $context = AiLanguagePreference::context([['role' => 'user', 'content' => $source]], $source, 'en');
+        $sentence = 'ការអានសៀវភៅជួយបង្កើនចំណេះដឹង។';
+        $this->assertTrue(AiLanguagePreference::failedReply($context, $source, str_repeat($sentence, 3)));
+        $this->assertFalse(AiLanguagePreference::failedReply($context, $source, $sentence.' ការអានក៏ជួយពង្រឹងសមត្ថភាពក្នុងការគិតផងដែរ។'));
+        $this->assertFalse(AiLanguagePreference::failedReply($context, 'Practice this sentence in Khmer', str_repeat($sentence, 3)));
+    }
+
+    public function test_khmer_language_selection_respects_common_target_phrasing_and_bilingual_output(): void
+    {
+        $english = 'សូមឆ្លើយជាអង់គ្លេស។';
+        $context = [['role' => 'user', 'content' => $english]];
+        $this->assertSame($context, AiLanguagePreference::context($context, $english, 'km'));
+        $khmer = 'សូមបកប្រែទៅជាខ្មែរ។';
+        $context = AiLanguagePreference::context([['role' => 'user', 'content' => $khmer]], $khmer, 'en');
+        $this->assertTrue(AiLanguagePreference::requiresReview($context));
+        $source = 'Please provide a bilingual answer in Khmer and English.';
+        $context = AiLanguagePreference::context([['role' => 'user', 'content' => $source]], $source, 'en');
+        $reply = 'បណ្ណាល័យសហគមន៍។ The community library opens at 8 a.m. on Monday. Everyone can borrow two books for seven days.';
+        $this->assertFalse(AiLanguagePreference::failedReply($context, $source, $reply));
+    }
+
     public function test_optional_khmer_gate_blocks_unreviewed_model_without_inference_or_history_changes(): void
     {
         $this->actingAs(User::factory()->create());

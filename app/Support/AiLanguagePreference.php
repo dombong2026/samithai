@@ -5,14 +5,14 @@ namespace App\Support;
 /** Server-owned, bounded language guidance for Web chat and writing tools. */
 final class AiLanguagePreference
 {
-    private const GUIDANCE = 'Answer in natural, idiomatic standard Khmer with a neutral, professional tone. Use complete sentences, familiar vocabulary, accurate meaning and clear paragraphs. Prefer modern Cambodian usage and avoid invented transliterations. Translate the requested text first, then explain nuance only if requested. Avoid invented words, stereotypes, repetition and unnecessary English. ឆ្លើយជាភាសាខ្មែរដែលច្បាស់លាស់ សមរម្យ និងងាយយល់។ Follow the requested format and language.';
+    private const GUIDANCE = 'Answer in natural, idiomatic standard Khmer with a neutral, professional tone, as a Cambodian writer would. Use familiar modern Cambodian vocabulary, complete sentences, clear paragraphs and Khmer punctuation (។). Preserve facts, numbers, names, relationships and negation. Do not invent Khmer words, transliterate ordinary words, repeat fragments, or use unnecessary English. Retain established technical names when useful. Translate the requested text first; explain nuance only when asked. សូមប្រើភាសាខ្មែរបែបធម្មជាតិ ច្បាស់លាស់ សមរម្យ និងងាយយល់។ រៀបរាប់គំនិតឱ្យបានគ្រប់គ្រាន់ និងត្រឹមត្រូវ។ Example of the register: ការអានសៀវភៅជួយបង្កើនចំណេះដឹង និងពង្រឹងសមត្ថភាពក្នុងការគិត។ Follow the requested format and language.';
 
-    private const TRANSLATION_GUIDANCE = 'Translate into natural, idiomatic standard Khmer with a neutral professional tone. Preserve meaning, names, terms and formatting; do not paraphrase in the source language. បកប្រែជាភាសាខ្មែរដែលច្បាស់លាស់ និងងាយយល់។ Return only the translation.';
+    private const TRANSLATION_GUIDANCE = 'Translate into natural, idiomatic standard Khmer with a neutral, professional Cambodian register. Translate the meaning, not each word mechanically. Preserve names, numbers, dates, units, negation, relationships, terminology and formatting. Use familiar Khmer vocabulary and complete sentences; keep necessary technical names unchanged. Do not add facts, explanations, invented words or needless source-language text. Example: “The meeting has been postponed until Friday.” → “កិច្ចប្រជុំត្រូវបានពន្យារពេលរហូតដល់ថ្ងៃសុក្រ។” បកប្រែឱ្យបានត្រឹមត្រូវ ច្បាស់លាស់ និងងាយយល់។ Return only the translation.';
 
     /** Respect an explicitly requested target over locale or detected script. */
     private static function explicitTarget(string $source): ?string
     {
-        preg_match_all('/\b(?:in|into|to|using|write|speak)\s+(?:the\s+)?(?:(?:natural|fluent|professional|neutral|standard|idiomatic|formal|conversational|clear)\s+){0,4}(Khmer|Cambodian|English|French|Chinese|Japanese|Korean|Vietnamese|Thai|Spanish)\b|ជាភាសា\s*(ខ្មែរ|អង់គ្លេស|បារាំង|ចិន|ជប៉ុន|កូរ៉េ|វៀតណាម|ថៃ|អេស្ប៉ាញ)/iu', $source, $matches, PREG_SET_ORDER);
+        preg_match_all('/\b(?:in|into|to|using|write|speak)\s+(?:the\s+)?(?:(?:natural|fluent|professional|neutral|standard|idiomatic|formal|conversational|clear)\s+){0,4}(Khmer|Cambodian|English|French|Chinese|Japanese|Korean|Vietnamese|Thai|Spanish)\b|ជា(?:ភាសា)?\s*(ខ្មែរ|អង់គ្លេស|បារាំង|ចិន|ជប៉ុន|កូរ៉េ|វៀតណាម|ថៃ|អេស្ប៉ាញ)/iu', $source, $matches, PREG_SET_ORDER);
         if ($matches === []) {
             return null;
         }
@@ -104,7 +104,9 @@ final class AiLanguagePreference
         if (self::echoedWritingRequest($context, $source, $reply, $task)) {
             return true;
         }
-        if (preg_match('/\b(?:repeat|copy|quote|transcribe|verbatim|exactly|code only|return only code)\b|ចម្លង|ដដែល|តាមពាក្យដើម|កូដតែប៉ុណ្ណោះ/iu', $source)) {
+        $khmerTranslation = ($task['kind'] ?? null) === 'translator' && ($task['secondary'] ?? null) === 'km';
+        // A structured translation source is data, not an instruction to bypass review.
+        if (!$khmerTranslation && preg_match('/\b(?:repeat|copy|quote|transcribe|verbatim|exactly|code only|return only code)\b|ចម្លង|ដដែល|តាមពាក្យដើម|កូដតែប៉ុណ្ណោះ/iu', $source)) {
             return false;
         }
 
@@ -118,11 +120,15 @@ final class AiLanguagePreference
             return true;
         }
 
-        // Explicit Khmer-only requests with long mostly non-Khmer prose should
-        // not pass merely because a handful of Khmer letters were included.
-        if (self::explicitTarget($source) === 'km' && $letters >= 80
+        // Structured translation targets remain authoritative even if the source
+        // contains words like “copy”, “English explanation” or “bilingual”. Allow
+        // named entities, but reject long replies with mostly foreign-language prose.
+        if ($khmerTranslation && $letters >= 80 && $khmer / $letters < 0.35) {
+            return true;
+        }
+        if (!$khmerTranslation && self::explicitTarget($source) === 'km' && $letters >= 80
             && $khmer / $letters < 0.25
-            && !preg_match('/\b(?:bilingual|both languages|side.by.side|code|English explanation)\b/iu', $source)) {
+            && !preg_match('/\b(?:bilingual|both languages|side.by.side|code|English explanation)\b|ពីរភាសា|ទាំងពីរភាសា/iu', $source)) {
             return true;
         }
 
@@ -134,6 +140,23 @@ final class AiLanguagePreference
                 $seen[$line] = ($seen[$line] ?? 0) + 1;
                 if ($seen[$line] >= 3) {
                     return true;
+                }
+            }
+        }
+
+        // Khmer prose is often a single paragraph with no spaces after ។.
+        // Detect obvious sentence loops, not ordinary repeated vocabulary.
+        // Repeated text in source material can be an intentional translation.
+        if (!$khmerTranslation && !preg_match('/\\b(?:practice|chant|song|poem|refrain)\\b|ហាត់|កំណាព្យ/iu', $source)) {
+            $sentences = preg_split('/[។!?]+/u', $reply) ?: [];
+            $seen = [];
+            foreach ($sentences as $sentence) {
+                $sentence = preg_replace('/[\\p{Z}\\p{P}\\s]+/u', '', $sentence) ?? '';
+                if (mb_strlen($sentence) >= 12 && preg_match('/\\p{Khmer}/u', $sentence)) {
+                    $seen[$sentence] = ($seen[$sentence] ?? 0) + 1;
+                    if ($seen[$sentence] >= 3) {
+                        return true;
+                    }
                 }
             }
         }
