@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\FreeAiRouter;
 use App\Support\HostedOllama;
+use App\Support\AiTaskPrompt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,20 @@ final class DeveloperApiController extends Controller
             return response()->json(['message' => 'Unexpected query parameters.'], 422);
         }
         return app(AiWorkspaceController::class)->providers($router);
+    }
+
+    /** Discover fixed text-only task choices without contacting any AI engine. */
+    public function tasks(Request $request): JsonResponse
+    {
+        if ($request->query->count() !== 0) {
+            return response()->json(['message' => 'Unexpected query parameters.'], 422);
+        }
+
+        return response()->json([
+            'task_input_max_chars' => AiTaskPrompt::MAX_INPUT,
+            'requires_single_user_message' => true,
+            'tasks' => AiTaskPrompt::developerOptions(),
+        ]);
     }
 
     /** Account-scoped admitted request totals; never return credentials or prompt history. */
@@ -56,7 +71,7 @@ final class DeveloperApiController extends Controller
             return response()->json(['message' => 'Request body is too large.'], 413);
         }
         if ($request->query->count() !== 0 ||
-            array_diff(array_keys($request->json()->all()), ['model', 'messages', 'provider', 'use_private_engine', 'allow_external', 'allow_paid', 'tool']) !== []) {
+            array_diff(array_keys($request->json()->all()), ['model', 'messages', 'provider', 'use_private_engine', 'allow_external', 'allow_paid', 'tool', 'task']) !== []) {
             return response()->json(['message' => 'Unexpected chat parameters.'], 422);
         }
 
