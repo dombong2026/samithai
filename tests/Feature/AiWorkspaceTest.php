@@ -100,7 +100,7 @@ class AiWorkspaceTest extends TestCase
             ->assertExactJson(['message'=>['role'=>'assistant','content'=>'<script>literal text</script>']])
             ->assertHeader('Cache-Control','no-store, private');
         Http::assertSent(fn ($request) => $request->url() === self::CHAT && $request['model'] === 'test:local'
-            && $request['messages'] === $messages && $request['stream'] === false && $request['options']['num_predict'] === 512);
+            && $request['messages'] === $messages && $request['stream'] === false && $request['options']['num_predict'] === 1536);
         Http::assertSentCount(3);
     }
 
@@ -143,4 +143,18 @@ class AiWorkspaceTest extends TestCase
             $lock->release();
         }
     }
+    public function test_local_non_streaming_reply_keeps_long_content_and_reports_model_limit(): void
+    {
+        $this->login();
+        $reply = str_repeat('Detailed local sentence. ', 300).'Final phrase.';
+        Http::fake([
+            self::TAGS => Http::response($this->installed()),
+            self::SHOW => Http::response(['capabilities'=>['completion']]),
+            self::CHAT => Http::response(['message'=>['content'=>$reply], 'done'=>true, 'done_reason'=>'length',
+                'prompt_eval_count'=>30, 'eval_count'=>1536]),
+        ]);
+        $this->postJson(route('ai.chat'), $this->input())->assertOk()
+            ->assertJsonPath('message.content', $reply)->assertJsonPath('finish_reason', 'length')->assertJsonPath('truncated', true);
+    }
+
 }

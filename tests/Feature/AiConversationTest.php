@@ -236,7 +236,7 @@ final class AiConversationTest extends TestCase
         $this->getJson(route('ai.conversations.show', $id))->assertJsonPath('conversation.revision', 0)
             ->assertJsonCount(0, 'conversation.messages');
         Http::assertSent(static fn (Request $request) => $request->url() === self::CHAT
-            && $request['options']['num_ctx'] === 4096 && $request['options']['num_predict'] === 512
+            && $request['options']['num_ctx'] === 4096 && $request['options']['num_predict'] === 1536
             && $request['options']['temperature'] === 0.2);
     }
 
@@ -458,7 +458,7 @@ final class AiConversationTest extends TestCase
                 $prompt = \App\Support\AiDocumentPrompt::compile(implode("\n",$item['lines']),'report',$item['language']);
                 $this->assertSame([['role'=>'user','content'=>$prompt]],$request['messages']);
                 $this->assertTrue($request['stream']);
-                $this->assertSame(['num_ctx'=>4096,'num_predict'=>512],$request['options']);
+                $this->assertSame(['num_ctx'=>4096,'num_predict'=>1536],$request['options']);
                 $reply = 'Synthetic '.implode(' ',array_map(static fn($n)=>'[L'.$n.']',$item['targets']));
                 return Http::response($this->frames($reply),200,['Content-Type'=>'application/x-ndjson']);
             },
@@ -506,8 +506,8 @@ final class AiConversationTest extends TestCase
         }
         $this->assertStringContainsString('no source-line citations',\App\Support\AiDocumentPrompt::checkedReply($source,'Uncited','en'));
         $long=\App\Support\AiDocumentPrompt::checkedReply($source,str_repeat('x',3999),'en');
-        $this->assertLessThanOrEqual(4000,mb_strlen($long));
-        $this->assertStringContainsString('shortened',$long);
+        $this->assertStringContainsString(str_repeat('x',3999),$long);
+        $this->assertStringNotContainsString('shortened',$long);
         $max=implode("\n",array_fill(0,80,str_repeat('ខ',30)));
         $this->assertLessThanOrEqual(4000,mb_strlen(\App\Support\AiDocumentPrompt::compile($max,'actions','km')));
     }
@@ -549,6 +549,28 @@ final class AiConversationTest extends TestCase
             $this->getJson(route('ai.conversations.show',$id))->assertJsonCount(0,'conversation.messages');
         }
         Http::assertNothingSent();
+    }
+
+    public function test_long_local_stream_is_saved_and_context_preserves_latest_reply_tail(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $id = $this->createChat()['id'];
+        $reply = str_repeat('A detailed local response. ', 700).'Unique final phrase.';
+        $this->fakeStream($this->frames($reply, false).json_encode(['done'=>true,'done_reason'=>'length'])."\n");
+        $events = $this->events($this->postJson(route('ai.conversations.turn', $id), $this->turnInput()));
+        $last = end($events);
+        $this->assertSame('done', $last['type']);
+        $this->assertSame($reply, $last['conversation']['messages'][1]['content']);
+        $this->assertTrue($last['conversation']['messages'][1]['truncated']);
+        $this->getJson(route('ai.conversations.show', $id))->assertJsonPath('conversation.messages.1.content', $reply);
+        $store = app(\App\Support\AiConversationStore::class);
+        $chat = $store->find((int) auth()->id(), $id);
+        $context = $store->context($chat, 'Continue');
+        $this->assertSame(['user','assistant','user'], array_column($context, 'role'));
+        $this->assertStringEndsWith('Unique final phrase.', $context[1]['content']);
+        $this->assertArrayNotHasKey('truncated', $context[1]);
+        $this->assertLessThanOrEqual(16000, array_sum(array_map(static fn ($m) => mb_strlen($m['content']), $context)));
+        $this->assertSame($reply, $store->context($chat, 'Continue', 36000)[1]['content']);
     }
 
 }

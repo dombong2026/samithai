@@ -3,6 +3,7 @@
     const app = document.querySelector('[data-ai-workspace]');
     if (!app) return;
     const root = document.documentElement, copy = app.dataset;
+    const MAX_REPLY_CHARS = 24576, MAX_PROMPT_CHARS = 4000;
     const byId = id => document.getElementById(id);
     const theme = byId('ai-theme'), shell = document.querySelector('[data-shell]'), menu = byId('ai-menu');
     const mobile = matchMedia('(max-width: 767px)');
@@ -207,7 +208,7 @@
         searchOpen.disabled=busy||historyLoading||checking;
         byId('knowledge-open').disabled=busy||historyLoading||checking||readingDocument;
         searchSubmit.disabled=searchPending||busy||!searchQuery.value.trim();
-        for(const button of log.querySelectorAll('[data-reuse]'))button.disabled=busy||hasDraft();
+        for(const button of log.querySelectorAll('[data-reuse]'))button.disabled=busy||hasDraft()||button.dataset.tooLong==='true';
         for (const button of [rename, remove, exportChat, exportFormat]) button.disabled = busy || historyLoading || checking || !active;
     };
     const headers = {'Accept':'application/json','X-CSRF-TOKEN':csrf};
@@ -243,7 +244,8 @@
         typeof chat.title==='string' && Number.isInteger(chat.revision) && chat.revision>=0;
     const validChat = chat => validSummary(chat) && Array.isArray(chat.messages) && chat.messages.length<=80 &&
         chat.messages.length%2===0 && chat.messages.every((message,i)=>message?.role===(i%2?'assistant':'user') &&
-            typeof message.content==='string' && [...message.content].length<=4000);
+            typeof message.content==='string' && [...message.content].length<=(i%2?MAX_REPLY_CHARS:MAX_PROMPT_CHARS) &&
+            (message.truncated===undefined||(i%2===1&&typeof message.truncated==='boolean')));
     const displayTitle = () => {
         bar.hidden = !active;
         if(!active)bar.open=false;
@@ -390,12 +392,29 @@
                 });
                 const reuse=document.createElement('button');
                 reuse.type='button';reuse.className='ai-copy';reuse.dataset.reuse='true';iconAction(reuse,copy.reuse,'ai-draft-icon');
-                reuse.disabled=locked()||hasDraft();
+                reuse.dataset.tooLong=String([...message.content].length>MAX_PROMPT_CHARS);
+                reuse.disabled=locked()||hasDraft()||reuse.dataset.tooLong==='true';
                 reuse.addEventListener('click',()=>{
-                    if(locked()||hasDraft())return;
+                    if(locked()||hasDraft()||reuse.dataset.tooLong==='true')return;
                     resetTask();prompt.value=message.content;notice(chatStatus,copy.reused);sync();prompt.focus();
                 });
                 tools.append(button,reuse);article.append(tools);
+                if(message.truncated){
+                    const limitNote=document.createElement('p');
+                    limitNote.className='ai-response-limit';
+                    limitNote.textContent=copy.responseLimit;
+                    article.append(limitNote);
+                    if(index===list.length-1){
+                        const next=document.createElement('button');
+                        next.type='button';next.className='ai-copy ai-continue-reply';next.dataset.reuse='true';
+                        next.textContent=copy.continueReply;next.disabled=locked()||hasDraft();
+                        next.addEventListener('click',()=>{
+                            if(locked()||hasDraft())return;
+                            resetTask();prompt.value=copy.continuePrompt;sync();prompt.focus();
+                        });
+                        article.append(next);
+                    }
+                }
             }
             log.append(article);
         }
@@ -633,10 +652,10 @@
             while(true){
                 const {done,value}=await reader.read();
                 if(done)break;
-                bytes+=value.byteLength;if(bytes>4*1024*1024)throw new Error(copy.error);
+                bytes+=value.byteLength;if(bytes>8*1024*1024)throw new Error(copy.error);
                 buffer+=decoder.decode(value,{stream:true});
                 let end;while((end=buffer.indexOf('\n'))!==-1){line(buffer.slice(0,end));buffer=buffer.slice(end+1);}
-                if(buffer.length>3*1024*1024)throw new Error(copy.error);
+                if(buffer.length>8*1024*1024)throw new Error(copy.error);
             }
             buffer+=decoder.decode();if(buffer.length)line(buffer);
             if(!terminal)throw new Error(copy.error);
@@ -681,7 +700,7 @@
             }
             await readStream(response,event=>{
                 if(event.type==='delta'){
-                    partial+=event.content;if([...partial].length>4000)throw new Error(copy.error);
+                    partial+=event.content;if([...partial].length>MAX_REPLY_CHARS)throw new Error(copy.error);
                     // Coalesce formatting work per animation frame, never parse HTML.
                     if(log.lastElementChild?.dataset.role!=='assistant'||log.lastElementChild?.dataset.pending!=='true')render([...pending,{role:'assistant',content:partial}],true);
                     else if(!paintFrame){

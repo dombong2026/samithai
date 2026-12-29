@@ -59,7 +59,7 @@ final class AiLanguagePreference
         return false;
     }
 
-    public static function context(array $context, string $source, string $locale, ?array $task = null): array
+    public static function context(array $context, string $source, string $locale, ?array $task = null, int $maxChars = AiResponseLimits::LOCAL_CONTEXT): array
     {
         if (!self::prefersKhmer($context, $source, $locale, $task)) {
             return $context;
@@ -70,14 +70,7 @@ final class AiLanguagePreference
             'content' => ($task['kind'] ?? null) === 'translator' ? self::TRANSLATION_GUIDANCE : self::GUIDANCE,
         ];
 
-        // Preserve the established limits of 11 context messages and 16,000
-        // characters. Remove only oldest complete user/assistant pairs.
-        while (count($context) > 1 && (count($context) >= 11 ||
-            array_sum(array_map(static fn ($m) => mb_strlen($m['content']), [$system, ...$context])) > 16000)) {
-            $context = array_slice($context, 2);
-        }
-
-        return [$system, ...$context];
+        return AiResponseLimits::context([$system, ...$context], $maxChars);
     }
 
     /** Server-owned guidance only; explicit non-Khmer and evidence/code tasks are not reviewed here. */

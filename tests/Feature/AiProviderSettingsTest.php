@@ -56,7 +56,7 @@ final class AiProviderSettingsTest extends TestCase
     {
         $settings = app(AiProviderSettings::class);
         $settings->saveProvider('openai_paid', $this->data());
-        $settings->savePolicy(true, true, $limit);
+        $settings->savePolicy(true, true, $limit, true);
         return $settings;
     }
 
@@ -113,11 +113,11 @@ final class AiProviderSettingsTest extends TestCase
         $this->assertSame('openai_paid', $result['provider']);
         $this->assertTrue($result['fallback_used']);
         Http::assertSent(fn (Request $r) => $r->url() === self::OPENAI && $r->hasHeader('Authorization','Bearer '.self::KEY)
-            && $r['max_completion_tokens'] === 512 && $r['store'] === false);
+            && $r['max_completion_tokens'] === 4096 && $r['store'] === false);
         $this->assertSame(1, $settings->dashboard()['used_today']);
         $this->assertFalse($settings->paidAvailable());
         $this->assertFalse($settings->reservePaid('openai_paid', self::KEY, 'gpt-6.1-terra'));
-        $settings->savePolicy(true, false, 2);
+        $settings->savePolicy(true, false, 2, false);
         $this->assertFalse($settings->reservePaid('openai_paid', self::KEY, 'gpt-6.1-terra'));
         $this->assertSame(1, $settings->dashboard()['used_today']);
         $this->expectException(ValidationException::class);
@@ -134,4 +134,33 @@ final class AiProviderSettingsTest extends TestCase
         $this->expectException(ValidationException::class);
         $router->shouldRoute(['provider'=>'auto_mixed','allow_external'=>true]);
     }
+    public function test_billing_acknowledgement_is_saved_and_reloaded_without_enabling_paid(): void
+    {
+        $this->actingAs($this->admin());
+        $settings = app(AiProviderSettings::class);
+        $settings->saveProvider('openai_paid', $this->data());
+        $keyBefore = DB::table('ai_provider_settings')->where('slot', 'openai_paid')->value('credential');
+        $policy = ['current_password'=>'password','routing_enabled'=>'1','paid_enabled'=>'0','daily_paid_limit'=>0];
+        $this->put(route('dashboard.ai-providers.policy'), $policy + ['billing_ack'=>'1'])->assertSessionHasNoErrors();
+        $this->assertTrue($settings->dashboard()['billing_ack']);
+        $this->assertFalse($settings->paidEnabled());
+        $this->get(route('dashboard.ai-providers'))->assertOk()->assertSee('name="billing_ack" value="1" checked', false);
+        $this->put(route('dashboard.ai-providers.policy'), $policy)->assertSessionHasNoErrors();
+        $this->assertFalse($settings->dashboard()['billing_ack']);
+        $this->get(route('dashboard.ai-providers'))->assertDontSee('name="billing_ack" value="1" checked', false);
+        $this->assertSame($keyBefore, DB::table('ai_provider_settings')->where('slot', 'openai_paid')->value('credential'));
+    }
+
+    public function test_paid_reply_is_not_cut_off_and_length_stop_does_not_trigger_extra_paid_attempts(): void
+    {
+        $settings = $this->configurePaid(2);
+        $reply = str_repeat('Detailed paid reply. ', 350).'Final words.';
+        Http::fake([self::OPENAI => Http::response(['choices'=>[['message'=>['content'=>$reply], 'finish_reason'=>'length']]])]);
+        $result = app(FreeAiRouter::class)->chat(self::MESSAGES, 'openai_paid', allowPaid: true);
+        $this->assertSame($reply, $result['reply']);
+        $this->assertTrue($result['truncated']);
+        $this->assertSame(1, $settings->dashboard()['used_today']);
+        Http::assertSentCount(1);
+    }
+
 }

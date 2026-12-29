@@ -179,4 +179,33 @@ final class FreeAiRouterTest extends TestCase
             'This response is mostly English prose about communication and is far too long to count as a natural translation. សួស្តី'));
         $this->assertFalse(AiLanguagePreference::failedReply($context, $prompt, 'ការប្រាស្រ័យទាក់ទងតាមរយៈការសន្ទនា'));
     }
+    public function test_long_free_reply_is_preserved_in_full_with_explicit_limit_status(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $reply = str_repeat('Detailed sentence. ', 400).'Last response line.';
+        Http::fake([self::GOOGLE => Http::response(['choices'=>[['message'=>['content'=>$reply], 'finish_reason'=>'length']]])]);
+        $id = $this->postJson(route('ai.conversations.create'), ['title'=>'Long answer'])->assertCreated()->json('conversation.id');
+        $input = ['provider'=>'auto','allow_external'=>true,'prompt'=>'Explain in detail','revision'=>0,'operation'=>(string) Str::uuid()];
+        $response = $this->postJson(route('ai.conversations.turn', $id), $input)->assertOk();
+        $events = array_map(fn ($line) => json_decode($line, true, flags: JSON_THROW_ON_ERROR), explode("\n", trim($response->streamedContent())));
+        $last = end($events);
+        $this->assertSame('done', $last['type']);
+        $this->assertSame($reply, $last['conversation']['messages'][1]['content']);
+        $this->assertTrue($last['conversation']['messages'][1]['truncated']);
+        $this->getJson(route('ai.conversations.show', $id))->assertJsonPath('conversation.messages.1.content', $reply)
+            ->assertJsonPath('conversation.messages.1.truncated', true);
+        Http::assertSent(fn (Request $r) => $r->url() === self::GOOGLE && $r['max_tokens'] === 4096);
+        Http::assertSentCount(1);
+    }
+
+    public function test_stateless_free_chat_reports_length_limit_without_losing_text(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $reply = str_repeat('Full text. ', 600).'Ending.';
+        Http::fake([self::GOOGLE => Http::response(['choices'=>[['message'=>['content'=>$reply], 'finish_reason'=>'length']]])]);
+        $this->postJson(route('ai.chat'), ['provider'=>'auto','allow_external'=>true,'messages'=>self::MESSAGES])
+            ->assertOk()->assertJsonPath('message.content', $reply)->assertJsonPath('finish_reason', 'length')
+            ->assertJsonPath('truncated', true);
+    }
+
 }
