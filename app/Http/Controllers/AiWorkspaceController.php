@@ -105,9 +105,10 @@ final class AiWorkspaceController extends Controller
                     static fn (string $reply) => !AiLanguagePreference::failedReply($context, $source, $reply),
                     $context, (bool) ($data['allow_external'] ?? false),
                     static fn (string $candidate) => AiLanguagePreference::modelReviewed($context, $candidate),
+                        (bool) ($data['allow_paid'] ?? false),
                 );
                 $result = ['content' => $answer['reply'], 'usage' => $answer['usage']];
-                $metadata = array_intersect_key($answer, array_flip(['provider', 'label', 'model', 'fallback_used']));
+                $metadata = array_intersect_key($answer, array_flip(['provider', 'label', 'model', 'fallback_used', 'tier']));
             } else {
                 $result = $ollama->chatResult($data['model'], $context);
             }

@@ -56,7 +56,7 @@ final class DeveloperApiController extends Controller
             return response()->json(['message' => 'Request body is too large.'], 413);
         }
         if ($request->query->count() !== 0 ||
-            array_diff(array_keys($request->json()->all()), ['model', 'messages', 'provider', 'use_private_engine', 'allow_external', 'tool']) !== []) {
+            array_diff(array_keys($request->json()->all()), ['model', 'messages', 'provider', 'use_private_engine', 'allow_external', 'allow_paid', 'tool']) !== []) {
             return response()->json(['message' => 'Unexpected chat parameters.'], 422);
         }
 

@@ -88,9 +88,10 @@
     let searchPending=false,searchVersion=0;
     let approvedModels=[],providers=[],preferredModel="@auto";
     const providerChoice=()=>model.value.startsWith('@provider:')?model.value.slice(10):null;
-    const hasProvider=()=>providerChoice()==='private_server'?providers.some(p=>p.provider==='private_server'&&p.available):providers.some(p=>p.available&&(p.provider!=='private_server'||p.automatic_fallback===true));
+    const isPaidChoice=choice=>choice==='auto_mixed'||(choice||'').endsWith('_paid');
+    const hasProvider=()=>providerChoice()==='private_server'?providers.some(p=>p.provider==='private_server'&&p.available):providers.some(p=>p.available&&(p.tier!=='paid'||isPaidChoice(providerChoice()))&&(p.provider!=='private_server'||p.automatic_fallback===true));
     const hasEngine=()=>providerChoice()?hasProvider():!!resolvedModel();
-    const defaultEngine=()=>providers.some(p=>p.provider!=='private_server')?'@provider:auto':approvedModels.length?'@auto':(providers.find(p=>p.available)?'@provider:'+providers.find(p=>p.available).provider:'');
+    const defaultEngine=()=>providers.some(p=>p.tier==='free')?'@provider:auto':approvedModels.length?'@auto':(providers.some(p=>p.tier==='local'&&p.available)?'@provider:private_server':'');
     const automaticModel=()=>approvedModels.includes(active?.last_model)?active.last_model:(approvedModels[0]??'');
     const resolvedModel=()=>model.value==='@auto'?automaticModel():approvedModels.includes(model.value)?model.value:'';
     const taskMode=byId('ai-task-mode'), taskPrimary=byId('ai-task-primary'), taskSecondary=byId('ai-task-secondary');
@@ -468,14 +469,15 @@
             if(local.status==='fulfilled'&&Array.isArray(local.value.models))
                 approvedModels=[...new Set(local.value.models.filter(name=>typeof name==='string'&&name))];
             if(remote.status==='fulfilled'&&remote.value.enabled===true&&Array.isArray(remote.value.providers))
-                providers=remote.value.providers.filter(p=>['google_ai_studio','groq','openrouter','cloudflare','private_server'].includes(p?.provider)&&typeof p.label==='string'&&typeof p.model==='string'&&typeof p.available==='boolean');
+                providers=remote.value.providers.map(p=>p&&({...p,tier:p.tier??(p.provider==='private_server'?'local':(p.provider||'').endsWith('_paid')?'paid':'free')})).filter(p=>['google_ai_studio','groq','openrouter','cloudflare','private_server','google_ai_studio_paid','groq_paid','openrouter_paid','cloudflare_paid','openai_paid'].includes(p?.provider)&&['free','local','paid'].includes(p.tier)&&typeof p.label==='string'&&typeof p.model==='string'&&typeof p.available==='boolean');
             if(approvedModels.length){
                 model.add(new Option(copy.autoModel+' · '+automaticModel(),'@auto'));
                 for(const name of approvedModels)model.add(new Option(name,name));
             }
-            if(providers.some(p=>p.provider!=='private_server'))model.add(new Option(copy.freeAuto,'@provider:auto'));
+            if(providers.some(p=>p.tier==='free'))model.add(new Option(copy.freeAuto,'@provider:auto'));
+            if(providers.some(p=>p.tier==='paid'))model.add(new Option(copy.mixedAuto,'@provider:auto_mixed'));
             for(const p of providers){
-                const option=new Option(p.label+' · '+p.model+(p.available?'':' · '+copy.providerCooldown),'@provider:'+p.provider);
+                const option=new Option(p.label+' · '+p.model+(p.tier==='paid'?' · '+copy.paidLabel:p.tier==='free'?' · '+copy.freeLabel:'')+(p.available?'':' · '+copy.providerCooldown),'@provider:'+p.provider);
                 option.disabled=p.provider==='private_server'&&!p.available;model.add(option);
             }
             if(approvedModels.length||providers.length){
@@ -656,7 +658,8 @@
         // Every external turn explicitly includes recent history/excerpts; no
         // implicit consent persists across chats, tabs or reloads.
         const external=provider!==null&&provider!=='private_server';
-        if(external&&!window.confirm(copy.freeProviderConsent))return;
+        const paid=external&&isPaidChoice(provider);
+        if(external&&!window.confirm(paid?copy.paidConsent:copy.freeProviderConsent))return;
         generating=true;sync();notice(chatStatus,copy.working);
         let completed=false,serverError=null,partial='',paintFrame=0,engineLabel='';
         try {
@@ -669,7 +672,7 @@
             operation=crypto.randomUUID();cancelling=false;sync();
             const pending=[...active.messages,{role:'user',content:text}];
             render(pending,true,true);
-            const response=await request(endpoint(id)+'/turn','POST',{...(provider?{provider,allow_external:external,use_private_engine:provider==='private_server'}:{model:chosen}),prompt:text,revision,operation,...(task?{task}:{})});
+            const response=await request(endpoint(id)+'/turn','POST',{...(provider?{provider,allow_external:external,allow_paid:paid,use_private_engine:provider==='private_server'}:{model:chosen}),prompt:text,revision,operation,...(task?{task}:{})});
             if(!response.ok){
                 const data=await response.json().catch(()=>null);
                 if(response.status===409)await reconcile();
@@ -694,7 +697,7 @@
                     }
                 }else if(event.type==='done'){
                     if(event.conversation.id!==id||event.conversation.revision!==revision+1)throw new Error(copy.error);
-                    adopt(event.conversation);engineLabel=typeof event.label==='string'?event.label:'';completed=true;
+                    adopt(event.conversation);engineLabel=typeof event.label==='string'?event.label+(event.tier==='paid'?' · '+copy.paidLabel:''):'';completed=true;
                 }else if(event.type==='error')serverError=event.code;
             });
             if(completed){prompt.value='';documentQuestion.value='';resetDocumentRead();notice(chatStatus,engineLabel);}

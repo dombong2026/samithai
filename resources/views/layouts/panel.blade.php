@@ -21,6 +21,10 @@
                     <h2>{{ __('ui.nav_people') }}</h2>
                     <a class="panel-nav-link" href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard','dashboard.users')) aria-current="page" @endif><x-nav-icon name="account"/> {{ __('ui.users') }}</a>
                 </section>
+                <section class="panel-group">
+                    <h2>{{ __('providers.title') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('dashboard.ai-providers') }}" @if(request()->routeIs('dashboard.ai-providers')) aria-current="page" @endif><x-nav-icon name="key"/> {{ __('providers.settings') }}</a>
+                </section>
                 @if(\Illuminate\Support\Facades\Route::has('dashboard.developers'))
                     <section class="panel-group">
                         <h2>{{ __('ui.nav_developers') }}</h2>
