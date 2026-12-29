@@ -818,7 +818,7 @@ test('authenticated workspace, admin and account reflow in both languages and th
   const writing='Please write a short story in Khmer for primary school children about helping friends.';
   await page.locator('#ai-prompt').fill(writing);
   await page.locator('#ai-send').click();
-  await expect(page.locator('#ai-chat-status')).toContainText('The model repeated your writing request instead of answering.');
+  await expect(page.locator('#ai-chat-status')).toContainText('The model returned an unusable response. No reply was saved.');
   await expect(page.locator('#ai-prompt')).toHaveValue(writing);
   await expect(page.locator('[data-role="assistant"]')).toHaveCount(0);
 
