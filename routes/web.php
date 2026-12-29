@@ -66,6 +66,7 @@ Route::middleware('auth')->group(function (): void {
     Route::prefix('account/ai')->name('ai.')->middleware(\App\Http\Middleware\RequireVerifiedEmailWhenEnabled::class)->group(function (): void {
         Route::get('/', [AiWorkspaceController::class, 'index'])->name('workspace');
         Route::get('/models', [AiWorkspaceController::class, 'models'])->middleware('throttle:20,1,ai-models')->name('models');
+        Route::get('/providers', [AiWorkspaceController::class, 'providers'])->middleware('throttle:20,1,ai-models')->name('providers');
         Route::post('/chat', [AiWorkspaceController::class, 'chat'])->middleware('throttle:5,1,ai-inference')->name('chat');
         Route::get('/conversations', [AiConversationController::class, 'index'])->middleware('throttle:60,1,ai-history-read')->name('conversations.index');
         Route::get('/knowledge', [AiKnowledgeController::class, 'index'])->middleware('throttle:30,1,ai-knowledge-read')->name('knowledge.index');
