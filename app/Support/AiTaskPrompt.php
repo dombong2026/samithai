@@ -88,6 +88,12 @@ final class AiTaskPrompt
         ],
     ];
 
+    /** Public text-only task options; document evidence contracts are not part of API v1. */
+    public static function developerOptions(): array
+    {
+        return self::OPTIONS;
+    }
+
     public static function compile(string $input, mixed $task): string
     {
         if ($task === null) {
