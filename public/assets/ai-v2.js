@@ -63,6 +63,19 @@
         observer.observe(log);
     }
     document.fonts?.ready.then(() => followLatest());
+    const toolMenu=byId('ai-tool-menu'),profileMenu=byId('ai-profile-menu'),conversationMenu=byId('ai-conversation-bar');
+    const menus=[toolMenu,profileMenu,conversationMenu];
+    for(const dropdown of menus) dropdown.addEventListener('toggle',()=>{
+        if(dropdown.open) for(const other of menus) if(other!==dropdown)other.open=false;
+    });
+    document.addEventListener('pointerdown',event=>{
+        for(const dropdown of menus)if(dropdown.open&&!dropdown.contains(event.target))dropdown.open=false;
+    });
+    document.addEventListener('keydown',event=>{
+        if(event.key!=='Escape')return;
+        const opened=menus.find(dropdown=>dropdown.open);
+        if(opened){opened.open=false;opened.querySelector('summary').focus();event.preventDefault();event.stopImmediatePropagation();}
+    });
     function sizePrompt() {
         prompt.style.height = 'auto';
         prompt.style.height = Math.min(prompt.scrollHeight, 180) + 'px';
@@ -73,6 +86,9 @@
     const rename = byId('ai-rename'), remove = byId('ai-delete'), exportChat = byId('ai-export'), exportFormat=byId('ai-export-format');
     const searchDialog=byId('ai-search-dialog'),searchOpen=byId('ai-search-open'),searchQuery=byId('ai-search-query'),searchSubmit=byId('ai-search-submit'),searchStatus=byId('ai-search-status'),searchResults=byId('ai-search-results');
     let searchPending=false,searchVersion=0;
+    let approvedModels=[],preferredModel="@auto";
+    const automaticModel=()=>approvedModels.includes(active?.last_model)?active.last_model:(approvedModels[0]??'');
+    const resolvedModel=()=>model.value==='@auto'?automaticModel():approvedModels.includes(model.value)?model.value:'';
     const taskMode=byId('ai-task-mode'), taskPrimary=byId('ai-task-primary'), taskSecondary=byId('ai-task-secondary');
     const taskLabels=JSON.parse(copy.taskLabels);
     const taskFields=byId('ai-task-options'), taskHint=byId('ai-task-hint');
@@ -136,7 +152,7 @@
         setTheme(value);
         try { localStorage.setItem('samith-theme', value); localStorage.setItem('samith-ai-v2-theme', value); } catch {}
     });
-    const collapse = value => { shell.dataset.collapsed = String(value); menu.setAttribute('aria-expanded', String(!value)); };
+    const collapse = value => { if(value)profileMenu.open=false; shell.dataset.collapsed = String(value); menu.setAttribute('aria-expanded', String(!value)); };
     collapse(mobile.matches);
     mobile.addEventListener('change', event => collapse(event.matches));
     menu.addEventListener('click', () => collapse(shell.dataset.collapsed !== 'true'));
@@ -162,11 +178,20 @@
         byId('ai-document-count').textContent=[...excerpt].length+'/2500 '+labels.characters+' · '+(excerpt?excerpt.split('\n').length:0)+'/80 '+labels.lines;
         byId('ai-document-clear').disabled=busy;
         const task=selectedTask(), invalidTask=task&&(sameLanguages()||(docMode()?(!!prompt.value.trim()&&!docValid(prompt.value))||questionMissing:[...prompt.value.trim()].length>3600));
-        send.disabled = readingDocument || busy || checking || historyLoading || !model.value || !prompt.value.trim() || !!invalidTask;
+        const auto=model.querySelector('option[value="@auto"]');
+        if(auto)auto.textContent=copy.autoModel+' · '+automaticModel();
+        model.title=resolvedModel();
+        const selectedTool=document.querySelector('[data-ai-tool][aria-pressed="true"]');
+        const toggle=toolMenu.querySelector('summary');
+        toggle.title=selectedTool?.textContent.trim()??'';
+        toggle.classList.toggle('ai-tool-selected',taskMode.value!=='assistant');
+        send.hidden=generating&&!!operation;
+        send.disabled = readingDocument || busy || checking || historyLoading || !resolvedModel() || !prompt.value.trim() || !!invalidTask;
         taskMode.disabled=busy;taskPrimary.disabled=busy;taskSecondary.disabled=busy;documentFile.disabled=busy||readingDocument;
         taskHint.textContent=docMode()?(questionMissing?taskLabels.document.questionInvalid:invalidTask?taskLabels.document.invalid:taskLabels.document.help):sameLanguages()?taskLabels.same:invalidTask?taskLabels.invalid:taskLabels.help;
         taskHint.dataset.error=String(!!invalidTask);
-        model.disabled = busy || checking || model.options.length < 2;
+        model.disabled = busy || checking || approvedModels.length===0;
+        refresh.hidden=approvedModels.length>0;
         fresh.disabled = busy || historyLoading; refresh.disabled = busy || checking || historyLoading;
         historyRefresh.disabled = busy || historyLoading || checking; search.disabled = busy;
         prompt.readOnly = busy;
@@ -216,7 +241,9 @@
             typeof message.content==='string' && [...message.content].length<=4000);
     const displayTitle = () => {
         bar.hidden = !active;
-        byId('ai-conversation-title').textContent = active?.title ?? '';
+        if(!active)bar.open=false;
+        const title=byId('ai-conversation-title');
+        title.textContent=active?.title??copy.newChat;title.title=title.textContent;
     };
     const remember = () => {
         // Only an opaque conversation UUID, not conversation text. Verify against
@@ -224,69 +251,107 @@
         try { if(active) sessionStorage.setItem('samith-ai-v2-active',active.id);
               else sessionStorage.removeItem('samith-ai-v2-active'); } catch {}
     };
-    // A deliberately small, DOM-only formatting subset. No innerHTML, link
-    // activation, external assets, executable content, or live Markdown parser.
-    function inlineText(target, value) {
-        const pattern = /(\x60[^\x60\n]+\x60|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
-        let from = 0;
-        for (const match of value.matchAll(pattern)) {
-            target.append(document.createTextNode(value.slice(from, match.index)));
-            const token = match[0];
-            const element = document.createElement(token.startsWith('\x60') ? 'code' : token.startsWith('**') ? 'strong' : 'em');
-            element.textContent = token.startsWith('**') ? token.slice(2, -2) : token.slice(1, -1);
-            target.append(element);
-            from = match.index + token.length;
+    // Render a deliberately bounded Markdown subset using only DOM nodes.
+    // Original message content remains unchanged for persistence/copy/export.
+    function inlineText(target, value, streaming=false) {
+        // Code and escaped punctuation take precedence over emphasis.
+        const pattern = /(\\[\\*_`#]|\x60[^\x60\n]+\x60|\*\*\*[^*\n]+\*\*\*|\*\*[^*\n]+\*\*|__[^_\n]+__|(?<!\*)\*[^*\n]+\*(?!\*)|(?<![\p{L}\p{N}_])_[^_\n]+_(?![\p{L}\p{N}_]))/gu;
+        let from=0;
+        for(const match of value.matchAll(pattern)){
+            target.append(document.createTextNode(value.slice(from,match.index)));
+            const token=match[0];
+            if(token.startsWith('\\'))target.append(document.createTextNode(token.slice(1)));
+            else{
+                const length=token.startsWith('***')?3:token.startsWith('**')||token.startsWith('__')?2:1;
+                const el=document.createElement(token.startsWith('\x60')?'code':length>=2?'strong':'em');
+                if(length===3){const em=document.createElement('em');em.textContent=token.slice(3,-3);el.append(em);}
+                else el.textContent=token.slice(length,-length);target.append(el);
+            }
+            from=match.index+token.length;
         }
-        target.append(document.createTextNode(value.slice(from)));
+        let tail=value.slice(from);
+        // A streaming chunk may stop halfway through a heading/emphasis marker.
+        // Only provisionally format an unfinished marker at a word boundary.
+        if(streaming){
+            const pending=/(^|\s)(\*{1,3}|__|_)([^*_\n]*)(?:[*_])?$/.exec(tail);
+            if(pending){
+                target.append(document.createTextNode(tail.slice(0,pending.index)+pending[1]));
+                const el=document.createElement(pending[2].length>=2?'strong':'em');
+                el.textContent=pending[3];target.append(el);return;
+            }
+        }
+        target.append(document.createTextNode(tail));
     }
-    function appendMessageBody(article, value, formatted) {
-        const paragraph = text => {
-            const node = document.createElement('p');
-            node.className = 'ai-message-text';
-            if (formatted) inlineText(node, text);
-            else node.textContent = text;
+    function appendMessageBody(article,value,formatted,streaming=false){
+        const paragraph=text=>{
+            const node=document.createElement('p');node.className='ai-message-text';
+            if(formatted)inlineText(node,text,streaming);else node.textContent=text;
             article.append(node);
         };
-        // Only explicitly recognized block markers split the paragraph; plain
-        // messages and source/evidence responses retain whitespace and text.
-        if (!formatted || !/^(?:#{1,4}\s+|[-*]\s+|\d{1,3}\.\s+|\x60{3})/m.test(value)) {
-            paragraph(value); return;
-        }
-        const lines = value.replace(/\r\n?/g, '\n').split('\n');
-        let buffer = [], index = 0;
-        const flush = () => { if (buffer.length) { paragraph(buffer.join('\n')); buffer = []; } };
-        while (index < lines.length) {
-            const line = lines[index];
-            if (/^\x60{3}/.test(line)) {
-                flush(); const codeLines = []; index++;
-                while (index < lines.length && !/^\x60{3}\s*$/.test(lines[index])) codeLines.push(lines[index++]);
-                if (index < lines.length) index++;
-                const pre = document.createElement('pre'), code = document.createElement('code');
-                code.textContent = codeLines.join('\n'); pre.append(code); article.append(pre);
-                continue;
-            }
-            const heading = /^(#{1,4})\s+(.+)$/.exec(line);
-            if (heading) {
-                flush(); const node = document.createElement('h'+Math.min(5, heading[1].length + 2));
-                inlineText(node, heading[2]); article.append(node); index++; continue;
-            }
-            const bullet = /^[-*]\s+(.+)$/.exec(line);
-            const ordered = /^(\d{1,3})\.\s+(.+)$/.exec(line);
-            if (bullet || ordered) {
-                flush(); const list = document.createElement(ordered ? 'ol' : 'ul');
-                if (ordered) list.start = Number(ordered[1]);
-                const rule = ordered ? /^(\d{1,3})\.\s+(.+)$/ : /^[-*]\s+(.+)$/;
-                while (index < lines.length) {
-                    const item = rule.exec(lines[index]); if (!item) break;
-                    const li = document.createElement('li');
-                    if (ordered) li.value = Number(item[1]);
-                    inlineText(li, item[ordered ? 2 : 1]); list.append(li); index++;
+        if(!formatted){paragraph(value);return;}
+        const lines=value.replace(/\r\n?/g,'\n').split('\n');
+        let buffer=[],index=0;
+        const flush=()=>{if(buffer.length){paragraph(buffer.join('\n'));buffer=[];}};
+        const marker=line=>/^(\s*)(?:(\d{1,3})[.)]|([-*+]))\s+(.+)$/.exec(line);
+        // Nested lists use explicit indentation and bounded recursion.
+        function listBlock(indent){
+            const first=marker(lines[index]),ordered=!!first[2],list=document.createElement(ordered?'ol':'ul');
+            if(ordered)list.start=Number(first[2]);
+            while(index<lines.length){
+                const item=marker(lines[index]);
+                if(!item||item[1].length!==indent||!!item[2]!==ordered)break;
+                const li=document.createElement('li');if(ordered)li.value=Number(item[2]);
+                inlineText(li,item[4],streaming&&index===lines.length-1);list.append(li);index++;
+                while(index<lines.length){
+                    const child=marker(lines[index]);
+                    if(!child||child[1].length<=indent||child[1].length>32)break;
+                    li.append(listBlock(child[1].length));
                 }
-                article.append(list); continue;
             }
-            buffer.push(line); index++;
+            return list;
+        }
+        const cells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split(/(?<!\\)\|/).map(cell=>cell.trim().replace(/\\\|/g,'|'));
+        const tableRule=line=>line?.includes('|')&&cells(line).length>=2&&cells(line).every(cell=>/^:?-{3,}:?$/.test(cell));
+        while(index<lines.length){
+            const line=lines[index];
+            if(/^\s*\x60{3}/.test(line)){
+                flush();const codeLines=[];index++;
+                while(index<lines.length&&!/^\s*\x60{3}\s*$/.test(lines[index]))codeLines.push(lines[index++]);
+                if(index<lines.length)index++;
+                const pre=document.createElement('pre'),code=document.createElement('code');
+                code.textContent=codeLines.join('\n');pre.append(code);article.append(pre);continue;
+            }
+            if(!line.trim()){flush();index++;continue;}
+            const heading=/^\s*(#{1,6})\s+(.+?)\s*$/.exec(line);
+            if(heading){flush();const node=document.createElement('h'+Math.min(6,heading[1].length+1));inlineText(node,heading[2].replace(/\s+#+$/,''),streaming&&index===lines.length-1);article.append(node);index++;continue;}
+            if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)){flush();article.append(document.createElement('hr'));index++;continue;}
+            if(/^\s*>\s?/.test(line)){
+                flush();const quote=document.createElement('blockquote'),parts=[];
+                while(index<lines.length&&/^\s*>\s?/.test(lines[index]))parts.push(lines[index++].replace(/^\s*>\s?/,''));
+                inlineText(quote,parts.join('\n'),streaming);article.append(quote);continue;
+            }
+            if(line.includes('|')&&tableRule(lines[index+1])&&cells(line).length===cells(lines[index+1]).length){
+                flush();const wrap=document.createElement('div'),table=document.createElement('table'),head=document.createElement('thead'),body=document.createElement('tbody');
+                wrap.className='ai-message-table';wrap.tabIndex=0;wrap.append(table);table.append(head,body);
+                const headers=cells(line),width=headers.length;
+                const row=(target,values,tag)=>{
+                    const tr=document.createElement('tr');
+                    for(const value of values){const cell=document.createElement(tag);if(tag==='th')cell.scope='col';inlineText(cell,value,streaming);tr.append(cell);}
+                    target.append(tr);
+                };
+                row(head,headers,'th');index+=2;
+                while(index<lines.length&&lines[index].includes('|')&&cells(lines[index]).length===width)row(body,cells(lines[index++]),'td');
+                article.append(wrap);continue;
+            }
+            const item=marker(line);
+            if(item){flush();article.append(listBlock(item[1].length));continue;}
+            buffer.push(line);index++;
         }
         flush();
+    }
+    function iconAction(button,label,template){
+        button.setAttribute('aria-label',label);button.title=label;
+        button.replaceChildren(byId(template).content.cloneNode(true));
     }
     function render(list, pending = false, forceLatest = false) {
         const previousTop = transcript.scrollTop;
@@ -308,18 +373,18 @@
             // Document evidence remains literal so line references and export
             // semantics stay intact. Never interpret model or user HTML.
             const documentReply = message.role === 'assistant' && /BEGIN (?:NUMBERED|SOURCE)/.test(list[index - 1]?.content ?? '');
-            appendMessageBody(article, message.content, message.role === 'assistant' && !partial && !documentReply);
+            appendMessageBody(article,message.content,message.role==='assistant'&&!documentReply&&!(partial&&docMode()),partial);
             if (!partial) {
                 const evidence=globalThis.SamithConversationExport.evidenceDetails(document,active?.messages??[],index,copy);
                 if(evidence)article.append(evidence);
                 const tools=document.createElement('div'),button=document.createElement('button');
-                tools.className='ai-message-tools';button.className='ai-copy';button.type='button';button.textContent=copy.copy;
+                tools.className='ai-message-tools';button.className='ai-copy';button.type='button';iconAction(button,copy.copy,'ai-copy-icon');
                 button.addEventListener('click',async()=>{
-                    try { await navigator.clipboard.writeText(message.content);button.textContent=copy.copied; }
+                    try { await navigator.clipboard.writeText(message.content);iconAction(button,copy.copied,'ai-copied-icon'); }
                     catch { notice(chatStatus,copy.error,true); }
                 });
                 const reuse=document.createElement('button');
-                reuse.type='button';reuse.className='ai-copy';reuse.dataset.reuse='true';reuse.textContent=copy.reuse;
+                reuse.type='button';reuse.className='ai-copy';reuse.dataset.reuse='true';iconAction(reuse,copy.reuse,'ai-draft-icon');
                 reuse.disabled=locked()||hasDraft();
                 reuse.addEventListener('click',()=>{
                     if(locked()||hasDraft())return;
@@ -377,7 +442,7 @@
         try {
             const data=await json(endpoint(id));adopt(data.conversation, true);
             prompt.value='';resetTask();
-            if(active.last_model && Array.from(model.options).some(option=>option.value===active.last_model))model.value=active.last_model;
+            if(approvedModels.length)model.value=preferredModel='@auto';
             if(mobile.matches)collapse(true);
         }catch(error){notice(chatStatus,error.message,true);}
         finally{mutating=false;sync();}
@@ -391,15 +456,18 @@
         if (checking || historyLoading || locked()) return;
         checking = true;
         const previous = model.value;
+        approvedModels=[];
         while (model.options.length > 1) model.remove(1);
         model.value = '';notice(status, copy.loading);sync();
         try {
             const data=await json(copy.modelsUrl);
             if (!Array.isArray(data.models)) throw new Error(copy.error);
-            for (const name of data.models) if (typeof name === 'string') model.add(new Option(name,name));
-            if (model.options.length > 1) {
-                const desired=active?.last_model||previous;
-                model.value = data.models.includes(desired) ? desired : data.models[0];
+            approvedModels=[...new Set(data.models.filter(name=>typeof name==='string'&&name))];
+            if (approvedModels.length) {
+                model.add(new Option(copy.autoModel+' · '+automaticModel(),'@auto'));
+                for(const name of approvedModels)model.add(new Option(name,name));
+                model.add(new Option(refresh.title,'@refresh'));
+                model.value=preferredModel=approvedModels.includes(previous)?previous:'@auto';
                 notice(status,copy.ready);
             } else notice(status,copy.empty);
         } catch(error) { notice(status,error.message===copy.expired?copy.expired:copy.unavailable,true); }
@@ -459,6 +527,7 @@
         if (locked() || historyLoading) return;
         taskMode.value = button.dataset.aiTool;
         renderTask(true);
+        toolMenu.open=false;
         if (mobile.matches) collapse(true);
         prompt.focus({preventScroll:true});
     }));
@@ -468,7 +537,10 @@
         prompt.value='';documentQuestion.value='';resetDocumentRead();sync();prompt.focus();
     });
     taskPrimary.addEventListener('change',sync);taskSecondary.addEventListener('change',sync);
-    prompt.addEventListener('input',()=>{if(docMode())resetDocumentRead();sync();}); model.addEventListener('change',sync);
+    prompt.addEventListener('input',()=>{if(docMode())resetDocumentRead();sync();}); model.addEventListener('change',()=>{
+        if(model.value==='@refresh'){model.value=preferredModel;void loadModels();}
+        else{preferredModel=model.value;sync();}
+    });
     prompt.addEventListener('keydown', event => {
         // Respect Khmer/other input method composition, and preserve multiline
         // writing/documents. Shift+Enter inserts a newline.
@@ -496,8 +568,8 @@
     refresh.addEventListener('click',loadModels);
     const renameDialog=byId('ai-rename-dialog'),deleteDialog=byId('ai-delete-dialog');
     document.querySelectorAll('[data-close-dialog]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
-    rename.addEventListener('click',()=>{if(!active||locked())return;byId('ai-rename-input').value=active.title;renameDialog.showModal();byId('ai-rename-input').select();});
-    remove.addEventListener('click',()=>{if(active&&!locked())deleteDialog.showModal();});
+    rename.addEventListener('click',()=>{if(!active||locked())return;bar.open=false;byId('ai-rename-input').value=active.title;renameDialog.showModal();byId('ai-rename-input').select();});
+    remove.addEventListener('click',()=>{if(active&&!locked()){bar.open=false;deleteDialog.showModal();}});
     async function mutation(run) {
         if(!active||locked()||checking||historyLoading)return;
         mutating=true;sync();notice(chatStatus,'');
@@ -519,6 +591,7 @@
     });
     exportChat.addEventListener('click',()=>{
         if(!active||locked())return;
+        bar.open=false;
         let exported;
         try{exported=globalThis.SamithConversationExport.serialize(active,exportFormat.value,{user:copy.user,assistant:copy.assistant});}
         catch{notice(chatStatus,copy.error,true);return;}
@@ -563,12 +636,12 @@
     });
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        const text=prompt.value.trim(),chosen=model.value,task=selectedTask();
+        const text=prompt.value.trim(),chosen=resolvedModel(),task=selectedTask();
         if (readingDocument || locked() || checking || historyLoading || !chosen || !text) return;
         if(task&&(sameLanguages()||(docMode()?(!docValid(text)||(asksQuestion()&&!questionValid())):[...text].length>3600))){notice(chatStatus,docMode()?taskLabels.document.invalid:taskLabels.invalid,true);return;}
         if([...text].length>4000||(!task&&((active?.messages.length??0)+2)>80)){notice(chatStatus,copy.limit,true);return;}
         generating=true;sync();notice(chatStatus,copy.working);
-        let completed=false,serverError=null,partial='';
+        let completed=false,serverError=null,partial='',paintFrame=0;
         try {
             if(!active||(task&&active.messages.length>0)){
                 const baseTitle=docMode()?taskLabels.document.label:task?taskLabels[task.kind].label+': '+text:text;
@@ -589,13 +662,18 @@
             await readStream(response,event=>{
                 if(event.type==='delta'){
                     partial+=event.content;if([...partial].length>4000)throw new Error(copy.error);
-                    // Append the untrusted text only; no HTML parsing.
+                    // Coalesce formatting work per animation frame, never parse HTML.
                     if(log.lastElementChild?.dataset.role!=='assistant'||log.lastElementChild?.dataset.pending!=='true')render([...pending,{role:'assistant',content:partial}],true);
-                    else {
+                    else if(!paintFrame){
                         const latest=log.lastElementChild;
-                        latest.querySelector('.ai-message-text').textContent=partial;
-                        latest.dataset.khmer=String(/\p{Script=Khmer}/u.test(partial));
-                        followLatest();
+                        paintFrame=requestAnimationFrame(()=>{
+                            paintFrame=0;
+                            if(log.lastElementChild!==latest||latest.dataset.pending!=='true')return;
+                            latest.replaceChildren(latest.firstElementChild);
+                            appendMessageBody(latest,partial,task?.kind!=='document',true);
+                            latest.dataset.khmer=String(/\p{Script=Khmer}/u.test(partial));
+                            followLatest();
+                        });
                     }
                 }else if(event.type==='done'){
                     if(event.conversation.id!==id||event.conversation.revision!==revision+1)throw new Error(copy.error);
@@ -608,6 +686,7 @@
         }catch(error){
             await reconcile();notice(chatStatus,operation?copy.interrupted:(error.message||copy.error),true);
         }finally{
+            if(paintFrame)cancelAnimationFrame(paintFrame);
             generating=false;operation=null;cancelling=false;
             if (!completed) render(active?.messages??[]);
             sync();prompt.focus({preventScroll:true});

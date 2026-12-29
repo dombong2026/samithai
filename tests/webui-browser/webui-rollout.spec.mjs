@@ -41,6 +41,8 @@ test('webui rollout: standalone AI workspace, no storefront, responsive, disable
   await expect(page.locator('#ai-sidebar')).toBeHidden();
   await page.locator('#ai-menu').click();
   await expect(page.locator('#ai-sidebar')).toBeVisible();
+  await page.locator('#ai-menu').click();
+  await page.locator('#entry-tool-toggle').click();
   await page.locator('[data-entry-tool="translator"]').click();
   await expect(page.locator('#ai-sidebar')).toBeHidden();
   await expect(page.getByRole('heading', { name: 'AI Translator' })).toBeVisible();

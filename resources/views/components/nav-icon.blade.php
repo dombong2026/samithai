@@ -47,6 +47,10 @@
 <path d="M4 20h5L20 9l-5-5L4 15v5zM13 6l5 5"/>@break
 @case('send')
 <path d="M3.5 4.5 21 12 3.5 19.5 7 12zM7 12h14"/>@break
+@case('copy')
+<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/>@break
+@case('stop')
+<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>@break
 @case('refresh')
 <path d="M20 10a8 8 0 1 0-2 7M20 4v6h-6"/>@break
 @case('arrow-down')
