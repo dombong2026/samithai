@@ -53,6 +53,11 @@ Route::middleware('auth')->group(function (): void {
         ->middleware([\App\Http\Middleware\RequireVerifiedEmailWhenEnabled::class, 'throttle:5,60,developer-token'])->name('developer.tokens.create');
     Route::delete('/developer/tokens/{token}', [DeveloperController::class, 'revokeToken'])
         ->whereNumber('token')->middleware('throttle:20,1,developer-revoke')->name('developer.tokens.revoke');
+    Route::get('/dashboard/ai-providers', [\App\Http\Controllers\Dashboard\AiProvidersController::class, 'index'])->name('dashboard.ai-providers');
+    Route::put('/dashboard/ai-providers/policy', [\App\Http\Controllers\Dashboard\AiProvidersController::class, 'policy'])
+        ->middleware('throttle:10,1,ai-provider-admin')->name('dashboard.ai-providers.policy');
+    Route::put('/dashboard/ai-providers/{slot}', [\App\Http\Controllers\Dashboard\AiProvidersController::class, 'provider'])
+        ->where('slot', '[a-z_]+')->middleware('throttle:10,1,ai-provider-admin')->name('dashboard.ai-providers.update');
     Route::get('/dashboard/developers', [DeveloperController::class, 'adminIndex'])->name('dashboard.developers');
     Route::put('/dashboard/developers/{user}', [DeveloperController::class, 'adminStatus'])
         ->middleware('throttle:10,1,developer-admin')->name('dashboard.developers.status');

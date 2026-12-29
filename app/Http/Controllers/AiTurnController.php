@@ -113,10 +113,11 @@ final class AiTurnController extends Controller
                         static fn (string $reply) => !AiLanguagePreference::failedReply($context, $source, $reply, $task),
                         $context, (bool) ($data['allow_external'] ?? false),
                         static fn (string $candidate) => AiLanguagePreference::modelReviewed($context, $candidate),
+                        (bool) ($data['allow_paid'] ?? false),
                     );
                     $reply = $result['reply'];
                     $model = $result['model'];
-                    $metadata = array_intersect_key($result, array_flip(['provider', 'label', 'model', 'fallback_used']));
+                    $metadata = array_intersect_key($result, array_flip(['provider', 'label', 'model', 'fallback_used', 'tier']));
                 } else {
                     $reply = $ollama->streamChat($model, $context,
                         static function (string $delta) use ($emit, $review): void {

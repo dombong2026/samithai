@@ -20,7 +20,7 @@
 <body class="ai-body" data-ai-workspace
     data-auto-model="{{ __('ai.auto_model') }}" data-new-chat="{{ __('ai.new_chat') }}"
     data-models-url="{{ route('ai.models') }}"
-    data-providers-url="{{ config('services.free_ai_router_enabled') ? route('ai.providers') : '' }}" data-free-exhausted="{{ __('ai.free_exhausted') }}" data-free-auto="{{ __('ai.free_auto') }}"
+    data-providers-url="{{ app(\App\Services\FreeAiRouter::class)->enabled() ? route('ai.providers') : '' }}" data-mixed-auto="{{ __('providers.mixed_auto') }}" data-paid-consent="{{ __('providers.paid_consent') }}" data-paid-label="{{ __('providers.paid') }}" data-free-label="{{ __('providers.free') }}" data-free-exhausted="{{ __('ai.free_exhausted') }}" data-free-auto="{{ __('ai.free_auto') }}"
     data-free-provider-consent="{{ __('ai.free_provider_consent') }}" data-provider-cooldown="{{ __('ai.provider_cooldown') }}" data-history-url="{{ route('ai.conversations.index') }}"
     data-knowledge-index-enabled="{{ config('ai_workspace.semantic_enabled') === true && config('ai_workspace.index_enabled') === true ? 'true' : 'false' }}"
     data-knowledge-semantic-enabled="{{ config('ai_workspace.semantic_enabled') === true ? 'true' : 'false' }}"

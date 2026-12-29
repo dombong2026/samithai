@@ -19,10 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash([
-            'current_password', 'password', 'password_confirmation',
+            'current_password', 'password', 'password_confirmation', 'api_key',
         ]);
         $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response) {
-            if (request()->is('api/v1', 'api/v1/*', 'developer', 'developer/*')) {
+            if (request()->is('api/v1', 'api/v1/*', 'developer', 'developer/*', 'dashboard/ai-providers', 'dashboard/ai-providers/*')) {
                 $response->headers->set('Cache-Control', 'private, no-store');
                 $response->headers->set('Referrer-Policy', 'no-referrer');
             }
