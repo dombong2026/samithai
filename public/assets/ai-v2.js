@@ -482,7 +482,7 @@
                 model.add(new Option(refresh.title,'@refresh'));
                 model.value=preferredModel=previous&&Array.from(model.options).some(o=>o.value===previous&&!o.disabled&&o.value!=='@refresh')?previous:defaultEngine();
                 notice(status,hasEngine()?copy.ready:copy.empty);
-            }else notice(status,local.status==='rejected'&&local.reason?.message===copy.expired?copy.expired:local.status==='rejected'?copy.unavailable:copy.empty);
+            }else notice(status,local.status==='rejected'&&local.reason?.message===copy.expired?copy.expired:local.status==='rejected'?copy.unavailable:copy.empty,local.status==='rejected');
         } catch(error) { notice(status,error.message===copy.expired?copy.expired:copy.unavailable,true); }
         finally { checking = false; sync(); }
     }
