@@ -2,6 +2,7 @@
 const path=require('node:path');
 const {packager}=require('@electron/packager');
 const {spawnSync}=require('node:child_process');
+const {createPreviewDmg}=require('./create-preview-dmg.cjs');
 const {existsSync,createReadStream,writeFileSync,rmSync}=require('node:fs');
 const {createHash}=require('node:crypto');
 const version=require('../package.json').devDependencies.electron;
@@ -36,9 +37,7 @@ async function build(platform){
     await checksum(archive);
     if(platform==='darwin'){
         const dmg=path.join(output,`Samith-AI-v${releaseVersion}-preview-${target}-${process.arch}.dmg`);
-        rmSync(dmg,{force:true});
-        const result=spawnSync('hdiutil',['create','-volname','Samith AI Preview','-srcfolder',directory,'-format','UDZO','-ov',dmg],{stdio:'inherit',timeout:180000});
-        if(result.error||result.status!==0||!existsSync(dmg))throw new Error('Preview DMG creation failed');
+        await createPreviewDmg(directory,dmg);
         const verify=spawnSync('hdiutil',['verify',dmg],{stdio:'inherit',timeout:180000});
         if(verify.error||verify.status!==0)throw new Error('Preview DMG verification failed');
         await checksum(dmg);
