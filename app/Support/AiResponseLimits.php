@@ -16,7 +16,7 @@ final class AiResponseLimits
     public static function truncated(mixed $reason, mixed $tokens, int $limit): bool
     {
         return in_array($reason, ['length', 'max_tokens', 'max_output_tokens'], true)
-            || ($reason === null && is_int($tokens) && $tokens >= $limit);
+            || ($reason === null && is_int($tokens) && $tokens === $limit);
     }
 
     /** Keep role order and the newest turn; if necessary retain the newest reply's tail. */
