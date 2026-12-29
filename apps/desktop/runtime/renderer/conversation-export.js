@@ -24,7 +24,7 @@
         if(!Array.isArray(messages)||index%2!==1||index<1||index>=messages.length)return null;
         const user=messages[index-1],assistant=messages[index];
         if(user?.role!=='user'||assistant?.role!=='assistant'||typeof user.content!=='string'||typeof assistant.content!=='string'||
-            [...user.content].length>4000||[...assistant.content].length>4000||!assistant.content.trim())return null;
+            [...user.content].length>4000||[...assistant.content].length>24576||!assistant.content.trim())return null;
         const language=['English','Khmer'].find(lang=>user.content.startsWith(reportHeader+lang+instructions));
         if(!language||!user.content.endsWith(end))return null;
         const numbered=user.content.slice((reportHeader+language+instructions).length,-end.length).split('\n');
@@ -38,7 +38,7 @@
             if(match&&source[Number(match[1])-1]?.text.trim())valid.add(Number(match[1]));
             else invalid.add(token);
         }
-        return {language:language==='English'?'en':'km',source,reply:assistant.content,references:{status:invalid.size?'invalid':valid.size?'valid':'missing',valid:[...valid].sort((a,b)=>a-b),invalid:[...invalid]}};
+        return {language:language==='English'?'en':'km',source,reply:assistant.content,...(assistant.truncated===true?{truncated:true}:{}),references:{status:invalid.size?'invalid':valid.size?'valid':'missing',valid:[...valid].sort((a,b)=>a-b),invalid:[...invalid]}};
     }
     // Coverage is a count of excerpt lines referenced at least once, not a
     // completeness or factual-accuracy score. Blank lines are not evidence.
@@ -94,7 +94,7 @@
         const note='Line-reference syntax and range only; verify that each cited line supports the claim. Report format does not establish provenance.';
         const data={format:'samith-ai-research-report',schema:1,title:chat.title,...report,coverage:sourceCoverage(report),note};
         const content=format==='report-json'?JSON.stringify(data,null,2)+'\n':[
-            '# Samith AI research report',literal(chat.title),note,'## Saved report',literal(report.reply),
+            '# Samith AI research report',literal(chat.title),note,'## Saved report',literal(report.reply)+(report.truncated?'\n\n[Model response limit reached]':''),
             '## Reference check',literal(JSON.stringify(report.references,null,2)),
             '## Source-line coverage (not an accuracy score)',literal(JSON.stringify(sourceCoverage(report),null,2)),
             '## Numbered source excerpt',literal(report.source.map(line=>'L'+line.line+': '+line.text).join('\n'))].join('\n\n')+'\n';
@@ -102,13 +102,13 @@
     }
     function serialize(chat,format='txt',labels={user:'You',assistant:'Samith AI'}){
         if(typeof format!=='string'||!Object.hasOwn(formats,format)||typeof chat?.title!=='string'||[...chat.title].length>100||!Array.isArray(chat.messages)||chat.messages.length>80||
-            chat.messages.length%2||chat.messages.some((m,i)=>m?.role!==(i%2?'assistant':'user')||typeof m.content!=='string'||[...m.content].length>4000))throw Error('Invalid conversation export');
+            chat.messages.length%2||chat.messages.some((m,i)=>m?.role!==(i%2?'assistant':'user')||typeof m.content!=='string'||[...m.content].length>(i%2?24576:4000)))throw Error('Invalid conversation export');
         if(format.startsWith('report-'))return serializeReport(chat,format);
-        const messages=chat.messages.map(({role,content})=>({role,content}));
+        const messages=chat.messages.map(({role,content,truncated})=>({role,content,...(role==='assistant'&&truncated===true?{truncated:true}:{})}));
         let content;
         if(format==='json')content=JSON.stringify({format:'samith-ai-conversation',schema:1,title:chat.title,messages},null,2)+'\n';
-        else if(format==='md')content=['# Samith AI conversation',literal(chat.title),...messages.map(m=>'## '+(m.role==='user'?'You':'Samith AI')+'\n\n'+literal(m.content))].join('\n\n')+'\n';
-        else content=[chat.title||'Samith AI',...messages.map(m=>(m.role==='user'?labels.user:labels.assistant)+'\n'+m.content)].join('\n\n');
+        else if(format==='md')content=['# Samith AI conversation',literal(chat.title),...messages.map(m=>'## '+(m.role==='user'?'You':'Samith AI')+'\n\n'+literal(m.content)+(m.truncated?'\n\n[Model response limit reached]':''))].join('\n\n')+'\n';
+        else content=[chat.title||'Samith AI',...messages.map(m=>(m.role==='user'?labels.user:labels.assistant)+'\n'+m.content+(m.truncated?'\n[Model response limit reached]':''))].join('\n\n');
         return {content,filename:'samith-ai-conversation.'+formats[format].extension,mime:formats[format].mime,label:formats[format].label,extension:formats[format].extension};
     }
     // Native callers already have a bounded local state snapshot. Web calls
