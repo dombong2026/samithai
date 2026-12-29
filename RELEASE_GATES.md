@@ -133,3 +133,6 @@ exports, and same UUID/revision continuity after switching between two approved
 fixture models. Auto must resolve only to the approved endpoint list, with
 refresh fail-closed; do not enable new production models or change resource
 limits. Confirm actual-host authenticated WebUI before any production cutover.
+
+
+Khmer reliability / developer usage phase: distinguish natural-language quality from script detection. Verify wrong-language and repetitive output is not displayed or saved; valid short replies, explicit non-Khmer requests, code/evidence and revised drafts remain supported. Optional Khmer gate defaults off, must fail closed when enabled with no qualified model, and applies to Web and API without inference. Record digest, human Khmer quality, context capacity, elapsed time and cgroup peak/OOM events on actual host before listing or enabling any new model. Developer usage endpoint shares existing read quota, authenticates owner, exposes only aggregate admitted requests, and returns exact per-response upstream token counts only when valid. No new migration or inference activation.

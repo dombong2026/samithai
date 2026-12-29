@@ -140,6 +140,91 @@ final class DeveloperApiTest extends TestCase
         $this->assertSame(3,(int) DB::table('developer_api_tokens')->where('token_hash',hash('sha256',$key))->value('request_count'));
     }
 
+    public function test_usage_reports_only_the_authenticated_account_and_never_calls_ollama(): void
+    {
+        $member = User::factory()->create();
+        $other = User::factory()->create();
+        $this->approved($member);
+        $this->approved($other);
+        $key = $this->token($member, ['request_count'=>4]);
+        $this->token($member, ['request_count'=>7, 'revoked_at'=>now()]);
+        $this->token($other, ['request_count'=>99]);
+        $this->getJson('/api/v1/usage')->assertUnauthorized();
+        $response = $this->withToken($key)->getJson('/api/v1/usage')->assertOk()
+            ->assertHeader('Cache-Control','no-store, private')
+            ->assertJsonPath('usage.admitted_requests',12)
+            ->assertJsonPath('usage.active_keys',1)
+            ->assertJsonPath('usage.total_key_records',2)
+            ->assertJsonStructure(['usage'=>['last_used_at']]);
+        $response->assertDontSee($key)->assertDontSee(hash('sha256',$key));
+        $this->withToken($key)->getJson('/api/v1/usage?user='.$other->id)->assertUnprocessable();
+        config(['developer_api.enabled'=>false]);
+        $this->withToken($key)->getJson('/api/v1/usage')->assertStatus(503);
+        Http::assertNothingSent();
+    }
+
+    public function test_usage_and_models_share_the_account_read_quota(): void
+    {
+        $member = User::factory()->create();
+        $this->approved($member);
+        $key = $this->token($member);
+        for ($i = 0; $i < 10; $i++) {
+            $this->withToken($key)->getJson('/api/v1/usage')->assertOk();
+        }
+        $this->withToken($this->token($member))->getJson('/api/v1/models')->assertStatus(429);
+        Http::assertNothingSent();
+    }
+
+    public function test_developer_khmer_wrong_language_is_not_returned(): void
+    {
+        $member = User::factory()->create();
+        $this->approved($member);
+        $key = $this->token($member);
+        Http::fake([
+            self::TAGS=>Http::response(['models'=>[['name'=>'test:local','size'=>100]]]),
+            self::SHOW=>Http::response(['capabilities'=>['completion']]),
+            self::CHAT=>Http::response(['message'=>['role'=>'assistant','content'=>'This response is written entirely in the wrong language.']]),
+        ]);
+        $response = $this->withToken($key)->postJson('/api/v1/chat',['model'=>'test:local','messages'=>[
+            ['role'=>'user','content'=>'សូមឆ្លើយជាភាសាខ្មែរ។'],
+        ]])->assertUnprocessable()->assertJsonPath('code','quality');
+        $response->assertDontSee('This response is written entirely in the wrong language.');
+        $this->assertDatabaseCount('ai_conversations',0);
+    }
+
+    public function test_chat_reports_only_real_bounded_upstream_token_counts(): void
+    {
+        $member = User::factory()->create();
+        $this->approved($member);
+        $key = $this->token($member);
+        Http::fake([
+            self::TAGS=>Http::response(['models'=>[['name'=>'test:local','size'=>100]]]),
+            self::SHOW=>Http::response(['capabilities'=>['completion']]),
+            self::CHAT=>Http::sequence()
+                ->push(['message'=>['role'=>'assistant','content'=>'Actual reply'],'prompt_eval_count'=>21,'eval_count'=>7])
+                ->push(['message'=>['role'=>'assistant','content'=>'Actual reply'],'prompt_eval_count'=>'21','eval_count'=>999999]),
+        ]);
+        $data = ['model'=>'test:local','messages'=>[['role'=>'user','content'=>'Hello']]];
+        $this->withToken($key)->postJson('/api/v1/chat',$data)->assertOk()
+            ->assertExactJson(['message'=>['role'=>'assistant','content'=>'Actual reply'],
+                'usage'=>['prompt_tokens'=>21,'completion_tokens'=>7,'total_tokens'=>28]]);
+        $this->withToken($key)->postJson('/api/v1/chat',$data)->assertOk()
+            ->assertExactJson(['message'=>['role'=>'assistant','content'=>'Actual reply']]);
+        $this->assertDatabaseCount('ai_conversations',0);
+    }
+
+    public function test_developer_khmer_gate_cannot_be_bypassed_by_direct_api(): void
+    {
+        $member = User::factory()->create();
+        $this->approved($member);
+        $key = $this->token($member);
+        config(['ai_workspace.khmer_review_required'=>true,'ai_workspace.khmer_models'=>[]]);
+        $this->withToken($key)->postJson('/api/v1/chat',['model'=>'test:local','messages'=>[
+            ['role'=>'user','content'=>'សូមឆ្លើយជាភាសាខ្មែរ។'],
+        ]])->assertUnprocessable()->assertJsonPath('code','khmer_unavailable');
+        Http::assertNothingSent();
+    }
+
     public function test_api_rejects_unknown_parameters_and_enforces_active_key_limit(): void
     {
         $member=User::factory()->create();
@@ -156,3 +241,4 @@ final class DeveloperApiTest extends TestCase
         Http::assertNothingSent();
     }
 }
+

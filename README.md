@@ -71,3 +71,6 @@ source is a separate action. Not a factual or OCR confidence score.
 
 
 Separate Web-only developer API pilot: authenticated developer access requests, staff approval, one-time hash-only keys with expiration/revocation and bounded bearer-authenticated model listing/chat. Disabled by default until independent acceptance; see [Developer API](docs/ai/DEVELOPER_API.md). No raw Ollama exposure or changes to native applications.
+
+
+See [Khmer language evaluation and acceptance](docs/ai/KHMER_EVALUATION.md) for the actual-host screening results and honest model-readiness criteria.

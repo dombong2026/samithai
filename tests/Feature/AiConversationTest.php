@@ -224,6 +224,55 @@ final class AiConversationTest extends TestCase
         $this->assertFalse(AiLanguagePreference::echoedWritingRequest($context, $quoted, $quoted, $task));
     }
 
+    public function test_khmer_wrong_language_is_not_streamed_or_saved(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $id = $this->createChat()['id'];
+        $source = 'សូមពន្យល់អំពីតម្លៃនៃការអានសៀវភៅ។';
+        $this->fakeStream($this->frames('Reading books develops knowledge and writing skills.'));
+        $events = $this->events($this->postJson(route('ai.conversations.turn', $id),
+            [...$this->turnInput(), 'prompt' => $source]));
+        $this->assertSame([['type'=>'start'], ['type'=>'error', 'code'=>'quality']], $events);
+        $this->getJson(route('ai.conversations.show', $id))->assertJsonPath('conversation.revision', 0)
+            ->assertJsonCount(0, 'conversation.messages');
+        Http::assertSent(static fn (Request $request) => $request->url() === self::CHAT
+            && $request['options']['num_ctx'] === 4096 && $request['options']['num_predict'] === 512
+            && $request['options']['temperature'] === 0.2);
+    }
+
+    public function test_khmer_basic_review_preserves_clear_text_and_rejects_repeated_lines(): void
+    {
+        $source = 'សូមពន្យល់ពីការអប់រំ។';
+        $context = AiLanguagePreference::context([['role'=>'user','content'=>$source]], $source, 'en');
+        $answer = 'ការអប់រំផ្តល់ចំណេះដឹង និងជំនាញដល់មនុស្ស។';
+        $this->assertFalse(AiLanguagePreference::failedReply($context, $source, $answer));
+        $this->assertTrue(AiLanguagePreference::failedReply($context, $source, "1. $answer\n2. $answer\n3. $answer"));
+        $this->assertFalse(AiLanguagePreference::failedReply($context, $source, 'NASA'));
+        $this->assertFalse(AiLanguagePreference::failedReply($context, 'Please quote exactly in Khmer', $answer));
+    }
+
+    public function test_optional_khmer_gate_blocks_unreviewed_model_without_inference_or_history_changes(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $id = $this->createChat()['id'];
+        $source = 'សូមឆ្លើយជាភាសាខ្មែរ។';
+        config(['ai_workspace.khmer_review_required'=>true, 'ai_workspace.khmer_models'=>[]]);
+        $events = $this->events($this->postJson(route('ai.conversations.turn', $id),
+            [...$this->turnInput(), 'prompt'=>$source]));
+        $this->assertSame([['type'=>'error','code'=>'khmer_unavailable']], $events);
+        Http::assertNothingSent();
+        $this->getJson(route('ai.conversations.show', $id))->assertJsonPath('conversation.revision',0)
+            ->assertJsonCount(0,'conversation.messages');
+
+        config(['ai_workspace.khmer_models'=>['test:local']]);
+        $answer = 'ការអប់រំមានសារៈសំខាន់សម្រាប់សង្គម។';
+        $this->fakeStream($this->frames($answer));
+        $events = $this->events($this->postJson(route('ai.conversations.turn', $id),
+            [...$this->turnInput(), 'prompt'=>$source]));
+        $this->assertSame(['type'=>'delta','content'=>$answer], $events[1]);
+        $this->assertSame('done', end($events)['type']);
+    }
+
     public function test_streams_complete_turn_and_persists_only_server_owned_context(): void
     {
         $this->actingAs(User::factory()->create());
@@ -503,3 +552,4 @@ final class AiConversationTest extends TestCase
     }
 
 }
+

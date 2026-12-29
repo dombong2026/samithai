@@ -87,6 +87,11 @@ final class AiTurnController extends Controller
                 }
             };
             try {
+                if (!AiLanguagePreference::modelReviewed($context, $data['model'])) {
+                    $emit(['type' => 'error', 'code' => 'khmer_unavailable']);
+                    return;
+                }
+                $review = AiLanguagePreference::requiresReview($context);
                 $lock = Cache::lock('samith-ai-v2:inference', 180);
                 $acquired = $lock->get();
                 if (! $acquired) {
@@ -95,11 +100,15 @@ final class AiTurnController extends Controller
                 }
                 $emit(['type' => 'start']);
                 $reply = $ollama->streamChat($data['model'], $context,
-                    static fn (string $delta) => $emit(['type' => 'delta', 'content' => $delta]), $cancelled);
+                    static function (string $delta) use ($emit, $review): void {
+                        if (!$review) {
+                            $emit(['type' => 'delta', 'content' => $delta]);
+                        }
+                    }, $cancelled);
                 if ($cancelled()) {
                     throw new AiStreamCancelled;
                 }
-                if (AiLanguagePreference::echoedWritingRequest($context, $source, $reply, $task)) {
+                if (AiLanguagePreference::failedReply($context, $source, $reply, $task)) {
                     $emit(['type' => 'error', 'code' => 'quality']);
                     return;
                 }
@@ -112,6 +121,10 @@ final class AiTurnController extends Controller
                 if (! $saved) {
                     $emit(['type' => 'error', 'code' => 'conflict']);
                     return;
+                }
+                // Khmer output is presented only after bounded review and persistence.
+                if ($review) {
+                    $emit(['type' => 'delta', 'content' => $reply]);
                 }
                 $emit(['type' => 'done', 'conversation' => $store->detail($saved)]);
             } catch (AiStreamCancelled) {

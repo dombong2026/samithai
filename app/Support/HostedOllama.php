@@ -163,7 +163,23 @@ final class HostedOllama
         return $found[0]['digest'];
     }
 
+    private function chatOptions(array $messages): array
+    {
+        $options = ['num_ctx' => 4096, 'num_predict' => 512];
+        if (AiLanguagePreference::requiresReview($messages)) {
+            $options += ['temperature' => 0.2, 'top_p' => 0.8, 'repeat_penalty' => 1.1];
+        }
+
+        return $options;
+    }
+
     public function chat(string $model, array $messages): string
+    {
+        return $this->chatResult($model, $messages)['content'];
+    }
+
+    /** Real upstream token counts, if present and sane; no estimation or billing. */
+    public function chatResult(string $model, array $messages): array
     {
         $this->checkModel($model);
 
@@ -172,7 +188,7 @@ final class HostedOllama
                 'model' => $model,
                 'messages' => $messages,
                 'stream' => false,
-                'options' => ['num_ctx' => 4096, 'num_predict' => 512],
+                'options' => $this->chatOptions($messages),
             ]);
         } catch (ConnectionException) {
             throw new RuntimeException('Ollama unavailable');
@@ -183,7 +199,14 @@ final class HostedOllama
             throw new RuntimeException('Ollama unavailable');
         }
 
-        return $content;
+        $prompt = $response->json('prompt_eval_count');
+        $completion = $response->json('eval_count');
+        $usage = is_int($prompt) && $prompt >= 0 && $prompt <= 4096
+            && is_int($completion) && $completion > 0 && $completion <= 512
+            ? ['prompt_tokens' => $prompt, 'completion_tokens' => $completion, 'total_tokens' => $prompt + $completion]
+            : null;
+
+        return ['content' => $content, 'usage' => $usage];
     }
 
     /**
@@ -207,7 +230,7 @@ final class HostedOllama
                 ->withOptions(['stream' => true, 'read_timeout' => 25.0])
                 ->post('/api/chat', [
                     'model' => $model, 'messages' => $messages, 'stream' => true,
-                    'options' => ['num_ctx' => 4096, 'num_predict' => 512],
+                    'options' => $this->chatOptions($messages),
                 ]);
             $body = $response->toPsrResponse()->getBody();
             if (! $response->successful()) {
