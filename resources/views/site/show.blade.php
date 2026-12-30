@@ -1,7 +1,7 @@
 @extends('site.layout')
 @section('title',$item->title)
 @section('content')
-<a href="{{ $item->kind==='policies'?route('policies.index'):route('site.index',[$item->locale,$item->kind]) }}">{{ __('site.public_'.$item->kind) }}</a>
+@if($item->kind==='policies')<a href="{{ route('policies.index') }}">{{ __('site.public_policies') }}</a>@endif
 <h1>{{ $item->title }}</h1>
 @if($item->summary)<p class="site-lede">{{ $item->summary }}</p>@endif
 <p class="panel-hint">{{ __('site.published_on') }} {{ $item->published_at->format('Y-m-d') }} @if($item->kind==='policies') · {{ __('site.revision') }} {{ $item->revision }} @endif</p>

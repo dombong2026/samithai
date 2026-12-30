@@ -26,6 +26,23 @@ final class SiteContent extends Model
         return route('site.flat',$this->slug);
     }
 
+    /**
+     * Public navigation: native-language pages first, with English fallbacks.
+     * Contact keeps its independent canonical form link. Bound the footer size.
+     */
+    public static function footerPages(string $locale): \Illuminate\Support\Collection
+    {
+        $query = self::live()->where('kind', 'pages')->where('slug', '!=', 'contact');
+        $columns = ['kind', 'locale', 'slug', 'title'];
+        $pages = (clone $query)->where('locale', $locale)->orderBy('title')->orderBy('id')->limit(24)->get($columns);
+        if ($locale !== 'en' && $pages->count() < 24) {
+            $fallback = (clone $query)->where('locale', 'en')->whereNotIn('slug', $pages->pluck('slug'))
+                ->orderBy('title')->orderBy('id')->limit(24 - $pages->count())->get($columns);
+            $pages = $pages->concat($fallback);
+        }
+        return $pages;
+    }
+
     public static function reserved(string $slug): bool
     {
         return in_array($slug,array_merge(array_keys(config('samith.locales',[])),[
