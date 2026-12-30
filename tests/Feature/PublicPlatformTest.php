@@ -60,6 +60,33 @@ final class PublicPlatformTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/news-post')->assertDontSee('Updated');
     }
 
+    public function test_frontend_uses_individual_published_page_titles_without_pages_navigation(): void
+    {
+        $this->content('pages','fixture-about',['title'=>'About project']);
+        $this->content('pages','fixture-about',['locale'=>'km','title'=>'Khmer About fixture']);
+        $this->content('pages','fixture-testing',['title'=>'Testing project']);
+        $this->content('pages','contact',['title'=>'Contact fixture']);
+        $this->content('pages','fixture-draft',['title'=>'Draft page fixture','status'=>'draft']);
+        $this->content('pages','fixture-future',['title'=>'Future page fixture','published_at'=>now()->addDay()]);
+        $this->content('posts','fixture-post',['title'=>'Post fixture']);
+        foreach (['/pages','/fixture-about','/fixture-post','/posts','/contact','/policies'] as $path) {
+            $response = $this->get($path)->assertOk()
+                ->assertDontSee('>Pages</a>',false)->assertDontSee('<h1>Pages</h1>',false)
+                ->assertDontSee('Pages — Samith AI')->assertDontSee('Draft page fixture')->assertDontSee('Future page fixture')
+                ->assertSee('>About project</a>',false)->assertSee('>Testing project</a>',false)
+                ->assertSee('href="'.route('site.flat','fixture-about').'"',false);
+            preg_match('~<nav class="site-footer-links"[^>]*>(.*?)</nav>~s',$response->getContent(),$footer);
+            $this->assertArrayHasKey(1,$footer);
+            $this->assertStringNotContainsString('Post fixture',$footer[1]);
+            $this->assertSame(1,substr_count($footer[1],'href="'.route('contact.show').'"'));
+        }
+        $this->get('/km/pages/fixture-about')->assertOk()->assertSee('>Khmer About fixture</a>',false)
+            ->assertSee('>Testing project</a>',false)->assertDontSee('>About project</a>',false);
+        $this->get('/en/pages/fixture-about')->assertOk()->assertSee('<h1>About project</h1>',false);
+        $this->get('/en/pages')->assertOk();
+        $this->get('/dashboard/pages')->assertRedirect(route('login'));
+    }
+
     public function test_policy_templates_are_idempotent_and_unfinished_drafts_cannot_publish(): void
     {
         $this->actingAs($this->admin());

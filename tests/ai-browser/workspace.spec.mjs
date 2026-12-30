@@ -979,6 +979,14 @@ test('site management is responsive and storage cards use accessible configurati
   await page.screenshot({path:info.outputPath('storage-khmer-320-preview.png')});
   await page.goto('/en');
   await page.setViewportSize({width:1440,height:900});
+  const pageSlug='about-fixture-'+Date.now();
+  await page.goto('/dashboard/pages/create');
+  await page.locator('#site-title').fill('About layout fixture');
+  await page.locator('#site-slug').fill(pageSlug);
+  await page.locator('#site-locale').selectOption('en');
+  await page.locator('#site-body').fill('## About heading\n\nIndividual public page.');
+  await page.getByRole('button',{name:'Publish live',exact:true}).click();
+  await expect(page.locator('.panel-toast-success')).toBeVisible();
   await page.goto('/dashboard/posts/create');
   const slug='editorial-fixture-'+Date.now();
   await page.locator('#site-title').fill('Editorial layout fixture');
@@ -1020,11 +1028,15 @@ test('site management is responsive and storage cards use accessible configurati
       if(width===1440) expect(geometry.headerHeight).toBeLessThanOrEqual(64);
       expect(geometry.mediaGap).toBeLessThanOrEqual(26);
       expect(geometry.sideBySide).toBe(width>760);
-      expect(geometry.background).not.toBe(geometry.canvas);
+      expect(geometry.background).toBe('rgba(0, 0, 0, 0)');
       expect(geometry.themeBackground).toBe('rgba(0, 0, 0, 0)');
       expect(geometry.themeBorder).toBe('0px');
       await expect(page.locator('.site-footer')).toContainText('Copyright 2026 | All Rights Reserved.');
       await expect(page.locator('.site-footer').getByRole('link',{name:'GitHub',exact:true})).toBeVisible();
+      await expect(page.locator('.site-footer').getByRole('link',{name:'Pages',exact:true})).toHaveCount(0);
+      const pageLink=page.locator('.site-footer').getByRole('link',{name:'About layout fixture',exact:true});
+      await expect(pageLink).toBeVisible();
+      await expect(pageLink).toHaveAttribute('href',new RegExp('/'+pageSlug+'$'));
       const locales=header.locator('.ai-entry-locales');
       await locales.locator('summary').click();
       await expect(locales.locator('div > a .site-locale-flag')).toHaveCount(13);
@@ -1034,8 +1046,16 @@ test('site management is responsive and storage cards use accessible configurati
       expect(menu.x).toBeGreaterThanOrEqual(-1);
       expect(menu.x+menu.width).toBeLessThanOrEqual(width+1);
       await locales.locator('summary').click();
-      await page.screenshot({path:info.outputPath('editorial-'+theme+'-'+width+'.png')});
+      await page.screenshot({path:info.outputPath('editorial-'+theme+'-'+width+'-preview.png')});
+      await page.goto('/'+pageSlug);
+      await expect(page.locator('main h1')).toHaveText('About layout fixture');
+      await expect(page.locator('main').getByRole('link',{name:'Pages',exact:true})).toHaveCount(0);
+      await expect(page.locator('main')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+      await expect(page.locator('main')).toHaveCSS('border-top-width','0px');
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+      if(width===1440||width===320) await page.screenshot({path:info.outputPath('public-page-'+theme+'-'+width+'-preview.png')});
       await page.goto('/policies');
+      await expect(page.locator('main')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
       await expect(page.locator('#policy-query')).toBeVisible();
       await expect(page.locator('.site-footer')).toBeVisible();
       await page.goto('/posts');
@@ -1045,6 +1065,7 @@ test('site management is responsive and storage cards use accessible configurati
       expect(columns).toBe(width>950?3:width>600?2:1);
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
       await page.goto('/contact');
+      await expect(page.locator('main')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
       await expect(page.locator('.site-contact-form')).toBeVisible();
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
       await page.goto('/'+slug);
@@ -1073,7 +1094,7 @@ test('site management is responsive and storage cards use accessible configurati
         await expect(page.locator('.auth-field-icon').first()).toBeVisible();
         await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
       }
-      await page.screenshot({path:info.outputPath('auth-'+theme+'-'+width+'.png')});
+      await page.screenshot({path:info.outputPath('auth-'+theme+'-'+width+'-preview.png')});
     }
   }
   // Real guest submission through the CSRF-protected form in the disposable CI database.

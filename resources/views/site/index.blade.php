@@ -1,5 +1,5 @@
 @extends('site.layout')
-@section('title',$kind==='policies'?__('site.manager_policies'):__('site.public_'.$kind))
+@if($kind!=='pages') @section('title',$kind==='policies'?__('site.manager_policies'):__('site.public_'.$kind)) @endif
 @if($kind==='posts') @section('public-width','site-posts-index') @endif
 @section('content')
 @if($kind==='posts')
@@ -38,7 +38,7 @@
     @empty<p class="site-post-empty">{{ __('site.empty_live') }}</p>@endforelse
 </div>
 @else
-<h1>{{ $kind==='policies'?__('site.manager_policies'):__('site.public_'.$kind) }}</h1>
+@if($kind==='policies')<h1>{{ __('site.manager_policies') }}</h1>@else<h1 class="ai-sr-only">Samith AI</h1>@endif
 @if($kind==='policies')
 <form class="panel-form site-policy-search" method="get" action="{{ url()->current() }}">
 <label for="policy-query">{{ __('platform.search_policies') }}</label><input id="policy-query" name="q" maxlength="100" value="{{ is_string(request('q'))?request('q'):'' }}">

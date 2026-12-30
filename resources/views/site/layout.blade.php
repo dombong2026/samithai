@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale()==='ar'?'rtl':'ltr' }}" data-theme="light">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>@yield('title') — Samith AI</title>
+<title>@hasSection('title')@yield('title') — @endif Samith AI</title>
 <link rel="icon" href="{{ \App\Services\SiteMedia::brandUrl('favicon') }}">
 <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
 <link rel="stylesheet" href="{{ asset('assets/ai-panel.css') }}?v={{ filemtime(public_path('assets/ai-panel.css')) }}">
@@ -39,7 +39,9 @@
     <div class="site-footer-inner">
         <p class="site-copyright">{{ __('public_site.copyright') }}</p>
         <nav class="site-footer-links" aria-label="{{ __('public_site.footer_navigation') }}">
-            <a href="{{ route('pages.index') }}">{{ __('site.public_pages') }}</a>
+            @foreach(\App\Models\SiteContent::footerPages(app()->getLocale()) as $page)
+                <a href="{{ $page->publicUrl() }}" lang="{{ $page->locale }}" @if(url()->current() === $page->publicUrl()) aria-current="page" @endif>{{ $page->title }}</a>
+            @endforeach
             <a href="{{ route('contact.show') }}">{{ __('public_site.contact') }}</a>
             <a href="{{ route('privacy') }}">{{ __('ui.privacy') }}</a>
         </nav>

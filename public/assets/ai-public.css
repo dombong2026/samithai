@@ -31,14 +31,14 @@
 .site-public .site-header .site-theme .ui-symbol {width:20px; height:20px}
 .site-public .panel-main {margin:24px auto 36px; min-width:0; flex:0 0 auto}
 .site-public .panel-main:not(.site-post-width) {
-    background:var(--surface); border:1px solid var(--line); border-radius:16px;
-    padding:clamp(16px,3vw,32px); max-width:880px;
+    background:transparent; border:0; border-radius:0;
+    padding:0; max-width:880px;
 }
 .site-public .panel-main.site-post-width {max-width:1260px}
 .site-public .site-post-layout {gap:clamp(16px,2.6vw,32px)}
 .site-public .site-post-main {
-    background:var(--surface); border:1px solid var(--line); border-radius:16px;
-    padding:clamp(12px,1.8vw,24px);
+    background:transparent; border:0; border-radius:0;
+    padding:0;
 }
 .site-public .site-featured {margin:0 0 20px; border-radius:12px; display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:cover}
 .site-public .site-post-aside {top:16px}
@@ -47,11 +47,12 @@
 .site-public .site-footer {margin-top:auto; border-top:1px solid var(--line); background:var(--surface); text-align:start; color:var(--muted); padding:0}
 .site-public .site-footer-inner {
     width:calc(100% - 32px); max-width:1260px; margin:0 auto; padding:13px 0;
-    display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px 18px;
+    display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr); align-items:center; gap:8px 18px;
 }
 .site-public .site-copyright {margin:0; font-size:13px; line-height:1.5; overflow-wrap:anywhere}
 .site-public .site-footer-links, .site-public .site-social-links {display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap}
-.site-public .site-footer-links {justify-content:center}
+.site-public .site-footer-links {justify-content:center;min-width:0;text-align:center}
+.site-public .site-footer-links a {max-width:100%;overflow-wrap:anywhere}
 .site-public .site-social-links {justify-content:flex-end; gap:4px}
 .site-public .site-social-links a {display:grid; place-items:center; width:36px; height:36px; border-radius:8px; color:var(--muted)}
 .site-public .site-social-links a:hover {color:var(--primary)}
@@ -64,7 +65,6 @@
     .site-public .site-header .ai-entry-locales {position:static}
     .site-public .site-header .ai-entry-locales > div {inset-inline-end:0}
     .site-public .panel-main {margin:14px auto 24px}
-    .site-public .site-post-main {padding:12px; border-radius:12px}
     .site-public .site-featured {border-radius:9px; margin-bottom:16px}
     .site-public .site-footer-inner {grid-template-columns:minmax(0,1fr) auto; padding:10px 0; gap:3px 10px}
     .site-public .site-footer-links {grid-column:1 / -1; grid-row:2; justify-content:flex-start}
