@@ -4,7 +4,6 @@
 @section('content')
 <div class="site-post-layout">
 <div class="site-post-main">
-<a class="site-back" href="{{ route('site.index',[$item->locale,'posts']) }}">{{ __('site.public_posts') }}</a>
 @if($item->featured_media)<img class="site-featured" src="{{ route('site.media',$item->id) }}" width="1920" height="1080" alt="{{ $item->title }}" decoding="async">@endif
 @if($item->post_category)<a class="site-category" href="{{ route('site.index',[$item->locale,'posts','category'=>$item->post_category]) }}">{{ $item->post_category }}</a>@endif
 <h1>{{ $item->title }}</h1>
