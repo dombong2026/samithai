@@ -106,8 +106,27 @@
 @endauth
 <main class="panel-main @yield('width','panel-narrow')">
 <h1>@yield('title')</h1>
-@if(session('success'))<p class="panel-notice" role="status">{{ session('success') }}</p>@endif
+@if($panelContext==='admin' && auth()->check())
+    @if(session('success') || $errors->any())
+        <div class="panel-toasts">
+            @if(session('success'))
+                <div class="panel-notice panel-toast panel-toast-success" role="status">
+                    <x-nav-icon name="check"/><div>{{ session('success') }}</div>
+                    <button type="button" class="panel-toast-close" data-panel-toast-close aria-label="{{ __('site.dismiss') }}"><x-nav-icon name="close"/></button>
+                </div>
+            @endif
+            @if($errors->any())
+                <div class="panel-notice panel-error panel-toast panel-toast-error" role="alert">
+                    <div><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+                    <button type="button" class="panel-toast-close" data-panel-toast-close aria-label="{{ __('site.dismiss') }}"><x-nav-icon name="close"/></button>
+                </div>
+            @endif
+        </div>
+    @endif
+@else
+    @if(session('success'))<p class="panel-notice" role="status">{{ session('success') }}</p>@endif
 @if($errors->any())<div class="panel-notice panel-error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+@endif
 @yield('content')
 </main><footer class="panel-footer">Samith AI v0.0.1 · <a href="https://tonsamith.com" rel="noopener">Ton Samith</a></footer>
 

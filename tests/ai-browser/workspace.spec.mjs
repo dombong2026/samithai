@@ -859,3 +859,56 @@ test('authenticated workspace, admin and account reflow in both languages and th
   await expect(page.locator('[data-role="assistant"]')).toHaveCount(0);
 
 });
+
+test('site management is responsive and storage cards use accessible configuration and feedback', async ({page}, info) => {
+  test.skip(process.env.CI !== 'true' || info.project.name !== 'desktop-chromium', 'Isolated CI administrator only');
+  test.setTimeout(120_000);
+  await page.goto('/login');
+  await page.locator('#email').fill('premium-panel-admin@example.test');
+  await page.locator('#password').fill('FixtureAdminPassword12345');
+  await page.getByRole('button',{name:'Sign in'}).click();
+  await page.goto('/en');
+  const routes=['/dashboard/settings/storage','/dashboard/settings/captcha','/dashboard/policies','/dashboard/policies/create','/dashboard/pages','/dashboard/pages/create','/dashboard/posts','/dashboard/posts/create'];
+  for (const theme of ['light','dark']) {
+    await page.goto(routes[0]);
+    if(await page.locator('html').getAttribute('data-theme')!==theme) await page.locator('#panel-theme').click();
+    for (const width of [1440,820,390]) {
+      await page.setViewportSize({width,height:900});
+      for(const route of routes) {
+        await page.goto(route);
+        await expect(page.locator('.panel-shell')).toHaveAttribute('data-panel-context','admin');
+        await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+        await expect(page.locator('main h1')).toBeVisible();
+        await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+      }
+      await page.goto(routes[0]);
+      await expect(page.locator('.storage-grid .storage-card')).toHaveCount(3);
+      await page.screenshot({path:info.outputPath('storage-'+theme+'-'+width+'-preview.png')});
+      await expect(page.getByRole('link',{name:'Configure Cloudflare R2',exact:true})).toBeVisible();
+      await page.getByRole('link',{name:'Configure Cloudflare R2',exact:true}).click();
+      await expect(page.locator('#storage-config')).toBeVisible();
+      await expect(page.locator('#storage-config input[name="current_password"]')).toHaveCount(0);
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+      if(width===390) await page.screenshot({path:info.outputPath('storage-'+theme+'-config-mobile-preview.png')});
+    }
+  }
+  // Save only non-secret fixture settings, never invoke a real cloud API.
+  await page.locator('#r2-bucket').fill('ci-storage-fixture');
+  await page.locator('#r2-account').fill('a'.repeat(32));
+  await page.getByRole('button',{name:'Save settings',exact:true}).click();
+  await expect(page.locator('.panel-toast-success')).toContainText('Storage settings saved');
+  await expect.poll(()=>page.locator('.panel-toast-success').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.right<=innerWidth+1&&r.left>=0})).toBe(true);
+  await page.locator('.panel-toast-success button[data-panel-toast-close]').click();
+  await expect(page.locator('.panel-toast-success')).toHaveCount(0);
+  await page.getByRole('link',{name:'Configure Cloudflare R2',exact:true}).click();
+  await page.locator('#r2-bucket').fill('bad bucket');
+  await page.getByRole('button',{name:'Save settings',exact:true}).click();
+  await expect(page.locator('.panel-toast-error')).toBeVisible();
+  await expect(page.locator('#storage-config')).toBeVisible();
+  await page.goto('/km');
+  await page.goto('/dashboard/settings/storage?configure=r2');
+  await page.setViewportSize({width:320,height:800});
+  await expect(page.locator('html')).toHaveAttribute('lang','km');
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(322);
+  await page.screenshot({path:info.outputPath('storage-khmer-320-preview.png')});
+});

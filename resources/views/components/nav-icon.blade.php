@@ -55,6 +55,12 @@
 <path d="M20 10a8 8 0 1 0-2 7M20 4v6h-6"/>@break
 @case('arrow-down')
 <path d="M12 4v15m-6-6 6 6 6-6"/>@break
+@case('cloud')
+<path d="M7 18a5 5 0 0 1-.7-9.9A6 6 0 0 1 18 10a4 4 0 0 1 0 8H7z"/>@break
+@case('gear')
+<path d="m9.5 3-.6 2.4-2 .9-2.2-1.2-2 3.5 1.9 1.7v2.4L2.7 14.4l2 3.5 2.2-1.2 2 .9.6 2.4h5l.6-2.4 2-.9 2.2 1.2 2-3.5-1.9-1.7v-2.4l1.9-1.7-2-3.5-2.2 1.2-2-.9-.6-2.4z"/><circle cx="12" cy="11.5" r="3"/>@break
+@case('close')
+<path d="m6 6 12 12M18 6 6 18"/>@break
 @case('key')
 <circle cx="8" cy="10" r="5"/><path d="m12 13 8 8m-4-4 3-3m-6 0 3-3"/>@break
 @case('spark')

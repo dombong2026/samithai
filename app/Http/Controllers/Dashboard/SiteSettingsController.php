@@ -13,17 +13,18 @@ use Throwable;
 
 final class SiteSettingsController extends Controller
 {
-    public function storage(SiteIntegrations $settings)
+    public function storage(Request $request,SiteIntegrations $settings)
     {
         $slots = [];
         foreach (SiteIntegrations::STORAGE as $slot => $label) $slots[$slot] = $settings->read($slot);
-        return view('dashboard.settings.storage',compact('slots'));
+        $selected = $request->query('configure');
+        if (!is_string($selected) || !isset(SiteIntegrations::STORAGE[$selected])) $selected = null;
+        return view('dashboard.settings.storage',compact('slots','selected'));
     }
 
     public function saveStorage(Request $request,string $slot,SiteIntegrations $settings)
     {
         $data = $request->validate([
-            'current_password'=>['required','current_password'],
             'bucket'=>['required','string','regex:/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/D'],
             'region'=>[$slot==='r2'?'prohibited':'required','string','regex:/^[a-z0-9-]{2,32}$/D'],
             'account_id'=>[$slot==='r2'?'required':'prohibited','regex:/^[a-f0-9]{32}$/D'],
@@ -34,15 +35,19 @@ final class SiteSettingsController extends Controller
         $credentials = $this->credentialPair($data,'storage_access_key','storage_secret');
         $settings->save($slot,['bucket'=>$data['bucket'],'region'=>$data['region']??'auto','account_id'=>$data['account_id']??null],$credentials===null?null:($credentials===[]?[]:['access_key'=>$credentials[0],'secret_key'=>$credentials[1]]));
         AuditTrail::record($request,'site.storage.save',null,['slot'=>$slot,'credential_changed'=>$credentials!==null]);
-        return back()->with('success',__('site.saved'));
+        return redirect()->route('dashboard.settings.storage')->with('success',__('site.storage_saved'));
     }
 
     public function testStorage(Request $request,string $slot,CloudObjectStorage $storage)
     {
-        $request->validate(['current_password'=>['required','current_password']]);
-        try { $ok = $storage->probe($slot); } catch (Throwable) { $ok = false; }
-        AuditTrail::record($request,'site.storage.test',null,['slot'=>$slot,'success'=>$ok]);
-        return $ok ? back()->with('success',__('site.storage_test_passed')) : back()->withErrors(['storage'=>__('site.storage_test_failed')]);
+        try { $result = $storage->probe($slot); }
+        catch (Throwable) { $result = ['ok'=>false,'stage'=>'configuration','reason'=>'unknown','http_status'=>null,'cleanup_confirmed'=>null]; }
+        AuditTrail::record($request,'site.storage.test',null,['slot'=>$slot,'success'=>$result['ok'],'stage'=>$result['stage'],'reason'=>$result['reason'],'http_status'=>$result['http_status'],'cleanup_confirmed'=>$result['cleanup_confirmed']]);
+        $response = redirect()->route('dashboard.settings.storage');
+        if ($result['ok']) return $response->with('success',__('site.storage_test_passed'));
+        $message = __('site.storage_error_'.$result['reason']);
+        if ($result['cleanup_confirmed']===false) $message .= ' '.__('site.storage_cleanup_warning');
+        return $response->withErrors(['storage'=>$message]);
     }
 
     public function captcha(SiteIntegrations $settings)

@@ -56,6 +56,7 @@ final class SiteManagementTest extends TestCase
         }
         $this->post('/dashboard/pages',['title'=>'No'])->assertForbidden();
         $this->put('/dashboard/settings/storage/r2',[])->assertForbidden();
+        $this->post('/dashboard/settings/storage/r2/test')->assertForbidden();
         $this->actingAs($this->admin());
         foreach (['/dashboard/settings/storage','/dashboard/settings/captcha','/dashboard/policies/create','/dashboard/pages/create','/dashboard/posts/create'] as $path) {
             $this->get($path)->assertOk();
@@ -107,9 +108,24 @@ final class SiteManagementTest extends TestCase
         $this->actingAs($this->admin());
         $secret='temporary-secret-not-real';
         $body='';
-        Http::fake(function (Request $request) use (&$body) {
+        Http::fake(function (Request $request) use (&$body,$secret) {
             $this->assertMatchesRegularExpression('#^https://(?:[a-f0-9]{32}\.r2\.cloudflarestorage\.com|s3\.us-east-1\.amazonaws\.com|storage\.googleapis\.com)/samith-test/samith-ai-probes/[a-f0-9-]+\.txt$#',$request->url());
             $this->assertStringStartsWith('AWS4-HMAC-SHA256 Credential=', $request->header('Authorization')[0]);
+            // Verify the signature against the actual outgoing PSR-7 request, including
+            // the header value Guzzle will send. A duplicate Content-Type fails this.
+            $wire=$request->toPsrRequest();
+            if ($request->method()==='PUT') $this->assertSame(['text/plain'],$wire->getHeader('Content-Type'));
+            $this->assertMatchesRegularExpression('/^AWS4-HMAC-SHA256 Credential=demo_access\/([^,]+), SignedHeaders=([^,]+), Signature=[a-f0-9]{64}$/',$wire->getHeaderLine('Authorization'));
+            preg_match('/Credential=demo_access\/([^,]+), SignedHeaders=([^,]+), Signature=([a-f0-9]{64})/',$wire->getHeaderLine('Authorization'),$parts);
+            $canonicalHeaders='';
+            foreach (explode(';',$parts[2]) as $name) $canonicalHeaders.=$name.':'.$wire->getHeaderLine($name)."\n";
+            $payload=hash('sha256',$request->body());
+            $this->assertSame($payload,$wire->getHeaderLine('x-amz-content-sha256'));
+            $canonical=$request->method()."\n".$wire->getUri()->getPath()."\n\n".$canonicalHeaders."\n".$parts[2]."\n".$payload;
+            $toSign="AWS4-HMAC-SHA256\n".$wire->getHeaderLine('x-amz-date')."\n".$parts[1]."\n".hash('sha256',$canonical);
+            $signingKey='AWS4'.$secret;
+            foreach(explode('/',$parts[1]) as $segment) $signingKey=hash_hmac('sha256',$segment,$signingKey,true);
+            $this->assertSame($parts[3],hash_hmac('sha256',$toSign,$signingKey));
             if ($request->method()==='PUT') {
                 $body=$request->body();
                 $this->assertStringStartsWith('Samith AI storage probe ',$body);
@@ -118,21 +134,70 @@ final class SiteManagementTest extends TestCase
             return $request->method()==='GET'?Http::response($body,200):Http::response('',204);
         });
         foreach (['r2','s3','gcs'] as $slot) {
-            $form=['bucket'=>'samith-test','storage_access_key'=>'demo_access','storage_secret'=>$secret,'current_password'=>'test-password-for-settings'];
+            $form=['bucket'=>'samith-test','storage_access_key'=>'demo_access','storage_secret'=>$secret];
             $form += $slot==='r2'?['account_id'=>str_repeat('a',32)]:['region'=>'us-east-1'];
             $this->put('/dashboard/settings/storage/'.$slot,$form)->assertRedirect()->assertSessionHasNoErrors();
             $row=DB::table('site_integration_settings')->where('slot',$slot)->first();
             $this->assertNotNull($row->credential);
             $this->assertStringNotContainsString($secret,$row->credential);
             $this->assertSame($secret,app(SiteIntegrations::class)->credentials($slot)['secret_key']);
-            $this->get('/dashboard/settings/storage')->assertOk()->assertDontSee($secret)->assertDontSee('demo_access');
-            $this->post('/dashboard/settings/storage/'.$slot.'/test',['current_password'=>'test-password-for-settings'])->assertRedirect()->assertSessionHasNoErrors();
+            $this->get('/dashboard/settings/storage')->assertOk()->assertDontSee($secret)->assertDontSee('demo_access')->assertSee('data-storage-provider="'.$slot.'"',false);
+            $this->get('/dashboard/settings/storage?configure='.$slot)->assertOk()->assertDontSee('name="current_password"',false)->assertDontSee($secret)->assertDontSee('demo_access');
+            $this->post('/dashboard/settings/storage/'.$slot.'/test')->assertRedirect()->assertSessionHasNoErrors();
+            $this->assertTrue(app(SiteIntegrations::class)->read($slot)['test_result']['ok']);
+            $this->get('/dashboard/settings/storage')->assertOk()->assertSee('data-storage-state="connected"',false)->assertSee('Connection verified');
             // Preserve saved credentials when password inputs are blank.
             unset($form['storage_access_key'],$form['storage_secret']);
             $this->put('/dashboard/settings/storage/'.$slot,$form)->assertRedirect()->assertSessionHasNoErrors();
             $this->assertSame($secret,app(SiteIntegrations::class)->credentials($slot)['secret_key']);
+            $this->assertTrue(app(SiteIntegrations::class)->read($slot)['test_result']['ok']);
         }
         Http::assertSentCount(9);
+    }
+
+
+    public function test_storage_failures_are_sanitized_and_never_claim_connectivity(): void
+    {
+        $this->actingAs($this->admin());
+        $settings=app(SiteIntegrations::class);
+        $form=['bucket'=>'samith-test','account_id'=>str_repeat('a',32),'storage_access_key'=>'demo_access','storage_secret'=>'secret-demo'];
+        $this->put('/dashboard/settings/storage/r2',$form)->assertRedirect()->assertSessionHasNoErrors();
+        $snapshot=$settings->storageSnapshot('r2');
+        Http::fakeSequence()->push('<Error><Code>SignatureDoesNotMatch</Code><Message>SECRET_PROVIDER_BODY</Message></Error>',403)->push('',204);
+        $this->post('/dashboard/settings/storage/r2/test')->assertRedirect()->assertSessionHasErrors('storage');
+        $test=$settings->read('r2')['test_result'];
+        $this->assertFalse($test['ok']);
+        $this->assertSame('upload',$test['stage']);
+        $this->assertSame('signature',$test['reason']);
+        $this->assertSame(403,$test['http_status']);
+        $this->assertTrue($test['cleanup_confirmed']);
+        $this->get('/dashboard/settings/storage')->assertOk()->assertSee('data-storage-state="failed"',false)->assertSee(__('site.storage_error_signature'))->assertDontSee('SECRET_PROVIDER_BODY')->assertDontSee('secret-demo');
+        $this->assertFalse($settings->recordStorageTest('r2',$snapshot['version'],['ok'=>true]));
+        $this->put('/dashboard/settings/storage/r2',['bucket'=>'changed-bucket','account_id'=>str_repeat('a',32)])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertArrayNotHasKey('test_result',$settings->read('r2'));
+        $this->assertSame('secret-demo',$settings->credentials('r2')['secret_key']);
+        $this->put('/dashboard/settings/storage/r2',['bucket'=>'changed-bucket','account_id'=>str_repeat('a',32),'clear_key'=>1])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertFalse($settings->read('r2')['configured']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_storage_cleanup_failure_is_not_a_successful_connection(): void
+    {
+        $this->actingAs($this->admin());
+        $settings=app(SiteIntegrations::class);
+        $settings->save('r2',['bucket'=>'samith-test','account_id'=>str_repeat('a',32),'region'=>'auto'],['access_key'=>'fake','secret_key'=>'secret']);
+        $body='';
+        Http::fake(function(Request $request)use(&$body){
+            if($request->method()==='PUT') { $body=$request->body(); return Http::response('',200); }
+            if($request->method()==='GET') return Http::response($body,206);
+            return Http::response('<Error><Code>AccessDenied</Code></Error>',403);
+        });
+        $this->post('/dashboard/settings/storage/r2/test')->assertRedirect()->assertSessionHasErrors('storage');
+        $test=$settings->read('r2')['test_result'];
+        $this->assertFalse($test['ok']);
+        $this->assertSame('cleanup',$test['stage']);
+        $this->assertFalse($test['cleanup_confirmed']);
+        $this->get('/dashboard/settings/storage')->assertSee('Test-object cleanup could not be confirmed');
     }
 
     public function test_captcha_requires_valid_challenge_before_activation_and_fails_closed(): void
