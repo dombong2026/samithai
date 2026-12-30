@@ -1046,14 +1046,14 @@ test('site management is responsive and storage cards use accessible configurati
       expect(menu.x).toBeGreaterThanOrEqual(-1);
       expect(menu.x+menu.width).toBeLessThanOrEqual(width+1);
       await locales.locator('summary').click();
-      await page.screenshot({path:info.outputPath('editorial-'+theme+'-'+width+'.png')});
+      await page.screenshot({path:info.outputPath('editorial-'+theme+'-'+width+'-preview.png')});
       await page.goto('/'+pageSlug);
       await expect(page.locator('main h1')).toHaveText('About layout fixture');
       await expect(page.locator('main').getByRole('link',{name:'Pages',exact:true})).toHaveCount(0);
       await expect(page.locator('main')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
       await expect(page.locator('main')).toHaveCSS('border-top-width','0px');
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
-      if(width===1440||width===320) await page.screenshot({path:info.outputPath('public-page-'+theme+'-'+width+'.png')});
+      if(width===1440||width===320) await page.screenshot({path:info.outputPath('public-page-'+theme+'-'+width+'-preview.png')});
       await page.goto('/policies');
       await expect(page.locator('main')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
       await expect(page.locator('#policy-query')).toBeVisible();
@@ -1094,7 +1094,7 @@ test('site management is responsive and storage cards use accessible configurati
         await expect(page.locator('.auth-field-icon').first()).toBeVisible();
         await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
       }
-      await page.screenshot({path:info.outputPath('auth-'+theme+'-'+width+'.png')});
+      await page.screenshot({path:info.outputPath('auth-'+theme+'-'+width+'-preview.png')});
     }
   }
   // Real guest submission through the CSRF-protected form in the disposable CI database.
