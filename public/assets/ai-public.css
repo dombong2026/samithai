@@ -1,0 +1,72 @@
+/* Public content only. Workspace, authentication and administration retain their existing styles. */
+.site-public .site-header {
+    min-height: 54px; padding: 8px clamp(16px,3vw,40px); gap: 6px 20px;
+    background: var(--surface); align-items: center;
+}
+.site-public .site-header .ai-brand {padding:0; gap:8px; font-size:18px; white-space:nowrap; flex-shrink:0}
+.site-public .site-header .ai-mark {width:32px; height:32px; border-radius:9px; flex-shrink:0}
+.site-public .site-header .panel-nav {gap:clamp(8px,1.6vw,20px); min-width:0}
+.site-public .site-header .panel-nav > a {display:inline-flex; align-items:center; min-height:36px; font-size:14px; font-weight:600; white-space:nowrap}
+.site-public .site-header .panel-nav > a:hover {color:var(--primary)}
+.site-public .site-header .ai-entry-locales {position:relative; min-width:0}
+.site-public .site-header .ai-entry-locales summary {
+    min-height:36px; padding:3px 0; gap:6px; color:var(--ink); font-size:14px; font-weight:500;
+    list-style:none; white-space:nowrap;
+}
+.site-public .site-header .ai-entry-locales summary::marker {content:""}
+.site-public .site-header .ai-entry-locales summary .ui-symbol {width:13px; height:13px; color:var(--muted)}
+.site-public .site-locale-flag {font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif; font-size:17px; line-height:1; flex:none}
+.site-public .site-header .ai-entry-locales > div {
+    position:absolute; inset-inline-end:0; inset-block-start:calc(100% + 5px); z-index:10;
+    width:min(290px,calc(100vw - 32px)); max-height:min(430px,70vh); overflow:auto;
+    padding:8px; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:var(--shadow);
+    grid-template-columns:minmax(0,1fr);
+}
+.site-public .site-header .ai-entry-locales > div > a {display:flex; align-items:center; gap:10px; padding:7px 9px; min-height:36px}
+.site-public .site-header .site-theme {
+    border:0; border-radius:0; background:transparent; min-width:36px; min-height:36px; width:36px; height:36px;
+    padding:5px; color:var(--ink);
+}
+.site-public .site-header .site-theme:hover, .site-public .site-header .site-theme:active {background:transparent; color:var(--primary)}
+.site-public .site-header .site-theme .ui-symbol {width:20px; height:20px}
+.site-public .panel-main {margin:24px auto 36px; min-width:0; flex:0 0 auto}
+.site-public .panel-main:not(.site-post-width) {
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    padding:clamp(16px,3vw,32px); max-width:880px;
+}
+.site-public .panel-main.site-post-width {max-width:1260px}
+.site-public .site-post-layout {gap:clamp(16px,2.6vw,32px)}
+.site-public .site-post-main {
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    padding:clamp(12px,1.8vw,24px);
+}
+.site-public .site-featured {margin:0 0 20px; border-radius:12px; display:block; width:100%; height:auto; aspect-ratio:16/9; object-fit:cover}
+.site-public .site-post-aside {top:16px}
+.site-public .site-post-aside .panel-card {border-radius:16px}
+.site-public .site-feedback {margin-bottom:0}
+.site-public .site-footer {margin-top:auto; border-top:1px solid var(--line); background:var(--surface); text-align:start; color:var(--muted); padding:0}
+.site-public .site-footer-inner {
+    width:calc(100% - 32px); max-width:1260px; margin:0 auto; padding:13px 0;
+    display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:8px 18px;
+}
+.site-public .site-copyright {margin:0; font-size:13px; line-height:1.5; overflow-wrap:anywhere}
+.site-public .site-footer-links, .site-public .site-social-links {display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap}
+.site-public .site-footer-links {justify-content:center}
+.site-public .site-social-links {justify-content:flex-end; gap:4px}
+.site-public .site-social-links a {display:grid; place-items:center; width:36px; height:36px; border-radius:8px; color:var(--muted)}
+.site-public .site-social-links a:hover {color:var(--primary)}
+.site-public .site-social-links svg {width:19px; height:19px; fill:currentColor}
+.site-public .site-footer-links a:hover {text-decoration:underline; text-underline-offset:3px}
+@media (max-width:600px) {
+    .site-public .site-header {padding:7px 16px; gap:3px 8px}
+    .site-public .site-header .panel-nav {width:100%; justify-content:space-between; gap:4px 8px; position:relative}
+    .site-public .site-header .panel-nav > a, .site-public .site-header .ai-entry-locales summary {font-size:13px}
+    .site-public .site-header .ai-entry-locales {position:static}
+    .site-public .site-header .ai-entry-locales > div {inset-inline-end:0}
+    .site-public .panel-main {margin:14px auto 24px}
+    .site-public .site-post-main {padding:12px; border-radius:12px}
+    .site-public .site-featured {border-radius:9px; margin-bottom:16px}
+    .site-public .site-footer-inner {grid-template-columns:minmax(0,1fr) auto; padding:10px 0; gap:3px 10px}
+    .site-public .site-footer-links {grid-column:1 / -1; grid-row:2; justify-content:flex-start}
+    .site-public .site-social-links {grid-column:2; grid-row:1; max-width:min(47vw,250px)}
+}
