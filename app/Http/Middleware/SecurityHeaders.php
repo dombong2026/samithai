@@ -20,7 +20,7 @@ class SecurityHeaders
         if ($request->secure()) {
             $response->headers->set('Strict-Transport-Security','max-age=31536000');
         }
-        if ($request->routeIs('locale.conversation','ai.workspace','home','locale.home') || $request->is('dashboard/settings/*', 'developer', 'developer/*', 'api/v1', 'api/v1/*')) {
+        if ($request->routeIs('locale.conversation','ai.workspace') || ($request->routeIs('home','locale.home') && $request->user() && config('ai_workspace.enabled') === true) || $request->is('dashboard/settings/*', 'developer', 'developer/*', 'api/v1', 'api/v1/*')) {
             $response->headers->set('Referrer-Policy', 'no-referrer');
             $response->headers->set('Cache-Control', 'private, no-store');
         }
