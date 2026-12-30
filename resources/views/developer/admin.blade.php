@@ -8,22 +8,22 @@
     <h2>{{ __('developer.access') }} · {{ $accounts->total() }}</h2>
     <p>{{ __('developer.admin_note') }}</p>
     <div class="panel-table"><table>
-        <thead><tr><th>{{ __('ui.name') }}</th><th>{{ __('ui.email') }}</th><th>{{ __('developer.status') }}</th><th>{{ __('developer.requests') }}</th><th>{{ __('ui.save') }}</th></tr></thead>
+        <thead><tr><th>{{ __('ui.name') }}</th><th>{{ __('ui.email') }}</th><th>{{ __('developer.status') }}</th><th>{{ __('developer.requests') }}</th><th>{{ __('console.actions') }}</th></tr></thead>
         <tbody>
         @forelse($accounts as $account)
         <tr>
             <td>{{ $account->name }}</td><td>{{ $account->email }}</td>
             <td>{{ __('developer.state_'.$account->status) }}</td>
             <td>{{ $account->requests }}</td>
-            <td>
-                <form method="post" class="panel-form-row" action="{{ route('dashboard.developers.status', ['user'=>$account->user_id]) }}">
+            <td><x-row-actions>
+                <form method="post" class="panel-form-row" data-confirm="{{ __('console.status_confirm') }}" action="{{ route('dashboard.developers.status', ['user'=>$account->user_id]) }}">
                     @csrf @method('PUT')
                     <select name="status" aria-label="{{ __('developer.status') }}: {{ $account->name }}">
                         <option value="approved" @selected($account->status === 'approved')>{{ __('developer.state_approved') }}</option>
                         <option value="disabled" @selected($account->status === 'disabled')>{{ __('developer.state_disabled') }}</option>
                     </select>
                     <button type="submit" class="ai-secondary">{{ __('ui.save') }}</button>
-                </form>
+                </form></x-row-actions>
             </td>
         </tr>
         @empty

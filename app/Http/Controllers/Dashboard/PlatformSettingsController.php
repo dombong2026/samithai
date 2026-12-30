@@ -11,6 +11,7 @@ use App\Services\SocialOAuth;
 use App\Support\AuditTrail;
 use App\Support\MailDelivery;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -41,38 +42,51 @@ final class PlatformSettingsController extends Controller
 
     public function auth(Request $request)
     {
-        $data=$request->validate(array_fill_keys(array_keys(PlatformSettings::AUTH),['required','boolean'])+['current_password'=>['required','current_password']]);
-        unset($data['current_password']);
-        app(SiteIntegrations::class)->save('auth_policy',array_map('boolval',$data),null);
+        \App\Support\RecentAuthorization::require($request);
+        $fields = $request->filled('setting') ? [$request->validate(['setting'=>['required',Rule::in(array_keys(PlatformSettings::AUTH))]])['setting']] : array_keys(PlatformSettings::AUTH);
+        $data=$request->validate(array_fill_keys($fields,['required','boolean']));
+        $data=DB::transaction(function () use ($data) {
+            DB::table('site_integration_settings')->where('slot','auth_policy')->lockForUpdate()->first();
+            $current=array_intersect_key(PlatformSettings::read('auth_policy',PlatformSettings::AUTH),PlatformSettings::AUTH);
+            $merged=array_map('boolval',array_replace($current,$data));
+            app(SiteIntegrations::class)->save('auth_policy',$merged,null);
+            return $merged;
+        });
         AuditTrail::record($request,'platform.auth.update',null,$data);
         return back()->with('success',__('site.saved'));
     }
 
     public function security(Request $request)
     {
-        $data=$request->validate([
+        \App\Support\RecentAuthorization::require($request);
+        $fields=$request->filled('setting')?[$request->validate(['setting'=>['required',Rule::in(['password_min','idle_minutes','verify_email'])]])['setting']]:['password_min','idle_minutes','verify_email'];
+        $rules=[
             'password_min'=>['required','integer','min:10','max:64'],
             'idle_minutes'=>['required','integer',Rule::in([0,15,30,60,120])],
             'verify_email'=>['required','boolean'],
-            'current_password'=>['required','current_password'],
-        ]);
-        if ($request->boolean('verify_email') && (!MailDelivery::permitted() || !$request->user()->hasVerifiedEmail())) {
+        ];
+        $changes=$request->validate(array_intersect_key($rules,array_flip($fields)));
+        $data=DB::transaction(function () use ($request,$changes) {
+        DB::table('site_integration_settings')->where('slot','security_policy')->lockForUpdate()->first();
+        $data=array_replace(array_intersect_key(PlatformSettings::read('security_policy',PlatformSettings::SECURITY),PlatformSettings::SECURITY),$changes);
+        if ((bool)$data['verify_email'] && (!MailDelivery::permitted() || !$request->user()->hasVerifiedEmail())) {
             throw ValidationException::withMessages(['verify_email'=>__('platform.verify_mail_first')]);
         }
-        unset($data['current_password']);
         app(SiteIntegrations::class)->save('security_policy',['password_min'=>(int)$data['password_min'],'idle_minutes'=>(int)$data['idle_minutes'],'verify_email'=>(bool)$data['verify_email']],null);
+        return $data;
+        });
         AuditTrail::record($request,'platform.security.update',null,$data);
         return back()->with('success',__('site.saved'));
     }
 
     public function social(Request $request,string $provider)
     {
+        \App\Support\RecentAuthorization::require($request);
         $data=$request->validate([
             'client_id'=>['required','string','max:255'],
             'social_client_secret'=>['nullable','string','max:2048'],
             'enabled'=>['required','boolean'],
             'remove'=>['sometimes','boolean'],
-            'current_password'=>['required','current_password'],
         ]);
         $service=app(SiteIntegrations::class);
         $existing=$service->read('social_'.$provider);

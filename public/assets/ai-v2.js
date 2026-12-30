@@ -170,6 +170,7 @@
     const notice = (element, value, error = false) => {
         element.textContent = value;
         element.dataset.error = String(error);
+        if(error&&value)document.dispatchEvent(new CustomEvent('platform:notice',{detail:{message:value,error:true}}));
         if (element === status) element.dataset.ready = String(value === copy.ready && !error);
     };
     const sync = () => {

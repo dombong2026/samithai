@@ -16,6 +16,8 @@
     <script defer src="{{ asset('assets/scan-pdf.js') }}?v={{ filemtime(public_path('assets/scan-pdf.js')) }}"></script>
     <script defer src="{{ asset('assets/knowledge-library.js') }}?v={{ filemtime(public_path('assets/knowledge-library.js')) }}"></script>
     <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
+<link rel="stylesheet" href="{{ asset('assets/platform-toasts.css') }}?v={{ filemtime(public_path('assets/platform-toasts.css')) }}">
+<script defer src="{{ asset('assets/platform-toasts.js') }}?v={{ filemtime(public_path('assets/platform-toasts.js')) }}"></script>
 </head>
 <body class="ai-body" data-ai-workspace
     data-workspace-url="{{ route('locale.home', app()->getLocale()) }}" data-initial-conversation="{{ $initialConversationId ?? '' }}"
@@ -495,5 +497,6 @@
             <div class="ai-dialog-actions"><button type="button" class="ai-secondary" data-close-dialog>{{ __('ai.close') }}</button><button type="submit" class="ai-secondary ai-danger">{{ __('ai.delete') }}</button></div>
         </form>
     </dialog>
+@include('components.platform-toasts')
 </body>
 </html>

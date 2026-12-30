@@ -44,13 +44,13 @@
     $setting=$slots[$selected];
     $oldString=static fn($field,$default)=>is_string(old($field))?old($field):$default;
 @endphp
-<section class="panel-card storage-config" id="storage-config" aria-labelledby="storage-config-title">
+<section class="panel-card storage-config" id="storage-config" role="dialog" aria-modal="true" tabindex="-1" data-panel-dialog aria-labelledby="storage-config-title">
     <div class="storage-config-heading">
         <div>
             <a class="storage-back" href="{{ route('dashboard.settings.storage') }}">{{ __('site.all_storage') }}</a>
             <h2 id="storage-config-title">{{ __('site.configure_provider',['provider'=>\App\Services\SiteIntegrations::STORAGE[$selected]]) }}</h2>
         </div>
-        <a class="ai-icon-button" href="{{ route('dashboard.settings.storage') }}" aria-label="{{ __('site.dismiss') }}" title="{{ __('site.dismiss') }}"><x-nav-icon name="close"/></a>
+        <a class="ai-icon-button" href="{{ route('dashboard.settings.storage') }}" data-dialog-close aria-label="{{ __('site.dismiss') }}" title="{{ __('site.dismiss') }}"><x-nav-icon name="close"/></a>
     </div>
     <form class="panel-form" method="post" action="{{ route('dashboard.settings.storage.save',$selected) }}">
         @csrf @method('PUT')

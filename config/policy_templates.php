@@ -1,113 +1,337 @@
 <?php
 
-// These are editorial drafts, not a representation of verified legal compliance.
-// Replace bracketed operational facts and review applicability before publishing.
-return [
-    'privacy-policy'=>[
-        'title'=>'Privacy Policy','category'=>'privacy','summary'=>'How Samith AI processes personal information and how to exercise privacy rights.',
-        'body'=><<<'TEXT'
-## Who is responsible
-Samith AI is operated by [VERIFY: legal entity, registered address, contact details and data protection contact]. This notice applies to the web workspace, accounts and Developer API. Separate desktop products may have different processing.
+// Editorial drafts. All verification markers must be resolved before publication.
+$templates = require __DIR__.'/policy_templates_legacy.php';
+$bodies = [
+'privacy-policy'=><<<'TEXT'
+## Controller, scope and contact
+This notice concerns the website, authenticated Samith AI workspace, public contact and support functions, and Developer API. It applies to information relating to visitors, account holders, developers and people whose information is submitted by others. [VERIFY: legal operator, address, countries served, controller/processor roles, privacy contact, representative and data protection officer if required.]
 
-## Information and purposes
-Account details, authentication and session information, conversations and submitted materials, support requests, developer credentials and operational security records may be processed to provide the requested service, protect accounts and troubleshoot failures. Public website interactions and optional integrations may generate additional information. Verify the categories, sources, purpose and necessity of each processing activity before publication.
+## Information we receive
+Distinguish information supplied directly (account name and email, submitted conversations, files, feedback and support requests), information created during use (account identifiers, session records, timestamps, API usage and service/security events), and data received from an enabled identity or infrastructure provider. Do not include passwords, private keys or unnecessary sensitive information in prompts or support messages. [VERIFY: exact fields, optional versus mandatory collection, sources, any sensitive data, cookies and telemetry.]
 
-## Legal bases and choices
-[VERIFY: purpose-by-purpose lawful basis, legitimate interests, consent choices and applicable regional rules.] Provide only information necessary for your request. Do not submit other people's confidential or sensitive data without authorization.
+## Purposes and legal bases
+Account and session data enable authentication; submitted content enables requested AI processing; support information enables replies; operational records help diagnose faults and protect accounts. For each purpose, identify the applicable legal basis, necessity, legitimate interest and balancing assessment when relevant, or consent and withdrawal method. [VERIFY: purpose-by-purpose lawful basis, required contractual fields, statutory obligations, legitimate interests, and any secondary use or marketing.]
 
-## Service providers and transfers
-When external AI is selected, the messages necessary for inference may be sent to the configured provider. Cloud storage, CAPTCHA, social sign-in and hosting providers may receive information necessary for those functions. [VERIFY: recipients, processing locations, contracts, transfer safeguards and provider retention/training practices.]
+## AI processing and sharing
+Model processing may take place on operated infrastructure or through a configured external inference service. An external provider may need the prompt, context or attachment required to answer. Other service categories include hosting, storage, email, CAPTCHA and optional sign-in. [VERIFY: actual routing, provider names and roles, training/use of prompts, retention, subprocessors, contracts, government/legal disclosure process and international transfer mechanism.] Do not claim that all processing is local or that providers never retain data unless verified.
 
-## Retention and rights
-[VERIFY: retention periods, deletion workflow, applicable access, correction, portability, restriction, objection, deletion and opt-out rights, identity verification, appeal and supervisory authority contacts.] Use the account support channel to contact the operator. The service has technical and organizational safeguards but no system is risk-free.
+## Retention, security and deletion
+Information should be retained only for documented operational or legal purposes. Account-facing deletion may not immediately remove backup or external copies. Limit access, maintain recovery controls and respond to incidents; no system can guarantee absolute security. [VERIFY: retention schedule, deletion and backup expiry, safeguards, access review, incident notice process.]
+
+## Rights, choices and complaints
+Depending on applicable law, individuals may have rights to information, access, correction, deletion, portability, restriction, objection, consent withdrawal or specific opt-outs, as well as complaints to a competent regulator. Requests must be securely verified and answered within applicable deadlines; lawful exceptions should be explained. [VERIFY: privacy request channel, regional notices, appeal, authorized representatives, automated decisions, rights deadlines and supervisory authority.]
+
+## Children and changes
+Age eligibility and parental consent depend on the countries served. Apply the separate Children and Age Eligibility notice. [VERIFY: age, regional consent, effective date, material change notification and archive of earlier versions.]
+TEXT,
+'terms-of-service'=><<<'TEXT'
+## Parties and agreement
+These terms are intended to govern access to Samith AI web, accounts and Developer API. [VERIFY: legal contracting party, registered address, eligibility, minimum age, acceptance mechanism, territories, effective date and applicable mandatory rights.]
+
+## Account access
+Users should provide accurate account information, keep credentials and API keys private, notify support of suspected compromise and use authorized accounts only. Organizational users must have permission to act for their organization. Feature access may depend on verification, approval, model availability, limits and capacity.
+
+## Service description and changes
+AI responses are generated by models and may be incomplete, biased or inaccurate. Availability, response time and output quality cannot be guaranteed. Verify consequential information independently and do not rely on AI as a substitute for qualified advice. [VERIFY: service scope, supported models, uptime commitments if any, changes and notice.]
+
+## Content and intellectual property
+Users must have the necessary rights to submit material. Outputs may resemble other content, may not qualify for protection in all jurisdictions and may contain third-party rights. [VERIFY: ownership, limited processing license, rights in outputs, third-party licenses, training permissions, and infringement procedure.] No exclusive ownership or clearance is promised.
+
+## Use restrictions and enforcement
+Follow the Acceptable Use and Developer API policies; do not harm others, evade controls or infringe applicable law. Security or legal concerns may justify proportionate restrictions. [VERIFY: warnings, suspension, appeal, account closure, user access to retained content and exceptions.]
+
+## Fees and consumer rights
+A configured paid AI provider does not establish a customer subscription. If paid features are offered, clearly disclose total price, taxes, billing interval, cancellation, refund and applicable withdrawal rights before purchase. [VERIFY: actual plans, payment methods, renewal notices, cancellation and refunds.]
+
+## Liability and resolution
+[VERIFY: legally reviewed warranties, exclusions, liability limits, indemnity if appropriate, mandatory protections, applicable law, jurisdiction and dispute resolution.] Nothing in the final terms should exclude rights that cannot lawfully be waived. Provide an accessible complaints channel and version history.
+TEXT,
+'cookie-notice'=><<<'TEXT'
+## Scope and technologies
+This notice covers browser cookies, local storage and comparable technologies used by the website, workspace and account functions. Cookies may be session-based or persist for a defined period. Local storage can retain interface preferences in the browser.
+
+## Essential functions
+Authentication, session integrity and request forgery protection may require essential state. Disabling necessary storage can prevent sign-in or cause loss of session state. Language and appearance preferences may be stored locally. [VERIFY: keys, names, purposes, domain, secure/HttpOnly/SameSite attributes, lawful exemptions and durations.]
+
+## Third parties
+An enabled CAPTCHA or identity sign-in provider may set or read technology necessary to its function. Hosting and security services may use cookies to protect traffic. [VERIFY: all provider technology, first/third-party classification, transfer, retention and links to provider notices.]
+
+## Optional purposes and consent
+Do not classify nonessential advertising, analytics, personalization or tracking as essential simply because it is useful. Where consent is required, block optional technologies until a valid choice is made and make refusal and withdrawal as accessible as acceptance. [VERIFY: actual optional inventory, banner controls, regional rules, consent records and applicable preference signals.]
+
+## Managing browser state
+Browser controls allow users to inspect or clear stored data. Clearing preferences may restore defaults; clearing session cookies may sign the user out. Browser settings may not remove information already sent to a server or provider.
+
+## Updates and contact
+Refer to the Privacy Policy for data rights and transfers. [VERIFY: operator contact, version/effective date, complete cookie inventory, review schedule and notification method.]
+TEXT,
+'acceptable-use-policy'=><<<'TEXT'
+## Scope and obligations
+This policy covers prompts, uploaded material, shared output, accounts, API integrations, automated requests and interactions with support. Users must act lawfully, respect others' rights and follow applicable service limits and provider terms.
+
+## Safety and lawful conduct
+Do not use the platform to facilitate violence, exploitation, unlawful discrimination, harassment, fraud, identity theft, deceptive impersonation or abuse of vulnerable people. Do not create or distribute illegal material or use the service for activities that endanger others. Do not use generated output as a substitute for professional decisions in high-impact situations.
+
+## Privacy and rights
+Do not expose personal, confidential or proprietary information without appropriate authority. Respect copyright, licensing and attribution obligations. Do not request or distribute private credentials or content obtained through unauthorized access.
+
+## System integrity
+Do not bypass authentication, CAPTCHA, quotas, rate limits or access controls; disrupt service; attempt unauthorized vulnerability testing; misuse tokens; or automate activity contrary to documented limits. Report vulnerabilities responsibly through the designated channel.
+
+## AI output and dissemination
+Review generated material for accuracy, safety and rights before use. Disclose AI involvement where required. Developers must provide appropriate user controls and avoid misrepresenting automated output as verified human judgment.
+
+## Reporting and enforcement
+Provide non-sensitive context to support when reporting misuse. Enforcement should consider severity, evidence, risk and applicable legal duties. [VERIFY: enforcement process, temporary restriction, termination, notifications, appeal, emergency response, designated contacts and applicable provider restrictions.]
+TEXT,
+'data-rights-policy'=><<<'TEXT'
+## Who may request
+Individuals whose personal information is processed may have applicable statutory rights. An authorized representative may be able to submit a request. [VERIFY: jurisdictions, scope, controller identity, authorized agent requirements, privacy contact and accessibility options.]
+
+## Types of requests
+Depending on governing law, rights may include access to personal information and processing details, correction of inaccurate information, deletion, restriction, objection, portability, withdrawal of consent, and specific opt-outs or limitations. Some jurisdictions provide additional information about disclosures, sources or automated decisions. [VERIFY: exact rights, applicable exemptions, sale/sharing or targeted advertising practices, and regional notices.]
+
+## How to submit
+Use the designated privacy request channel and describe the request and relevant account identifier. Never send a password, verification code or private API key. Provide only information necessary to locate the record. Support should acknowledge and securely route the request.
+
+## Verification and response
+The operator should use proportionate identity verification to avoid disclosure to an unauthorized person. Requests may require clarification but must not be unnecessarily obstructed. [VERIFY: identity steps, applicable deadlines and extensions, accessible response format, fees, process for authorized representatives and internal case handling.]
+
+## Exceptions and deletion
+Some records may be retained under applicable law, for security, legal claims or technically necessary backup expiry. Explain the reason for any partial refusal where permitted. Distinguish deletion from active systems, backup copies and provider copies.
+
+## Appeal and formal complaint
+If a request is denied, explain available review or appeal and how to contact the competent authority when applicable. [VERIFY: appeal deadlines, regulator details, contact routing, response tracking and secure disposal of verification documents.]
+TEXT,
+'ai-transparency-policy'=><<<'TEXT'
+## AI interaction
+Samith AI uses machine-learning models to generate responses to user requests. Responses are probabilistic, not verified facts or human opinions. The selected model and provider may affect capabilities, quality and processing location.
+
+## Model and data routing
+The platform may support operated models and optional external providers. [VERIFY: actual model inventory, routing, provider identity, settings and user notice, prompt and context processing, retention and training practices.] Users should not assume that all inference occurs on their device.
+
+## Known limitations
+AI may fabricate references, misunderstand context, mistranslate, produce biased or dated information, or give unsafe or inconsistent answers. It cannot independently guarantee correctness, ownership, confidentiality or fitness for professional tasks. Treat generated material as a starting point for review.
+
+## Human oversight and high-impact use
+Check factual claims, citations and translations independently. People remain responsible for decisions and should seek qualified review for legal, medical, financial, employment, educational or other consequential use. Provide human review and safeguards when applicable; avoid prohibited or misleading use.
+
+## Transparency and reporting
+Clearly identify AI interaction and disclose generated content where law, context or provider terms require. Report harmful or inaccurate output without exposing confidential material. [VERIFY: reporting channels, correction and escalation procedures, incident response and moderation practices.]
+
+## Governance
+[VERIFY: organization role and obligations under applicable AI laws, including EU AI Act classification and territorial scope where applicable, risk assessments, relevant documentation, model evaluations, accessibility, human oversight, and actual safeguards.] No certification or compliance status is implied by this draft.
+TEXT,
+'data-retention-policy'=><<<'TEXT'
+## Principles
+Retention must be justified by a documented purpose, necessary duration and applicable legal obligations. Separate user-facing data from operational logs, support records and recovery copies. Limit access and avoid retaining unnecessary content.
+
+## Record schedule
+[VERIFY: exact duration, trigger and disposal method for account and verification data, conversations, private uploads, feedback, contacts, tickets, developer keys and usage events, security/audit logs, database backups, storage backups, and provider copies.] Distinguish active, disabled and closed accounts.
+
+## Deletion and account closure
+An account or conversation deletion action may have different effects on associated records. [VERIFY: actual available controls, account closure workflow, identity verification, soft versus hard deletion, linked records, backups and timeline.] Do not promise immediate deletion of every copy without evidence.
+
+## Backups and restoration
+Recovery copies may remain for a defined period with restricted access. The operator should document expiry and avoid restoring deleted information to active use except when necessary for recovery, then reapply valid deletion instructions as appropriate.
+
+## Exceptions and third parties
+Retention may be required for legal obligations, fraud prevention, security incidents or legal claims. Scope any hold narrowly and review it. [VERIFY: legal hold process, provider deletion instructions and evidence, retention obligations across jurisdictions.]
+
+## Requests and oversight
+Use the designated privacy channel to request deletion or related information. Explain the effect, limitations and available appeal. [VERIFY: responsible owner, regular schedule reviews, deletion verification, request deadlines and update date.]
+TEXT,
+'security-policy'=><<<'TEXT'
+## Account protection
+Use unique strong passwords, secure recovery email and protect API credentials. Sign out on shared devices and do not give authentication codes to others. Report suspicious access promptly; revoke exposed developer tokens through authorized account controls.
+
+## Platform safeguards
+The operator should use appropriate authentication, access control, encrypted connections, restricted secret handling, logging, secure updates, backups and monitoring. [VERIFY: actual controls, scope, encryption and key management, privileged access, patch cadence, recovery tests and supplier measures.] Do not claim absolute security or unsupported certifications.
+
+## Reporting suspected incidents
+Provide affected service, symptoms, approximate discovery date and non-sensitive evidence through a designated security support channel. Do not send credentials, personal records or active exploit payloads in ordinary correspondence. [VERIFY: monitored emergency contact and secure evidence channel.]
+
+## Vulnerability disclosure
+Do not test systems without explicit authorization. The operator should define eligible scope, prohibited activities, communication expectations and safe handling. [VERIFY: authorized disclosure scope, acknowledgement, remediation and publication coordination; no implied authorization or bounty.]
+
+## Incident response
+Assess and contain incidents, preserve necessary evidence, determine affected data and notify competent authorities or affected people when legally required. [VERIFY: responsibilities, severity classification, legal notification timelines, investigation and remediation procedures.]
+
+## Continuous review
+Review incidents and controls periodically; document residual risk and recovery lessons. No system is immune to compromise. [VERIFY: review schedule, version, continuity arrangements and support contact.]
+TEXT,
+'copyright-policy'=><<<'TEXT'
+## Rights in material
+Only upload, submit or distribute material that you are entitled to use. Respect licenses, copyright, trademarks, privacy and other applicable rights. A public link or AI-generated response does not itself establish permission.
+
+## Submitted content and outputs
+The service needs appropriate permission to process user submissions for requested functions. [VERIFY: actual limited license, ownership terms, provider terms, use for training and retention.] AI outputs may lack copyright protection, be similar to existing works or require separate permission. Review rights, attribution and provenance before publishing.
+
+## Reporting alleged infringement
+Provide identification of the protected work, the material or URL complained of, contact details and supporting explanation through the designated rights channel. Avoid including unnecessary private data. [VERIFY: jurisdiction-specific notice elements, designated agent where applicable, sworn declarations and required procedures.]
+
+## Review and takedown
+The operator should assess notices fairly, preserve relevant evidence, and restrict or remove material where legally required or otherwise appropriate. Notify affected parties where permitted. [VERIFY: notice handling, timeframes, counter-notice, restoration and repeat-infringement policy under applicable law.]
+
+## Disputes and exceptions
+Copyright exceptions and remedies differ by jurisdiction. A complaint is not conclusive proof of infringement. Preserve applicable defenses, statutory rights and legal remedies. [VERIFY: appeal channels, governing law, contact and effective date.]
+TEXT,
+'accessibility-policy'=><<<'TEXT'
+## Commitment and scope
+The goal is to make the public website, account forms, workspace, dashboards and content tools usable by people with varying abilities, devices and assistive technologies. The statement should identify the pages and services actually evaluated.
+
+## Design and evaluation
+Evaluate keyboard navigation, focus order and visibility, headings, labels, error messages, contrast, resizing, responsive reflow, screen-reader announcements, accessible charts and alternative text. Test relevant language and right-to-left layouts. [VERIFY: WCAG version and conformance target, audit scope, dates, automated and manual methods, and findings.]
+
+## Known limitations
+Do not claim full accessibility conformance without evidence. Third-party CAPTCHA, embedded services, user-uploaded documents and generated content may present barriers. [VERIFY: actual known limitations, reasons, remediation priorities and accessible alternatives.]
+
+## Feedback and assistance
+Report the affected URL or feature, the task that could not be completed and the assistive technology or browser if comfortable sharing it. Do not provide medical or confidential details. [VERIFY: accessible contact channel and response targets.]
+
+## Remediation and escalation
+Triage barriers by impact, seek an alternative way to complete essential tasks and document fixes. [VERIFY: responsible owner, complaint escalation, applicable accessibility laws and competent body where relevant.]
+
+## Statement updates
+[VERIFY: last assessment date, publication date, next review and change log.]
+TEXT,
+'children-and-age-policy'=><<<'TEXT'
+## Eligibility
+Age eligibility depends on the service, countries served, legal rules and product terms. [VERIFY: minimum age, parental or guardian consent thresholds, age assurance, account type and country coverage.] Do not present a single universal age threshold without legal review.
+
+## Information about children
+Do not submit a child's personal information, school records, images or sensitive information without appropriate authority and necessity. The operator must assess whether services are directed at children or likely to be accessed by them.
+
+## Parental consent and safeguards
+Where required, obtain verifiable parental consent before collecting relevant personal information, provide understandable notice and apply appropriate safeguards. [VERIFY: actual consent workflow, age assurance, child-friendly defaults, access restrictions and limits on advertising or profiling.]
+
+## Parent and guardian requests
+Parents or guardians may contact the designated privacy channel to ask about a child's data, correct records, request deletion or withdraw consent where applicable. Verify authority proportionately; avoid requesting unnecessary identity documents.
+
+## Handling suspected underage use
+[VERIFY: review procedure, account restriction, notice to parent or guardian where appropriate, deletion and documented exceptions.] Consider child safety and applicable deadlines; do not unnecessarily expose the child's information.
+
+## Applicable rules
+[VERIFY: applicability of COPPA, GDPR/UK rules and other local child-protection and privacy obligations, responsible person, contact, retention and review date.]
+TEXT,
+'international-transfers-policy'=><<<'TEXT'
+## Scope
+Use of hosted infrastructure, AI inference, storage, mail, security and identity services may involve information being processed in more than one country. Cross-border access by support personnel or suppliers may also constitute a transfer under applicable law.
+
+## Data and destinations
+[VERIFY: actual countries, data categories, systems, transfer routes, recipient roles, remote access, purpose and necessity.] Distinguish storage location from inference location, backup location and support access. Do not assume the user's language determines location.
+
+## Legal mechanisms
+Where a transfer mechanism is required, identify the appropriate legal basis and safeguards, such as applicable adequacy decisions, contractual clauses or other permitted mechanisms. [VERIFY: applicability, signed agreements, transfer assessments, supplementary measures, regional restrictions and onward transfer controls.]
+
+## Supplier oversight
+Review recipients' security, confidentiality, retention, use and onward transfer commitments. Collect only information needed for the requested function. [VERIFY: supplier due diligence, agreements, incident reporting and changes.]
+
+## Individual rights
+Explain how people can obtain information about transfers and safeguards without disclosing confidential commercial or security details unnecessarily. Rights and complaint procedures are described in the Privacy Rights policy. [VERIFY: contacts, regulator details, disclosure method and request deadlines.]
+
+## Review
+Update the inventory when providers, locations or processing purposes change. [VERIFY: accountable owner, review interval, effective date and change notification.]
+TEXT,
+'service-providers-policy'=><<<'TEXT'
+## Scope and roles
+This notice describes external services involved in providing or securing Samith AI. Recipients may act as processors, subprocessors or independent controllers depending on the activity and agreement. [VERIFY: legal operator, applicable relationships and privacy contact.]
+
+## Provider inventory
+Potential categories include website hosting, database or object storage, AI inference, outgoing email, CAPTCHA, sign-in and operational security. [VERIFY: actual active provider legal names, services, purpose, data categories, locations, access, retention, onward recipients and contractual role.] Supported but disabled integrations should not be represented as currently receiving data.
+
+## Inference and identity
+When external inference is selected, necessary request context may be transmitted; the provider's terms and processing practices should be reviewed. Optional sign-in uses information permitted by the provider and chosen scopes. [VERIFY: routing behavior, model data use, identity scopes and user choices.]
+
+## Contracts and safeguards
+Assess confidentiality, security, deletion, audit, incident notification, transfer and onward processing obligations. Where required, enter appropriate processing contracts and authorize subprocessors. [VERIFY: completed due diligence, agreements, and international transfer safeguards.]
 
 ## Changes
-[VERIFY: effective date and how material changes are communicated.]
+Where required, provide notice of material supplier changes and appropriate objection or review opportunities. [VERIFY: notification method, notice period, objection process and version history.]
+
+## Contact and requests
+Use the designated privacy channel for questions about a recipient or to exercise applicable rights. [VERIFY: contact and how to obtain contractual safeguards or provider notices.]
 TEXT,
-    ],
-    'terms-of-service'=>[
-        'title'=>'Terms of Service','category'=>'terms','summary'=>'Conditions for accounts, AI features and API access.',
-        'body'=><<<'TEXT'
-## Agreement and scope
-[VERIFY: legal operator, jurisdiction, eligibility, governing law and dispute process.] These terms cover the Samith AI website, authenticated workspace and Developer API.
+'developer-api-policy'=><<<'TEXT'
+## Eligibility and keys
+Access is subject to approval and applicable account rules. Use only keys assigned to an authorized account, protect them on trusted servers, and never embed secret keys in client-side code, public repositories or logs. Revoke compromised credentials.
 
-## Accounts and service
-Keep credentials private and provide accurate registration information. Do not share API tokens. Feature availability depends on server capacity, configured models, quotas and service status. Free quotas can end; paid features must be separately enabled and disclosed.
+## Usage and limits
+Follow documented scopes, model availability, rate limits, quotas and request restrictions. Do not share keys, evade limits, cause excessive load, probe unauthorized endpoints or misrepresent service capabilities. Handle errors and retry responsibly.
 
-## AI-generated material
-Output may be inaccurate or incomplete. Check important claims independently and do not rely on generated material as a substitute for qualified professional advice. Respect third-party rights and do not submit material without permission.
+## End-user transparency
+Developers integrating AI must disclose AI involvement as required, explain relevant data handling, secure user input and avoid unnecessary personal data. Obtain appropriate authority for submitted content and provide human oversight for consequential use.
 
-## Availability and suspension
-Requests may be limited or declined to protect security, comply with law or respect provider restrictions. [VERIFY: suspension, cancellation, renewal and notice process, consumer protections, liability, intellectual property and applicable mandatory rights.]
+## Data handling
+[VERIFY: API request fields and logging, retention, routing and providers, usage metrics, key storage, processor/controller roles, processing agreements, data transfer and training practices.] Do not promise confidentiality or local-only processing without confirmation.
+
+## Security and incident reporting
+Implement least privilege, safe storage, key rotation and access monitoring. Report suspected misuse or exposure through the designated support channel without sending secrets. [VERIFY: incident contacts, supported scopes, security requirements and notice.]
+
+## Service changes and fees
+[VERIFY: versioning, deprecation notice, actual billing, quotas, refunds, availability and support commitments.] Follow the Terms and Acceptable Use Policy. Restrictions, suspension and appeal should follow defined proportionate procedures.
 TEXT,
-    ],
-    'cookie-notice'=>[
-        'title'=>'Cookie and Local Storage Notice','category'=>'cookies','summary'=>'Essential session, preference and security technologies.',
-        'body'=><<<'TEXT'
-## Technologies
-The service uses browser storage and cookies for functions such as sign-in, session security and language or appearance preferences. CAPTCHA or social sign-in may involve third-party technologies when configured.
+'complaints-and-disputes'=><<<'TEXT'
+## Scope
+Users can raise issues involving account access, content, AI output, service availability, privacy, security, accessibility or billing if offered. Specific rights requests and urgent security incidents may have separate channels.
 
-## Choices
-[VERIFY: cookie inventory, provider, purpose, duration, first/third party classification, applicable consent mechanism, withdrawal and regional exemptions.] Do not deploy optional analytics or advertising identifiers without the required legal basis and controls. Blocking essential session cookies may prevent sign-in.
+## Submission
+Provide a concise description, relevant account or page identifier, dates and the outcome sought. Do not include passwords, API keys or unnecessary sensitive information. [VERIFY: legal operator, accessible support and complaint contacts, languages, and alternative channels.]
 
-## More information
-Refer to the Privacy Policy and contact the operator through the published privacy contact.
+## Acknowledgement and review
+The operator should acknowledge, categorize and investigate complaints fairly, avoiding conflicts of interest and unnecessary disclosures. Seek clarification if needed. [VERIFY: actual acknowledgement and resolution targets, case ownership, evidence retention and urgent escalation.]
+
+## Resolution
+Explain the decision, action taken, limitations and next steps in clear language. Where appropriate, correct an error, restore access, remedy a barrier or consider a refund according to applicable terms. Do not promise a remedy that is not legally or operationally available.
+
+## Internal appeal
+[VERIFY: appeal eligibility, timeframe, independent review, status communication and final decision process.] Preserve mandatory rights and lawful exceptions.
+
+## External resolution
+Individuals may retain access to courts, regulators or applicable consumer and privacy dispute mechanisms. [VERIFY: competent authorities, consumer mediation or alternative resolution where applicable, governing law and jurisdiction.] Nothing should waive non-waivable statutory rights.
 TEXT,
-    ],
-    'acceptable-use-policy'=>[
-        'title'=>'Acceptable Use Policy','category'=>'acceptable_use','summary'=>'Responsible use of the AI workspace and API.',
-        'body'=>"## Responsible use\nDo not use the service to harm, deceive, harass, unlawfully discriminate, compromise systems, expose confidential information, or infringe rights. Do not circumvent limits, access controls or provider restrictions. Do not use outputs for unlawful purposes.\n\n## Enforcement\nReport abuse through Support. [VERIFY: investigation process, proportionate enforcement, appeals and applicable law.]",
-    ],
-    'data-rights-policy'=>[
-        'title'=>'Privacy Rights and Data Requests','category'=>'data_rights','summary'=>'Request access, correction, deletion and other applicable rights.',
-        'body'=>"## Requests\nContact the operator through Support with the nature of your request. Do not include passwords or API keys. Verification may be required to protect your information.\n\n## Regional rights\n[VERIFY: rights and deadlines under applicable laws, including GDPR and UK GDPR where applicable, California and other applicable U.S. state laws, regional privacy rules, appeals, authorized agents and regulator contact.] Explain any lawful exceptions and how to submit an appeal. Do not promise an automated deletion or export feature that is not available.",
-    ],
-    'ai-transparency-policy'=>[
-        'title'=>'AI Transparency and Responsible AI','category'=>'ai_disclosure','summary'=>'AI interaction, models, limitations and human review.',
-        'body'=>"## AI interaction\nSamith AI generates content using configured machine-learning models. Model availability and routing may change. AI can make mistakes, fabricate details or produce biased and inappropriate content.\n\n## Human judgment\nReview outputs before relying on or distributing them. Disclose generated content when required by law or context. Do not use AI as sole decision maker in consequential situations without appropriate safeguards.\n\n## Governance\n[VERIFY: model inventory, provider practices, risk assessments, EU AI Act role and applicable disclosure obligations, reporting and human oversight.]",
-    ],
-    'data-retention-policy'=>[
-        'title'=>'Data Retention and Deletion','category'=>'retention','summary'=>'Retention of personal information, conversations and recovery copies.',
-        'body'=>"## Retention\nDifferent records have different operational and legal purposes. [VERIFY: periods for account data, chats, files, logs, support, backups, API usage and provider copies.] Limit access to recovery copies and document expiry.\n\n## Deletion\nAccount and chat actions do not necessarily delete all backup or external-provider copies immediately. [VERIFY: deletion procedure, backup expiry, exceptions, requests and proof of completion.]",
-    ],
-    'security-policy'=>[
-        'title'=>'Security and Incident Reporting','category'=>'security','summary'=>'Account security, incident response and vulnerability reports.',
-        'body'=>"## Security\nProtect your account and tokens. Report suspected compromise through Support; revoke exposed developer tokens. Do not send secrets in reports.\n\n## Incident handling\n[VERIFY: security contacts, incident response, monitoring, notification obligations, timelines and coordinated disclosure scope.] No platform can guarantee absolute security. Do not test systems without authorization.",
-    ],
-    'copyright-policy'=>[
-        'title'=>'Intellectual Property and Copyright','category'=>'copyright','summary'=>'Rights in submitted content, generated content and infringement reports.',
-        'body'=>"## Rights\nOnly submit material you have permission to use. Outputs may not be unique; independently verify rights, attribution and restrictions before reuse.\n\n## Reports\n[VERIFY: ownership/licensing terms, applicable takedown procedure, designated contact, counter-notice, repeat infringement process and regional requirements.]",
-    ],
-    'accessibility-policy'=>[
-        'title'=>'Accessibility Statement','category'=>'accessibility','summary'=>'Accessibility support and reporting barriers.',
-        'body'=>"## Access\nWe aim to make the website usable on different devices and with assistive technologies. Report barriers through Support and describe the affected page, task and technology.\n\n## Conformance\n[VERIFY: accessibility audit results, standard and version, known limitations, alternatives, response contact and update date.] Do not claim full conformance without evidence.",
-    ],
-    'children-and-age-policy'=>[
-        'title'=>'Children and Age Eligibility','category'=>'children','summary'=>'Age restrictions and protections for younger users.',
-        'body'=>"## Eligibility\n[VERIFY: minimum age, regional parental consent rules and how age eligibility is enforced.] Do not submit children's personal information without appropriate authorization.\n\n## Requests\nParents or guardians may contact the operator about a child's information. [VERIFY: applicable COPPA and other child privacy requirements, retention and deletion process.]",
-    ],
-    'international-transfers-policy'=>[
-        'title'=>'International Data Transfers','category'=>'transfers','summary'=>'Processing locations and cross-border safeguards.',
-        'body'=>"## Locations\nHosting, inference and optional integrations can involve processing in different countries. [VERIFY: actual locations, recipient roles, transfers and applicable safeguards, including agreements and assessments.]\n\n## Requests\nExplain how individuals can obtain information about relevant transfer mechanisms and safeguards.",
-    ],
-    'service-providers-policy'=>[
-        'title'=>'Service Providers and Subprocessors','category'=>'subprocessors','summary'=>'External service categories and data-processing relationships.',
-        'body'=>"## Providers\nThe system supports AI inference, object storage, CAPTCHA and social sign-in integrations. Configured providers may change. [VERIFY: actual active provider names, services, purposes, locations, roles, retention, onward transfers and contractual terms.]\n\n## Updates\n[VERIFY: notification and objection process for provider changes where applicable.]",
-    ],
-    'developer-api-policy'=>[
-        'title'=>'Developer API Policy','category'=>'developer','summary'=>'API credentials, quota use, integrations and developer responsibilities.',
-        'body'=>"## API access\nUse only authorized API keys. Keep credentials on trusted servers, revoke compromised keys, and comply with access scopes and rate limits. Do not expose keys in browser code.\n\n## Data and routing\nRespect end-user rights and disclose relevant processing. [VERIFY: token and request logging, data protection roles, provider terms, usage restrictions, support and billing conditions.]",
-    ],
-    'complaints-and-disputes'=>[
-        'title'=>'Complaints and Disputes','category'=>'complaints','summary'=>'How to report issues, request review and raise concerns.',
-        'body'=>"## Contact\nUse Support to provide a concise description and relevant non-sensitive details. [VERIFY: operator contact, response targets and escalation path.]\n\n## Independent resolution\n[VERIFY: applicable consumer, privacy and other dispute resolution mechanisms and competent authorities.] Mandatory statutory rights are not waived.",
-    ],
-    'consumer-and-billing-policy'=>[
-        'title'=>'Consumer, Billing and Refund Policy','category'=>'consumer','summary'=>'Conditional terms for paid functionality if offered.',
-        'body'=>"## Paid services\n[VERIFY: whether customers are charged, prices, currency, tax, renewal, cancellation, refunds and statutory withdrawal rights.] A configured paid inference provider does not itself mean that users have a paid subscription.\n\n## Changes and disputes\nDisclose charges before purchase, and provide a clear way to cancel and request support in accordance with applicable law.",
-    ],
-    'social-auth-policy'=>[
-        'title'=>'Social Sign-in Notice','category'=>'privacy','summary'=>'Information received when users choose a supported identity provider.',
-        'body'=>"## Social sign-in\nWhen enabled and chosen by the user, a supported identity provider may supply a verified email address, profile name and account identifier to authenticate the user. The service links an identity to an account only through an explicit authenticated process.\n\n## Choices\n[VERIFY: active providers, scopes, retention and revocation process.] Review the provider's own privacy notice. Use account settings to manage linked identities.",
-    ],
+'consumer-and-billing-policy'=><<<'TEXT'
+## Scope and paid offerings
+This draft applies only if user-facing paid functionality is offered. A paid inference provider configured by an administrator does not mean customers pay a subscription. [VERIFY: whether paid services exist, seller identity, territories, currency and applicable consumer law.]
+
+## Pre-purchase information
+Before purchase, disclose the service description, total price including taxes where required, billing period, usage limits, trial conditions, renewal and cancellation terms, technical requirements and contact details. Obtain clear agreement to payment obligations.
+
+## Billing and renewal
+[VERIFY: actual payment provider, accepted methods, billing schedule, invoices, renewal notices, trial conversion, price changes and failed payment handling.] Avoid storing complete payment card details unless appropriate safeguards and compliance are in place.
+
+## Cancellation and withdrawal
+Provide a clear cancellation mechanism and explain when service ends and whether usage or charges remain. [VERIFY: applicable cooling-off or withdrawal rights, digital service exceptions, consent requirements, prorating and cancellation timing.]
+
+## Refunds and disputes
+[VERIFY: refund eligibility, statutory remedies, processing times, support channel, charge dispute process and treatment of duplicate or unauthorized payments.] Mandatory consumer protections take precedence over inconsistent contract terms.
+
+## Changes, termination and records
+Give required notice of material price or contract changes; explain account and data handling if a paid plan ends. [VERIFY: notice mechanisms, record retention, legal jurisdiction and effective date.]
+TEXT,
+'social-auth-policy'=><<<'TEXT'
+## Optional sign-in
+When enabled, supported identity providers may be used to authenticate a user. Standard password access and optional provider availability depend on account and platform settings. [VERIFY: actual enabled providers, eligibility, available alternate sign-in and published provider notices.]
+
+## Data received
+A provider may supply an account identifier, name, verified email and other information permitted by the requested scopes. [VERIFY: actual scopes, fields, tokens received, storage, retention, refresh behavior and data sent to the provider.] Collect only what is required.
+
+## Account linking
+Linking an external identity should use an explicit authorized flow with appropriate verification. An email address alone should not be taken as proof of identity. [VERIFY: actual linking, collision prevention, state/redirect protection, unlinking and account recovery procedures.]
+
+## Choices and revocation
+Users can review authorized applications through the provider and manage linked identities through available account controls. Removing provider access may not delete records already held by Samith AI. [VERIFY: token revocation, unlink limitations, alternate login requirements and deletion process.]
+
+## Provider roles and transfers
+Providers operate under their own terms and privacy notices; their roles and processing locations depend on the integration. [VERIFY: contractual roles, international transfers, data request handling and provider links.]
+
+## Security and contact
+Report unexpected sign-in activity promptly without disclosing credentials or verification codes. [VERIFY: escalation contact, security procedures, effective date and notice of changes.]
+TEXT,
 ];
+
+foreach ($bodies as $slug=>$body) {
+    $templates[$slug]['body']=$body;
+}
+return $templates;

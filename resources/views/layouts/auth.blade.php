@@ -6,7 +6,9 @@
 <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
 <link rel="stylesheet" href="{{ asset('assets/ai-panel.css') }}?v={{ filemtime(public_path('assets/ai-panel.css')) }}">
 <link rel="stylesheet" href="{{ asset('assets/ai-auth.css') }}?v={{ filemtime(public_path('assets/ai-auth.css')) }}">
-<script defer src="{{ asset('assets/ai-panel.js') }}?v={{ filemtime(public_path('assets/ai-panel.js')) }}"></script></head>
+<script defer src="{{ asset('assets/ai-panel.js') }}?v={{ filemtime(public_path('assets/ai-panel.js')) }}"></script><link rel="stylesheet" href="{{ asset('assets/platform-toasts.css') }}?v={{ filemtime(public_path('assets/platform-toasts.css')) }}">
+<script defer src="{{ asset('assets/platform-toasts.js') }}?v={{ filemtime(public_path('assets/platform-toasts.js')) }}"></script>
+</head>
 <body class="ai-body auth-page">
 <main class="auth-stage">
     <section class="auth-dialog" aria-labelledby="auth-title">
@@ -15,8 +17,6 @@
                 <a class="auth-home-logo" href="{{ route('home') }}" aria-label="Samith AI"><img src="{{ \App\Services\SiteMedia::brandUrl('logo') }}" alt="Samith AI" width="64" height="64"></a>
                 <h1 id="auth-title">@yield('title')</h1>
             </div>
-            @if(session('success'))<p class="panel-notice" role="status">{{ session('success') }}</p>@endif
-            @if($errors->any())<div class="panel-notice panel-error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
             @yield('content')
             <div class="auth-utilities">
                 <details class="ai-entry-locales">
@@ -28,4 +28,5 @@
         </div>
     </section>
 </main>
+@include('components.platform-toasts')
 </body></html>

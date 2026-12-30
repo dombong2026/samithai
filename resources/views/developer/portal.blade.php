@@ -61,7 +61,7 @@
         <p>{{ __('developer.no_keys') }}</p>
     @else
     <div class="panel-table"><table>
-        <thead><tr><th>{{ __('developer.label') }}</th><th>{{ __('developer.api_key') }}</th><th>{{ __('developer.expiry') }}</th><th>{{ __('developer.requests') }}</th><th>{{ __('developer.last_used') }}</th><th>{{ __('developer.status') }}</th><th>{{ __('developer.revoke') }}</th></tr></thead>
+        <thead><tr><th>{{ __('developer.label') }}</th><th>{{ __('developer.api_key') }}</th><th>{{ __('developer.expiry') }}</th><th>{{ __('developer.requests') }}</th><th>{{ __('developer.last_used') }}</th><th>{{ __('developer.status') }}</th><th>{{ __('console.actions') }}</th></tr></thead>
         <tbody>
         @foreach($tokens as $token)
         @php($expired = \Illuminate\Support\Carbon::parse($token->expires_at)->isPast())
@@ -73,11 +73,11 @@
             <td>{{ $token->last_used_at ?? '—' }}</td>
             <td>{{ __($token->revoked_at ? 'developer.revoked' : ($expired ? 'developer.expired' : 'developer.active')) }}</td>
             <td>
-                @if(!$token->revoked_at && !$expired)
-                <form method="post" action="{{ route('developer.tokens.revoke', $token->id) }}">
+                @if(!$token->revoked_at && !$expired)<x-row-actions>
+                <form method="post" action="{{ route('developer.tokens.revoke', $token->id) }}" data-confirm="{{ __('console.revoke_confirm') }}">
                     @csrf @method('DELETE')
                     <button class="ai-secondary" type="submit" aria-label="{{ __('developer.revoke') }}: {{ $token->label }}">{{ __('developer.revoke') }}</button>
-                </form>
+                </form></x-row-actions>
                 @else — @endif
             </td>
         </tr>

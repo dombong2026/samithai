@@ -5,8 +5,12 @@
 <link rel="icon" href="{{ \App\Services\SiteMedia::brandUrl('favicon') }}">
 <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
 <link rel="stylesheet" href="{{ asset('assets/ai-panel.css') }}?v={{ filemtime(public_path('assets/ai-panel.css')) }}">
-<script defer src="{{ asset('assets/ai-panel.js') }}?v={{ filemtime(public_path('assets/ai-panel.js')) }}"></script></head>
-<body class="ai-body panel-body">
+<script defer src="{{ asset('assets/ai-panel.js') }}?v={{ filemtime(public_path('assets/ai-panel.js')) }}"></script><link rel="stylesheet" href="{{ asset('assets/platform-toasts.css') }}?v={{ filemtime(public_path('assets/platform-toasts.css')) }}">
+<script defer src="{{ asset('assets/platform-toasts.js') }}?v={{ filemtime(public_path('assets/platform-toasts.js')) }}"></script>
+<script defer src="{{ asset('assets/console.js') }}?v={{ filemtime(public_path('assets/console.js')) }}"></script>
+<link rel="stylesheet" href="{{ asset('assets/console.css') }}?v={{ filemtime(public_path('assets/console.css')) }}">
+</head>
+<body class="ai-body panel-body" @auth data-settings-until="{{ \App\Support\RecentAuthorization::until(request()) }}" @endauth>
 @php
     $panelContext = request()->routeIs('dashboard', 'dashboard.*') || (request()->routeIs('support.show') && auth()->user()?->isAdmin())
         ? 'admin' : (request()->routeIs('developer', 'developer.*') ? 'developer' : 'account');
@@ -18,8 +22,12 @@
         <nav class="panel-sections" aria-label="{{ __('ui.nav_sections') }}">
             @if($panelContext === 'admin')
                 <section class="panel-group">
+                    <h2>{{ __('ai.admin') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('dashboard.overview') }}" @if(request()->routeIs('dashboard','dashboard.overview')) aria-current="page" @endif><x-nav-icon name="dashboard"/> {{ __('console.overview') }}</a>
+                </section>
+                <section class="panel-group">
                     <h2>{{ __('ui.nav_people') }}</h2>
-                    <a class="panel-nav-link" href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard','dashboard.users')) aria-current="page" @endif><x-nav-icon name="account"/> {{ __('ui.users') }}</a>
+                    <a class="panel-nav-link" href="{{ route('dashboard.users') }}" @if(request()->routeIs('dashboard.users')) aria-current="page" @endif><x-nav-icon name="account"/> {{ __('ui.users') }}</a>
                 </section>
                 <section class="panel-group">
                     <h2>{{ __('providers.title') }}</h2>
@@ -49,6 +57,7 @@
                 @endif
                 <section class="panel-group">
                     <h2>{{ __('ui.nav_support') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('dashboard.contact.index') }}" @if(request()->routeIs('dashboard.contact.*')) aria-current="page" @endif><x-nav-icon name="mail"/> {{ __('public_site.contact_inbox') }}</a>
                     <a class="panel-nav-link" href="{{ route('dashboard.support') }}" @if(request()->routeIs('dashboard.support','support.show')) aria-current="page" @endif><x-nav-icon name="support"/> {{ __('ui.tickets') }}</a>
                 </section>
             @elseif($panelContext === 'developer')
@@ -110,27 +119,6 @@
 @endauth
 <main class="panel-main @yield('width','panel-narrow')">
 <h1>@yield('title')</h1>
-@if($panelContext==='admin' && auth()->check())
-    @if(session('success') || $errors->any())
-        <div class="panel-toasts">
-            @if(session('success'))
-                <div class="panel-notice panel-toast panel-toast-success" role="status">
-                    <x-nav-icon name="check"/><div>{{ session('success') }}</div>
-                    <button type="button" class="panel-toast-close" data-panel-toast-close aria-label="{{ __('site.dismiss') }}"><x-nav-icon name="close"/></button>
-                </div>
-            @endif
-            @if($errors->any())
-                <div class="panel-notice panel-error panel-toast panel-toast-error" role="alert">
-                    <div><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
-                    <button type="button" class="panel-toast-close" data-panel-toast-close aria-label="{{ __('site.dismiss') }}"><x-nav-icon name="close"/></button>
-                </div>
-            @endif
-        </div>
-    @endif
-@else
-    @if(session('success'))<p class="panel-notice" role="status">{{ session('success') }}</p>@endif
-@if($errors->any())<div class="panel-notice panel-error" role="alert"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-@endif
 @yield('content')
 </main><footer class="panel-footer">Samith AI v0.0.1 · <a href="https://tonsamith.com" rel="noopener">Ton Samith</a></footer>
 
@@ -138,4 +126,17 @@
     </div>
 </div>
 @endauth
+@include('components.platform-toasts')
+@if(auth()->check() && request()->routeIs('dashboard.settings.platform','dashboard.settings.smtp','dashboard.ai-providers'))
+<dialog class="panel-session-dialog" id="settings-confirm-dialog" aria-labelledby="settings-confirm-title">
+    <form method="post" action="{{ route('account.confirm.settings') }}" class="panel-form" id="settings-confirm-form" data-failure="{{ __('console.confirm_failed') }}" data-expired="{{ __('console.session_expired') }}">
+        @csrf
+        <h2 id="settings-confirm-title">{{ __('console.confirm_identity') }}</h2>
+        <p class="panel-hint">{{ __('console.reconfirm') }}</p>
+        <label for="settings-confirm-password">{{ __('ui.current_password') }}</label><input type="password" name="current_password" id="settings-confirm-password" required autocomplete="current-password">
+        <p role="alert" class="panel-hint" data-confirm-error hidden></p>
+        <div class="panel-form-row"><button class="ai-send" type="submit">{{ __('console.confirm') }}</button><button class="ai-secondary" type="button" data-confirm-cancel>{{ __('console.cancel') }}</button></div>
+    </form>
+</dialog>
+@endif
 </body></html>

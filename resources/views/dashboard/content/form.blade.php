@@ -30,8 +30,18 @@
     <label for="site-summary">{{ __('site.summary') }}</label>
     <textarea id="site-summary" name="summary" rows="3" maxlength="500">{{ old('summary',$item->summary) }}</textarea>
     <label for="site-body">{{ __('site.body') }}</label>
-    <textarea id="site-body" name="body" rows="18" required maxlength="100000">{{ old('body',$item->body) }}</textarea>
-    <p class="panel-hint">{{ __('site.markdown_hint') }}</p>
+    <div class="content-editor" data-editor data-preview-url="{{ route('dashboard.content.preview') }}" data-error="{{ __('console.preview_empty') }}">
+        <div class="editor-tabs"><button type="button" class="ai-secondary" data-editor-source aria-pressed="true">{{ __('console.source') }}</button><button type="button" class="ai-secondary" data-editor-preview aria-pressed="false">{{ __('console.preview') }}</button><span data-editor-count></span></div>
+        <div class="editor-toolbar" role="group" aria-label="{{ __('console.editor') }}">
+            @foreach(['heading'=>'H2','subheading'=>'H3','bold'=>'B','italic'=>'I','bullet'=>'•','numbered'=>'1.','quote'=>'“','code'=>'</>','table'=>'▦','divider'=>'—','link'=>'↗','undo'=>'↶','redo'=>'↷'] as $action=>$symbol)
+            <button type="button" data-editor-action="{{ $action }}" title="{{ __('console.'.$action) }}" aria-label="{{ __('console.'.$action) }}">{{ $symbol }}</button>
+            @endforeach
+        </div>
+        <div class="editor-link" hidden><input type="url" data-link-url placeholder="https://" aria-label="{{ __('console.link_url') }}"><input type="text" data-link-text aria-label="{{ __('console.link_text') }}" placeholder="{{ __('console.link_text') }}"><button type="button" class="ai-secondary" data-link-insert>{{ __('console.insert') }}</button></div>
+        <textarea id="site-body" name="body" rows="18" required maxlength="100000">{{ old('body',$item->body) }}</textarea>
+        <div class="editor-preview" data-preview-output hidden></div>
+    </div>
+    <p class="panel-hint">{{ __('console.editor_note') }}</p>
     <div class="panel-form-row">
         <button class="ai-send" name="action" value="publish" type="submit">{{ __('site.publish') }}</button>
         <button class="ai-secondary" name="action" value="draft" type="submit">{{ $item->status==='published'?__('site.unpublish_draft'):__('site.save_draft') }}</button>
@@ -54,7 +64,7 @@
     @empty<p>{{ __('site.empty_versions') }}</p>@endforelse
     {{ $versions->links('pagination::simple-bootstrap-5') }}
     @if($item->status!=='archived')
-        <form method="post" action="{{ route('dashboard.content.archive',[$kind,$item->id]) }}">@csrf @method('DELETE')
+        <form method="post" action="{{ route('dashboard.content.archive',[$kind,$item->id]) }}" data-confirm="{{ __('console.archive_confirm') }}">@csrf @method('DELETE')
             <button class="ai-secondary ai-danger" type="submit">{{ __('site.archive') }}</button>
         </form>
     @endif

@@ -25,6 +25,7 @@ final class SmtpSettingsController extends Controller
 
     public function save(Request $request,SmtpSettings $smtp)
     {
+        \App\Support\RecentAuthorization::require($request);
         if (is_string($request->input('smtp_host'))) $request->merge(['smtp_host'=>strtolower(trim($request->input('smtp_host')))]);
         $data=$request->validate([
             'smtp_host'=>['required','string','max:253','regex:'.SmtpTransportFactory::HOST_PATTERN],
@@ -34,7 +35,6 @@ final class SmtpSettingsController extends Controller
             'smtp_password'=>['nullable','string','max:2048','regex:/^[^\x00-\x1f\x7f]+$/D','required_with:smtp_username'],
             'smtp_from_address'=>['required','string','email:rfc','max:190'],
             'smtp_from_name'=>['required','string','max:100','regex:/^[^\x00-\x1f\x7f]+$/D'],
-            'current_password'=>['required','current_password'],
         ]);
         if (!MailDelivery::validSender($data['smtp_from_address'])) {
             throw ValidationException::withMessages(['smtp_from_address'=>__('smtp.sender_invalid')]);
@@ -50,7 +50,7 @@ final class SmtpSettingsController extends Controller
 
     public function test(Request $request,SmtpSettings $smtp,SmtpTransportFactory $factory)
     {
-        $request->validate(['current_password'=>['required','current_password']]);
+        \App\Support\RecentAuthorization::require($request);
         $ok=$smtp->test($request->user()->id,$request->user()->email,$factory);
         AuditTrail::record($request,'platform.smtp.test',null,['success'=>$ok]);
         $response=redirect()->route('dashboard.settings.smtp');
@@ -59,7 +59,8 @@ final class SmtpSettingsController extends Controller
 
     public function activate(Request $request,SmtpSettings $smtp)
     {
-        $request->validate(['received'=>['required','accepted'],'current_password'=>['required','current_password']]);
+        \App\Support\RecentAuthorization::require($request);
+        $request->validate(['received'=>['required','accepted']]);
         $smtp->activate($request->user()->id);
         AuditTrail::record($request,'platform.smtp.activate');
         return redirect()->route('dashboard.settings.smtp')->with('success',__('smtp.activated'));
@@ -67,7 +68,7 @@ final class SmtpSettingsController extends Controller
 
     public function disable(Request $request,SmtpSettings $smtp)
     {
-        $request->validate(['current_password'=>['required','current_password']]);
+        \App\Support\RecentAuthorization::require($request);
         $smtp->disable();
         AuditTrail::record($request,'platform.smtp.disable');
         return redirect()->route('dashboard.settings.smtp')->with('success',__('smtp.disabled'));
@@ -75,7 +76,8 @@ final class SmtpSettingsController extends Controller
 
     public function clear(Request $request,SmtpSettings $smtp)
     {
-        $request->validate(['confirm_clear'=>['required','accepted'],'current_password'=>['required','current_password']]);
+        \App\Support\RecentAuthorization::require($request);
+        $request->validate(['confirm_clear'=>['required','accepted']]);
         $smtp->clear();
         AuditTrail::record($request,'platform.smtp.clear');
         return redirect()->route('dashboard.settings.smtp')->with('success',__('smtp.cleared'));

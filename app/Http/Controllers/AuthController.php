@@ -43,6 +43,7 @@ class AuthController extends Controller
         }
 
         $request->session()->regenerate();
+        \App\Support\RecentAuthorization::remember($request);
         AuditTrail::record($request,'auth.login',$request->user());
 
         return redirect()->intended(route('home'))
@@ -66,6 +67,7 @@ class AuthController extends Controller
         ]);
         Auth::login($user);
         $request->session()->regenerate();
+        \App\Support\RecentAuthorization::remember($request);
         AuditTrail::record($request,'auth.register',$user);
         if (MailDelivery::permitted()) {
             MailDelivery::send(fn()=>$user->sendEmailVerificationNotification());

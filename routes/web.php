@@ -49,6 +49,9 @@ Route::post('/posts/{content}/feedback', [\App\Http\Controllers\PublicContentCon
 Route::get('/auth/social/{provider}/callback', [\App\Http\Controllers\SocialAuthController::class,'callback'])->whereIn('provider',['google','github'])->middleware('throttle:15,1')->name('social.callback');
 
 Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', \App\Http\Middleware\RequireAdministrator::class])->group(function (): void {
+    Route::get('/overview', [\App\Http\Controllers\Dashboard\OverviewController::class,'index'])->name('overview');
+    Route::get('/overview/data', [\App\Http\Controllers\Dashboard\OverviewController::class,'data'])->middleware('throttle:10,1')->name('overview.data');
+    Route::post('/content-preview', [\App\Http\Controllers\Dashboard\SiteContentController::class,'preview'])->middleware('throttle:30,1')->name('content.preview');
     Route::get('/settings/{section}', [\App\Http\Controllers\Dashboard\PlatformSettingsController::class,'show'])->whereIn('section',['basic','security','auth','social-auth'])->name('settings.platform');
     Route::put('/settings/basic/{asset}', [\App\Http\Controllers\Dashboard\PlatformSettingsController::class,'brand'])->whereIn('asset',['logo','favicon'])->middleware('throttle:10,1')->name('settings.brand.save');
     Route::put('/settings/auth', [\App\Http\Controllers\Dashboard\PlatformSettingsController::class,'auth'])->middleware('throttle:10,1')->name('settings.auth.save');
@@ -103,6 +106,7 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware('auth')->group(function (): void {
+    Route::post('/account/confirm-settings', [\App\Http\Controllers\SettingsAuthorizationController::class,'confirm'])->middleware('throttle:5,1,settings-confirm')->name('account.confirm.settings');
     Route::post('/account/social/link', [\App\Http\Controllers\SocialAuthController::class,'link'])->middleware('throttle:5,1')->name('social.link');
     Route::delete('/account/social/{provider}', [\App\Http\Controllers\SocialAuthController::class,'unlink'])->whereIn('provider',['google','github'])->middleware('throttle:5,1')->name('social.unlink');
     Route::get('/email/verify', [AuthSecurityController::class, 'notice'])->name('verification.notice');
@@ -130,7 +134,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/account/settings', [AccountController::class, 'settings'])->name('account.settings');
     Route::put('/account/settings', [AccountController::class, 'saveSettings'])->middleware('throttle:8,1')->name('account.settings.update');
     Route::put('/account/password', [AccountController::class, 'changePassword'])->middleware('throttle:5,1')->name('account.password.update');
-    Route::get('/dashboard', [UsersController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [\App\Http\Controllers\Dashboard\OverviewController::class, 'index'])->middleware(\App\Http\Middleware\RequireAdministrator::class)->name('dashboard');
     Route::get('/dashboard/users', [UsersController::class, 'index'])->name('dashboard.users');
     Route::put('/dashboard/users/{user}/role', [UsersController::class, 'role'])->middleware('throttle:10,1')->name('dashboard.users.role');
     Route::prefix('account/ai')->name('ai.')->middleware(\App\Http\Middleware\RequireVerifiedEmailWhenEnabled::class)->group(function (): void {

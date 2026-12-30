@@ -8,7 +8,7 @@
     <h2>{{ __('providers.routing') }}</h2>
     <p class="panel-hint">{{ __('providers.cap_notice') }}</p>
     <p>{{ __('providers.used_today', ['used' => $used_today, 'limit' => $daily_limit]) }}</p>
-    <form class="panel-form" action="{{ route('dashboard.ai-providers.policy') }}" method="post">
+    <form class="panel-form" data-recent-auth action="{{ route('dashboard.ai-providers.policy') }}" method="post">
         @csrf @method('PUT')
         <label for="routing-enabled">{{ __('providers.routing') }}</label>
         <select id="routing-enabled" name="routing_enabled"><option value="0" @selected(!$routing_enabled)>{{ __('providers.off') }}</option><option value="1" @selected($routing_enabled)>{{ __('providers.on') }}</option></select>
@@ -17,8 +17,6 @@
         <label for="daily-paid-limit">{{ __('providers.daily_limit') }}</label>
         <input id="daily-paid-limit" name="daily_paid_limit" type="number" min="0" max="500" value="{{ $daily_limit }}" required>
         <label class="panel-check"><input type="checkbox" name="billing_ack" value="1" @checked($billing_ack)>{{ __('providers.billing_ack') }}</label>
-        <label for="policy-password">{{ __('ui.current_password') }}</label>
-        <input id="policy-password" name="current_password" type="password" autocomplete="current-password" required>
         <button type="submit" class="ai-send">{{ __('providers.save') }}</button>
     </form>
 </section>
@@ -31,7 +29,7 @@
     @continue($spec['tier'] !== $tier)
     <details class="panel-card">
         <summary><strong>{{ $spec['label'] }}</strong> · {{ $spec['enabled'] ? __('providers.on') : __('providers.off') }} · {{ $spec['has_key'] ? __('providers.key_saved') : __('providers.no_key') }}</summary>
-        <form class="panel-form" action="{{ route('dashboard.ai-providers.update', $slot) }}" method="post" autocomplete="off">
+        <form class="panel-form" data-recent-auth action="{{ route('dashboard.ai-providers.update', $slot) }}" method="post" autocomplete="off">
             @csrf @method('PUT')
             <label for="{{ $slot }}-key">{{ __('providers.api_key') }}</label>
             <input id="{{ $slot }}-key" name="api_key" type="password" autocomplete="new-password" spellcheck="false" maxlength="4096" placeholder="{{ __('providers.keep_key') }}">
@@ -49,8 +47,6 @@
             <select id="{{ $slot }}-verified" name="verified"><option value="0" @selected(!$spec['verified'])>{{ __('providers.no') }}</option><option value="1" @selected($spec['verified'])>{{ __('providers.yes') }}</option></select>
             <label for="{{ $slot }}-enabled">{{ __('providers.status') }}</label>
             <select id="{{ $slot }}-enabled" name="enabled"><option value="0" @selected(!$spec['enabled'])>{{ __('providers.off') }}</option><option value="1" @selected($spec['enabled'])>{{ __('providers.on') }}</option></select>
-            <label for="{{ $slot }}-password">{{ __('ui.current_password') }}</label>
-            <input id="{{ $slot }}-password" name="current_password" type="password" autocomplete="current-password" required>
             <button type="submit" class="ai-send">{{ __('providers.save') }}</button>
         </form>
     </details>

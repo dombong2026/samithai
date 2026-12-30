@@ -51,6 +51,7 @@ class AccountController extends Controller
             return back()->withErrors(['current_password' => 'The current password is incorrect.']);
         }
         $request->user()->forceFill(['password' => $data['password'], 'remember_token' => Str::random(60)])->save();
+        $request->session()->forget('settings_authorization');
         AuditTrail::record($request,'account.password.update',$request->user());
 
         return back()->with('success', 'Password changed successfully.');
