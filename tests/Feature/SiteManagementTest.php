@@ -57,6 +57,9 @@ final class SiteManagementTest extends TestCase
         $this->post('/dashboard/pages',['title'=>'No'])->assertForbidden();
         $this->put('/dashboard/settings/storage/r2',[])->assertForbidden();
         $this->post('/dashboard/settings/storage/r2/test')->assertForbidden();
+        $this->get('/dashboard/settings/storage/files')->assertForbidden();
+        $this->put('/dashboard/settings/captcha/turnstile',[])->assertForbidden();
+        $this->put('/dashboard/settings/captcha/policy',['provider'=>'none'])->assertForbidden();
         $this->actingAs($this->admin());
         foreach (['/dashboard/settings/storage','/dashboard/settings/captcha','/dashboard/policies/create','/dashboard/pages/create','/dashboard/posts/create'] as $path) {
             $this->get($path)->assertOk();
@@ -204,41 +207,47 @@ final class SiteManagementTest extends TestCase
     {
         $admin=$this->admin();
         $this->actingAs($admin);
-        $form=['current_password'=>'test-password-for-settings','site_key'=>'site-demo','captcha_secret'=>'secret-demo'];
+        $form=['site_key'=>'site-demo','captcha_secret'=>'secret-demo'];
         $this->put('/dashboard/settings/captcha/turnstile',$form)->assertRedirect()->assertSessionHasNoErrors();
-        $this->get('/dashboard/settings/captcha')->assertOk()->assertDontSee('secret-demo');
-        $params=['current_password'=>'test-password-for-settings','provider'=>'turnstile'];
+        $this->get('/dashboard/settings/captcha')->assertOk()->assertDontSee('secret-demo')->assertSee('data-captcha-provider="turnstile"',false);
+        $this->get('/dashboard/settings/captcha?configure=turnstile')->assertOk()->assertDontSee('name="current_password"',false)->assertDontSee('secret-demo');
+        $params=['provider'=>'turnstile'];
         $this->put('/dashboard/settings/captcha/policy',$params)->assertSessionHasErrors('captcha');
         Http::fake(['https://challenges.cloudflare.com/turnstile/v0/siteverify'=>Http::sequence()
             ->push(['success'=>true,'hostname'=>'other.example','action'=>'auth'])
+            ->push(['success'=>true,'hostname'=>'samithai.com','action'=>'auth'])
             ->push(['success'=>true,'hostname'=>'samithai.com','action'=>'auth'])
             ->push(['success'=>false])]);
         $params['cf-turnstile-response']='test-token';
         $this->put('/dashboard/settings/captcha/policy',$params)->assertSessionHasErrors('captcha');
         $this->assertSame([],app(SiteIntegrations::class)->activeCaptcha());
+        $this->put('/dashboard/settings/captcha/policy',[...$params,'intent'=>'test'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame([],app(SiteIntegrations::class)->activeCaptcha());
+        $this->assertTrue(app(SiteIntegrations::class)->read('turnstile')['test_result']['ok']);
         $this->put('/dashboard/settings/captcha/policy',$params)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('turnstile',app(SiteIntegrations::class)->activeCaptcha()['provider']);
+        $this->put('/dashboard/settings/captcha/turnstile',['site_key'=>'different'])->assertSessionHasErrors('captcha');
         $this->post('/logout')->assertRedirect();
         $this->get('/login')->assertOk()->assertSee('cf-turnstile',false);
         $this->post('/login',['email'=>$admin->email,'password'=>'test-password-for-settings'])->assertSessionHasErrors('captcha');
         $this->post('/login',['email'=>$admin->email,'password'=>'test-password-for-settings','cf-turnstile-response'=>'test-token'])->assertSessionHasErrors('captcha');
         $this->assertGuest();
         $this->assertNull(session()->getOldInput('cf-turnstile-response'));
-        $this->actingAs($admin)->put('/dashboard/settings/captcha/policy',['current_password'=>'test-password-for-settings','provider'=>'none'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAs($admin)->put('/dashboard/settings/captcha/policy',['provider'=>'none','confirm_disable'=>1])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame([],app(SiteIntegrations::class)->activeCaptcha());
     }
     public function test_google_recaptcha_is_verified_on_login_and_secrets_are_not_flashed(): void
     {
         $admin=$this->admin();
         $this->actingAs($admin);
-        $this->put('/dashboard/settings/captcha/recaptcha',['current_password'=>'wrong','site_key'=>'site-test','captcha_secret'=>'sensitive-demo'])->assertSessionHasErrors('current_password');
+        $this->put('/dashboard/settings/captcha/recaptcha',['site_key'=>'invalid site key','captcha_secret'=>'sensitive-demo'])->assertSessionHasErrors('site_key');
         $this->assertNull(session()->getOldInput('captcha_secret'));
-        $this->put('/dashboard/settings/captcha/recaptcha',['current_password'=>'test-password-for-settings','site_key'=>'site-test','captcha_secret'=>'sensitive-demo'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->put('/dashboard/settings/captcha/recaptcha',['site_key'=>'site-test','captcha_secret'=>'sensitive-demo'])->assertRedirect()->assertSessionHasNoErrors();
         Http::fake(['https://www.google.com/recaptcha/api/siteverify'=>Http::sequence()
             ->push(['success'=>true,'hostname'=>'samithai.com'])
             ->push(['success'=>true,'hostname'=>'samithai.com'])]);
-        $this->get('/dashboard/settings/captcha/recaptcha/activate')->assertOk()->assertSee('g-recaptcha',false)->assertDontSee('sensitive-demo');
-        $this->put('/dashboard/settings/captcha/policy',['current_password'=>'test-password-for-settings','provider'=>'recaptcha','g-recaptcha-response'=>'test-token'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->get('/dashboard/settings/captcha/recaptcha/activate')->assertOk()->assertSee('g-recaptcha',false)->assertDontSee('sensitive-demo')->assertDontSee('name="current_password"',false);
+        $this->put('/dashboard/settings/captcha/policy',['provider'=>'recaptcha','g-recaptcha-response'=>'test-token'])->assertRedirect()->assertSessionHasNoErrors();
         $this->post('/logout')->assertRedirect();
         $this->get('/login')->assertOk()->assertSee('g-recaptcha',false);
         $this->post('/login',['email'=>$admin->email,'password'=>'test-password-for-settings','g-recaptcha-response'=>'test-token'])->assertRedirect();

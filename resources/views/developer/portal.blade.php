@@ -102,5 +102,13 @@
     <p>{{ __('developer.task_example_note') }}</p>
     <pre><code>{"model":"APPROVED_MODEL","messages":[{"role":"user","content":"The library opens at 8 a.m."}],"task":{"kind":"translator","primary":"en","secondary":"km"}}</code></pre>
     <p>{{ __('developer.limits') }}</p>
+    <h3>{{ __('site.files') }}</h3>
+    <p>{{ __('site.files_api_hint') }}</p>
+    <p><code>GET {{ url('/api/v1/capabilities') }}</code></p>
+    <p><code>GET {{ url('/api/v1/files') }}</code></p>
+    <p><code>POST {{ url('/api/v1/files') }}</code> · multipart/form-data (file)</p>
+    <p><code>GET {{ url('/api/v1/files') }}/FILE_ID</code></p>
+    <p><code>GET {{ url('/api/v1/files') }}/FILE_ID/download</code></p>
+    <p><code>DELETE {{ url('/api/v1/files') }}/FILE_ID</code></p>
 </section>
 @endsection

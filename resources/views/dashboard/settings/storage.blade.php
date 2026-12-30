@@ -2,7 +2,10 @@
 @section('title',__('site.storage'))
 @section('width','panel-wide')
 @section('content')
-<p class="storage-intro">{{ __('site.storage_intro') }}</p>
+<div class="storage-overview-heading">
+    <p class="storage-intro">{{ __('site.storage_intro') }}</p>
+    <a class="ai-secondary" href="{{ route('dashboard.settings.files.index') }}"><x-nav-icon name="pages"/> {{ __('site.files') }}</a>
+</div>
 <div class="storage-grid">
     @foreach(\App\Services\SiteIntegrations::STORAGE as $slot=>$label)
     @php

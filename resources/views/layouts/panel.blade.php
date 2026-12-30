@@ -27,7 +27,7 @@
                 </section>
                 <section class="panel-group">
                     <h2>{{ __('site.settings') }}</h2>
-                    <a class="panel-nav-link" href="{{ route('dashboard.settings.storage') }}" @if(request()->routeIs('dashboard.settings.storage')) aria-current="page" @endif><x-nav-icon name="key"/> {{ __('site.storage') }}</a>
+                    <a class="panel-nav-link" href="{{ route('dashboard.settings.storage') }}" @if(request()->routeIs('dashboard.settings.storage','dashboard.settings.files.*')) aria-current="page" @endif><x-nav-icon name="key"/> {{ __('site.storage') }}</a>
                     <a class="panel-nav-link" href="{{ route('dashboard.settings.captcha') }}" @if(request()->routeIs('dashboard.settings.captcha','dashboard.settings.captcha.activate')) aria-current="page" @endif><x-nav-icon name="policies"/> {{ __('site.captcha') }}</a>
                 </section>
                 @foreach(\App\Models\SiteContent::KINDS as $kind)
