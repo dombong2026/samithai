@@ -22,7 +22,7 @@ final class AiWorkspaceController extends Controller
     public function home()
     {
         if (auth()->check() && config('ai_workspace.enabled') === true) {
-            if (config('samith.require_verified_email') && !auth()->user()->hasVerifiedEmail()) {
+            if (\App\Services\PlatformSettings::emailVerification() && !auth()->user()->hasVerifiedEmail()) {
                 return redirect()->route('verification.notice');
             }
             return $this->index();

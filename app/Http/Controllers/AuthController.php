@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\PlatformSettings;
 use App\Support\AuditTrail;
 use App\Support\MailDelivery;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ class AuthController extends Controller
 
     public function registerForm(): View
     {
+        abort_unless(PlatformSettings::auth('registration') && PlatformSettings::auth('public_login'),404);
         return view('auth.register');
     }
 
@@ -30,10 +32,13 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
             'remember' => ['sometimes', 'boolean'],
         ]);
-        if (! Auth::attempt([
+        $credentials=[
             'email' => strtolower(trim($data['email'])),
             'password' => $data['password'],
-        ], (bool) ($data['remember'] ?? false))) {
+        ];
+        // Keep a password-only administrator recovery path when public sign-in is disabled.
+        if (!PlatformSettings::auth('public_login')) $credentials['role']='admin';
+        if (!Auth::attempt($credentials, (bool) ($data['remember'] ?? false))) {
             return back()->withErrors(['email' => 'The email address or password is incorrect.'])->onlyInput('email');
         }
 
@@ -46,11 +51,12 @@ class AuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        abort_unless(PlatformSettings::auth('registration') && PlatformSettings::auth('public_login'),404);
         if (is_string($request->input('email'))) $request->merge(['email'=>strtolower(trim($request->input('email')))]);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()],
+            'password' => ['required', 'confirmed', Password::min(PlatformSettings::passwordMin())->letters()->numbers()],
         ]);
 
         $user = User::create([

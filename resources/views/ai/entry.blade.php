@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="robots" content="index,follow">
     <meta name="description" content="{{ __('webui.intro') }}">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" href="{{ \App\Services\SiteMedia::brandUrl('favicon') }}">
     <title>{{ __('webui.page_title') }} — Samith AI</title>
     <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
     <script defer src="{{ asset('assets/ai-entry.js') }}?v={{ filemtime(public_path('assets/ai-entry.js')) }}"></script>
@@ -14,7 +14,7 @@
     @php($tools = ['assistant'=>'spark','writer'=>'edit','developer'=>'pages','translator'=>'language','document'=>'pages'])
     <div class="ai-shell" data-shell>
         <aside id="ai-sidebar" class="ai-sidebar" aria-label="{{ __('ai.navigation') }}">
-            <a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><img src="{{ asset('logo.svg') }}" width="40" height="40" alt=""></span><span>Samith AI</span></a>
+            <a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><img src="{{ \App\Services\SiteMedia::brandUrl('logo') }}" width="40" height="40" alt=""></span><span>Samith AI</span></a>
             <button type="button" class="ai-new-chat" id="ai-new-chat"><x-nav-icon name="plus"/> {{ __('ai.new_chat') }}</button>
             <section class="ai-history" aria-labelledby="entry-history-heading">
                 <div class="ai-history-heading"><h2 id="entry-history-heading">{{ __('ai.history') }}</h2></div>
@@ -30,13 +30,13 @@
                     <form action="{{ route('logout') }}" method="post">@csrf<button class="ai-logout" type="submit"><x-nav-icon name="logout"/> {{ __('ai.sign_out') }}</button></form>
                 @else
                     <a class="ai-logout" href="{{ route('login') }}"><x-nav-icon name="account"/> {{ __('ui.login') }}</a>
-                    <a class="ai-logout" href="{{ route('register') }}"><x-nav-icon name="plus"/> {{ __('ui.register') }}</a>
+                    @if(\App\Services\PlatformSettings::auth('registration') && \App\Services\PlatformSettings::auth('public_login'))<a class="ai-logout" href="{{ route('register') }}"><x-nav-icon name="plus"/> {{ __('ui.register') }}</a>@endif
                 @endauth
                 <h2 class="ai-nav-heading">{{ __('ai.nav_help') }}</h2>
                 <a class="ai-account" href="{{ route('support.center') }}"><x-nav-icon name="support"/><span>{{ __('ui.support') }}</span></a>
                 <a class="ai-account" href="{{ route('privacy') }}"><x-nav-icon name="policies"/><span>{{ __('ui.privacy') }}</span></a>
                         @foreach(['policies','pages','posts'] as $kind)
-                        <a class="ai-account" href="{{ route('site.index',[app()->getLocale(),$kind]) }}"><x-nav-icon name="pages"/><span>{{ __('site.public_'.$kind) }}</span></a>
+                        <a class="ai-account" href="{{ route($kind.'.index') }}"><x-nav-icon name="pages"/><span>{{ __('site.public_'.$kind) }}</span></a>
                         @endforeach
                 <details class="ai-entry-locales"><summary><x-nav-icon name="language"/> {{ config('samith.locales.'.app()->getLocale(), 'English') }}</summary>
                     <div>@foreach(config('samith.locales') as $code => $name)<a href="{{ route('language.switch',$code) }}" lang="{{ $code }}" @if(app()->getLocale()===$code) aria-current="true" @endif>{{ $name }}</a>@endforeach</div>
@@ -61,7 +61,7 @@
             <section id="ai-tools" class="ai-chat ai-entry-chat" aria-label="{{ __('ai.workspace') }}">
                 <div class="ai-content">
                     <section class="ai-welcome" aria-labelledby="entry-heading">
-                        <div class="ai-hero-mark"><img src="{{ asset('logo.svg') }}" width="64" height="64" alt=""></div>
+                        <div class="ai-hero-mark"><img src="{{ \App\Services\SiteMedia::brandUrl('logo') }}" width="64" height="64" alt=""></div>
                         <h1 id="entry-heading">{{ __('ai.greeting') }}</h1>
                         <p id="entry-description">{{ __('webui.tools.assistant') }}</p>
                         <div class="ai-starters">
@@ -75,7 +75,7 @@
                             @else
                                 <strong>{{ __('webui.signin_required') }}</strong><p>{{ __('webui.history_signin') }}</p>
                             @endif
-                            @guest<div class="ai-entry-login-buttons"><a class="ai-send" href="{{ route('login') }}">{{ __('ui.login') }}</a><a class="ai-secondary" href="{{ route('register') }}">{{ __('ui.register') }}</a></div>@endguest
+                            @guest<div class="ai-entry-login-buttons"><a class="ai-send" href="{{ route('login') }}">{{ __('ui.login') }}</a>@if(\App\Services\PlatformSettings::auth('registration') && \App\Services\PlatformSettings::auth('public_login'))<a class="ai-secondary" href="{{ route('register') }}">{{ __('ui.register') }}</a>@endif</div>@endguest
                         </div>
                     </section>
                 </div>

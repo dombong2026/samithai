@@ -83,4 +83,13 @@ return [
     'files_deleted'=>'File deleted.',
     'files_api_hint'=>'Use the same bearer credential to list, upload, download and delete your own files. Uploads require administrator opt-in. Files are private storage objects; they are not automatically included in AI prompts. Limits: 5 MiB per file, 20 files per account.',
     'captcha_confirm_disable'=>'I want to disable the application CAPTCHA.',
+    'category_security'=>'Security and incident reporting',
+    'category_copyright'=>'Copyright and intellectual property',
+    'category_accessibility'=>'Accessibility',
+    'category_children'=>'Children and age eligibility',
+    'category_transfers'=>'International transfers',
+    'category_subprocessors'=>'Service providers and subprocessors',
+    'category_developer'=>'Developer API',
+    'category_complaints'=>'Complaints and disputes',
+    'category_consumer'=>'Consumer, billing and refunds',
 ];

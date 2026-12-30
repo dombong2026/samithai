@@ -5,7 +5,7 @@
 <a href="{{ route('dashboard.content.index',$kind) }}">{{ __('site.all_'.$kind) }}</a>
 @if($kind==='policies')<p class="panel-hint">{{ __('site.policy_notice') }}</p>@endif
 <section class="panel-card">
-<form method="post" class="panel-form site-content-form" action="{{ $item->exists ? route('dashboard.content.update',[$kind,$item->id]) : route('dashboard.content.store',$kind) }}">
+<form method="post" enctype="multipart/form-data" class="panel-form site-content-form" action="{{ $item->exists ? route('dashboard.content.update',[$kind,$item->id]) : route('dashboard.content.store',$kind) }}">
     @csrf @if($item->exists) @method('PUT') @endif
     <input type="hidden" name="revision" value="{{ $item->revision??0 }}">
     <label for="site-title">{{ __('site.title') }}</label>
@@ -22,6 +22,11 @@
         <label for="policy-effective">{{ __('site.effective_date') }}</label>
         <input id="policy-effective" name="effective_date" type="date" value="{{ old('effective_date',$item->effective_date?->format('Y-m-d')) }}">
     @endif
+    @if($kind==='posts')
+    <label for="post-category">{{ __('platform.post_category') }}</label><input id="post-category" name="post_category" maxlength="100" value="{{ old('post_category',$item->post_category) }}">
+    <label for="author-name">{{ __('platform.author_name') }}</label><input id="author-name" name="author_name" maxlength="100" value="{{ old('author_name',$item->author_name) }}">
+    <label for="featured-image">{{ __('platform.featured_image') }}</label><input id="featured-image" name="featured_image" type="file" accept="image/png,image/jpeg,image/webp"><p class="panel-hint">{{ __('platform.featured_hint') }} @if($item->featured_media) · {{ __('site.configured') }} @endif</p>
+    @endif
     <label for="site-summary">{{ __('site.summary') }}</label>
     <textarea id="site-summary" name="summary" rows="3" maxlength="500">{{ old('summary',$item->summary) }}</textarea>
     <label for="site-body">{{ __('site.body') }}</label>
@@ -30,10 +35,17 @@
     <div class="panel-form-row">
         <button class="ai-send" name="action" value="publish" type="submit">{{ __('site.publish') }}</button>
         <button class="ai-secondary" name="action" value="draft" type="submit">{{ $item->status==='published'?__('site.unpublish_draft'):__('site.save_draft') }}</button>
-        @if($item->status==='published') <a href="{{ route('site.show',[$item->locale,$kind,$item->slug]) }}">{{ __('site.view_live') }}</a> @endif
+        @if($item->status==='published') <a href="{{ $item->publicUrl() }}">{{ __('site.view_live') }}</a> @endif
     </div>
 </form>
 </section>
+@if($item->exists && $kind==='posts')
+<section class="panel-card"><h2>{{ __('platform.feedback') }}</h2>
+@forelse(DB::table('site_post_feedback')->where('content_id',$item->id)->latest('updated_at')->limit(100)->get() as $entry)
+<p><strong>{{ $entry->helpful?__('platform.yes'):__('platform.no') }}</strong> · {{ $entry->updated_at }} · {{ __('platform.feedback_user') }} {{ $entry->user_id }}</p><p>{{ $entry->note }}</p>
+@empty<p>{{ __('site.empty') }}</p>@endforelse
+</section>
+@endif
 @if($item->exists)
 <section class="panel-card">
     <h2>{{ __('site.versions') }}</h2>

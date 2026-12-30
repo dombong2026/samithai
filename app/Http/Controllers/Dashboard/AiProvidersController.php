@@ -17,7 +17,7 @@ final class AiProvidersController extends Controller
     private function admin(Request $request): void
     {
         abort_unless($request->user()?->isAdmin(), 403);
-        abort_if(config('samith.require_verified_email') && !$request->user()->hasVerifiedEmail(), 403);
+        abort_if(\App\Services\PlatformSettings::emailVerification() && !$request->user()->hasVerifiedEmail(), 403);
     }
 
     public function index(Request $request, AiProviderSettings $settings): View

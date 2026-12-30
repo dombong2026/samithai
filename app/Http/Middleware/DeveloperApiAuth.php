@@ -39,7 +39,7 @@ final class DeveloperApiAuth
             ->where('d.status', 'approved')
             ->first(['t.id', 't.user_id', 'u.email_verified_at']);
         unset($header, $match);
-        if ($key === null || (config('samith.require_verified_email') && $key->email_verified_at === null)) {
+        if ($key === null || (\App\Services\PlatformSettings::emailVerification() && $key->email_verified_at === null)) {
             return $this->error(401, 'Invalid API credential.');
         }
 
