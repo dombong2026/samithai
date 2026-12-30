@@ -257,6 +257,13 @@
         // the authenticated list on every reload; never load another account's ID.
         try { if(active) sessionStorage.setItem('samith-ai-v2-active',active.id);
               else sessionStorage.removeItem('samith-ai-v2-active'); } catch {}
+        const path = new URL(copy.workspaceUrl, location.origin).pathname.replace(/\/$/, '');
+        const suffix = active ? '/c/' + encodeURIComponent(active.id) : '';
+        window.history.replaceState(null, '', path + suffix);
+        document.querySelectorAll('.ai-languages a[lang]').forEach(link => {
+            const locale = link.getAttribute('lang');
+            if (/^[a-z]{2}$/.test(locale)) link.href = '/' + locale + suffix;
+        });
     };
     // Render a deliberately bounded Markdown subset using only DOM nodes.
     // Original message content remains unchanged for persistence/copy/export.
@@ -444,6 +451,7 @@
         chats=[summary,...chats.filter(item=>item.id!==chat.id)];
         displayTitle();render(active.messages, false, forceLatest || changed);renderHistory();remember();
     }
+    let requestedConversation = copy.initialConversation || null;
     async function loadHistory(restore=false) {
         if (historyLoading || checking || locked()) return;
         historyLoading=true;notice(historyStatus,copy.loading);sync();
@@ -453,8 +461,11 @@
             chats=data.conversations;
             notice(historyStatus,'');
             if(restore){
-                let id;try{id=sessionStorage.getItem('samith-ai-v2-active');}catch{}
-                if(chats.some(chat=>chat.id===id))adopt((await json(endpoint(id))).conversation);
+                let id = requestedConversation;
+                if (!id) try{id=sessionStorage.getItem('samith-ai-v2-active');}catch{}
+                if (requestedConversation || chats.some(chat=>chat.id===id)) {
+                    adopt((await json(endpoint(id))).conversation); requestedConversation = null;
+                }
                 else remember();
             }
         }catch(error){notice(historyStatus,error.message===copy.expired?copy.expired:copy.error,true);}
@@ -509,7 +520,7 @@
     }
     fresh.addEventListener('click', () => {
         if (locked() || historyLoading) return;
-        active=null;prompt.value='';resetTask();displayTitle();render([]);renderHistory();remember();notice(chatStatus,'');sync();
+        requestedConversation=null;active=null;prompt.value='';resetTask();displayTitle();render([]);renderHistory();remember();notice(chatStatus,'');sync();
         if (mobile.matches) collapse(true);
         prompt.focus();
     });

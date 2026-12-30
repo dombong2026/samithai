@@ -7,6 +7,7 @@
 <label for="email">{{ __('ui.email') }}</label><input name="email" id="email" required type="email" maxlength="190" value="{{ old('email') }}" autocomplete="email">
 <label for="password">{{ __('ui.password') }}</label><input name="password" id="password" required type="password" minlength="10" autocomplete="new-password">
 <label for="password_confirmation">{{ __('ui.confirm_password') }}</label><input name="password_confirmation" id="password_confirmation" required type="password" minlength="10" autocomplete="new-password">
-<p class="panel-hint">{{ __('ui.password_help') }}</p><button class="ai-send" type="submit">{{ __('ui.register') }}</button></form>
+<p class="panel-hint">{{ __('ui.password_help') }}</p>@include('components.auth-captcha')
+<button class="ai-send" type="submit">{{ __('ui.register') }}</button></form>
 <p>{{ __('ui.already_account') }} <a href="{{ route('login') }}">{{ __('ui.login') }}</a></p>
 @endsection

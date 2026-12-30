@@ -92,3 +92,7 @@ html[lang="km"] .panel-shell .panel-main h1{line-height:1.65;letter-spacing:norm
  .panel-directory td .panel-form-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
  .panel-directory td .panel-form-row select,.panel-directory td .panel-form-row button{width:100%;max-width:100%}
 }
+.site-content-form{max-width:900px!important}.site-content-form select{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:12px;font:inherit}
+.site-content-form textarea{min-height:100px;resize:vertical}.site-content-form #site-body{min-height:360px;line-height:1.7}
+.site-public{overflow:auto;min-height:100dvh}.site-article{font-size:17px;line-height:1.85;overflow-wrap:anywhere}.site-article img{max-width:100%;height:auto}.site-article pre{overflow:auto;white-space:pre-wrap}.site-article h2,.site-article h3{margin-top:1.6em}.site-public .panel-main{max-width:820px}.site-public .panel-nav{justify-content:flex-end}.site-article table{display:block;overflow:auto;max-width:100%}
+.panel-main .pagination{display:flex;list-style:none;gap:12px;padding:0;justify-content:center}.panel-main .pagination .page-link{padding:8px 12px;border-radius:8px;border:1px solid var(--line);display:inline-block}.panel-main .pagination .disabled{opacity:.55}

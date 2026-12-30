@@ -18,6 +18,7 @@
     <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
 </head>
 <body class="ai-body" data-ai-workspace
+    data-workspace-url="{{ route('locale.home', app()->getLocale()) }}" data-initial-conversation="{{ $initialConversationId ?? '' }}"
     data-auto-model="{{ __('ai.auto_model') }}" data-new-chat="{{ __('ai.new_chat') }}"
     data-models-url="{{ route('ai.models') }}"
     data-providers-url="{{ app(\App\Services\FreeAiRouter::class)->enabled() ? route('ai.providers') : '' }}" data-mixed-auto="{{ __('providers.mixed_auto') }}" data-paid-consent="{{ __('providers.paid_consent') }}" data-paid-label="{{ __('providers.paid') }}" data-free-label="{{ __('providers.free') }}" data-free-exhausted="{{ __('ai.free_exhausted') }}" data-free-auto="{{ __('ai.free_auto') }}"
@@ -50,7 +51,7 @@
     <div class="ai-shell" data-shell>
         <aside id="ai-sidebar" class="ai-sidebar" aria-label="{{ __('ai.navigation') }}">
             <a href="{{ route('home') }}" class="ai-brand">
-                <span class="ai-mark"><x-nav-icon name="spark"/></span>
+                <span class="ai-mark"><img src="{{ asset('logo.svg') }}" width="40" height="40" alt=""></span>
                 <span>Samith AI</span>
             </a>
             <button type="button" class="ai-new-chat" id="ai-new-chat">
@@ -89,6 +90,9 @@
                         <h2 class="ai-nav-heading">{{ __('ai.nav_help') }}</h2>
                         <a class="ai-account" href="{{ route('support.center') }}"><x-nav-icon name="support"/> {{ __('ui.support') }}</a>
                         <a class="ai-account" href="{{ route('privacy') }}"><x-nav-icon name="policies"/> {{ __('ui.privacy') }}</a>
+                        @foreach(['policies','pages','posts'] as $kind)
+                        <a class="ai-account" href="{{ route('site.index',[app()->getLocale(),$kind]) }}"><x-nav-icon name="pages"/><span>{{ __('site.public_'.$kind) }}</span></a>
+                        @endforeach
                         <form method="post" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit" class="ai-logout"><x-nav-icon name="logout"/> {{ __('ai.sign_out') }}</button>
@@ -130,7 +134,7 @@
                 <div class="ai-transcript-region">
                 <div class="ai-content" id="ai-transcript" tabindex="0" aria-label="{{ __('ai.transcript') }}">
                     <section id="ai-welcome" class="ai-welcome">
-                        <div class="ai-hero-mark"><x-nav-icon name="spark"/></div>
+                        <div class="ai-hero-mark"><img src="{{ asset('logo.svg') }}" width="64" height="64" alt=""></div>
                         <h1>{{ __('ai.greeting') }}</h1>
                         <p>{{ __('ai.intro') }}</p>
                         <div class="ai-starters">

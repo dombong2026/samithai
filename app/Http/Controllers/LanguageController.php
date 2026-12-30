@@ -20,6 +20,10 @@ class LanguageController extends Controller
         if ($path === '/') {
             return redirect('/'.$locale.($path === '/' ? '' : $path));
         }
+        if (preg_match('#^/(?:c/[a-f0-9-]{36}|(?:policies|pages|posts)(?:/[a-z0-9-]+)?)$#D', $path)) {
+            return redirect('/'.$locale.$path);
+        }
+        if (str_starts_with($path, '//') || str_contains($path, '\\')) return redirect('/'.$locale);
         return redirect($path);
     }
 }

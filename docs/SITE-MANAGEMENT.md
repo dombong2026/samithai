@@ -1,0 +1,21 @@
+# Samith AI site-management additions (v0.0.1)
+
+The Web app now supports localized chat deep links: /en/c/{conversation UUID}, /km/c/{conversation UUID}, etc. Existing account and administration URLs remain stable. A conversation URL never grants access to another user's messages. The opaque identifier is not a share token.
+
+## Admin routes and publication
+
+- /dashboard/settings/storage — Cloudflare R2, Amazon S3, Google Cloud Storage (XML API HMAC keys).
+- /dashboard/settings/captcha — Turnstile or reCAPTCHA v2 checkbox, one active provider at a time.
+- /dashboard/policies, /dashboard/pages, /dashboard/posts — list, create, edit, publish immediately, unpublish as draft, archive. Published revisions are retained. Policy jurisdiction and effective date are metadata, not a publication schedule.
+- /{locale}/{policies|pages|posts}/{slug} — published content. Existing /privacy remains supported; a published privacy notice for the active locale takes precedence.
+
+Policy categories support privacy, terms, cookies, acceptable use, data rights, AI disclosure and retention. This is a publishing mechanism, not a certification of legal compliance; no legal text is auto-published. Review the content and operational practices applicable to the relevant jurisdictions.
+
+## External services
+
+Default: no CAPTCHA, no outbound storage requests, no data migration. Existing AI storage, provider credentials, models, billing controls, Cloudflare edge rules and Ollama limits are unchanged.
+
+- Create least-privilege credentials restricted to your chosen bucket and the probe prefix. Use an AWS commercial region, a Cloudflare R2 account's S3 endpoint, or an HMAC key for GCS (not the JSON service account credential).
+- Storage test writes a synthetic object to samith-ai-probes/, reads it back, then deletes it. Test operations can incur provider charges and provider-side object versioning/retention can preserve old versions. Review the bucket if cleanup fails. These settings do not transfer files or change Laravel's active filesystem disk.
+- Configure CAPTCHA site and secret keys for the site's hostname. Test the challenge from the dashboard before enabling. CAPTCHA protects sign-in, registration and password-reset forms; existing rate limits remain in place. This does not change Cloudflare security. If a provider outage would prevent sign-in, an authorized host administrator can disable the application challenge via the Samith AI application's Artisan Tinker: `app(\\App\\Services\\SiteIntegrations::class)->save('captcha_policy', ['provider'=>'none'], null);`. Do not disable the site's Cloudflare protections.
+- The site integrations table stores encrypted credentials using the existing Laravel APP_KEY; preserve that key in the deployment and secure recovery process. Never print keys or place them in Git.

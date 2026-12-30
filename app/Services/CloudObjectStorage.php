@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use RuntimeException;
+
+final class CloudObjectStorage
+{
+    public function __construct(private SiteIntegrations $settings) {}
+
+    /** A bounded synthetic upload/read/delete probe; never transfers existing user files. */
+    public function probe(string $slot): bool
+    {
+        $settings = $this->settings->read($slot);
+        $credentials = $this->settings->credentials($slot);
+        if (empty($settings['configured']) || empty($credentials['access_key']) || empty($credentials['secret_key'])) return false;
+        $key = 'samith-ai-probes/'.Str::uuid().'.txt';
+        $body = 'Samith AI storage probe '.Str::random(32);
+        $ok = false;
+        $deleted = false;
+        try {
+            $put = $this->request($slot,$settings,$credentials,'PUT',$key,$body);
+            if ($put->successful()) {
+                $get = $this->request($slot,$settings,$credentials,'GET',$key);
+                $ok = $get->successful() && hash_equals($body,$get->body());
+            }
+        } finally {
+            // A timed-out PUT may have succeeded; always attempt cleanup.
+            $deleted = $this->request($slot,$settings,$credentials,'DELETE',$key)->successful();
+        }
+        return $ok && $deleted;
+    }
+
+    private function request(string $slot,array $settings,array $credentials,string $method,string $key,string $body='')
+    {
+        // Only fixed provider hosts, no redirects and no user-supplied URL.
+        $bucket = $settings['bucket']??'';
+        if (!preg_match('/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/D',$bucket)) throw new RuntimeException('Invalid bucket.');
+        $region = $slot==='r2'?'auto':($settings['region']??'');
+        if (!preg_match('/^[a-z0-9-]{2,32}$/D',$region)) throw new RuntimeException('Invalid region.');
+        $host = match ($slot) {
+            'r2' => preg_match('/^[a-f0-9]{32}$/D',$settings['account_id']??'') ? $settings['account_id'].'.r2.cloudflarestorage.com' : throw new RuntimeException('Invalid account.'),
+            's3' => 's3.'.$region.'.amazonaws.com',
+            'gcs' => 'storage.googleapis.com',
+            default => throw new RuntimeException('Invalid storage provider.'),
+        };
+        $path = '/'.rawurlencode($bucket).'/'.implode('/',array_map('rawurlencode',explode('/',$key)));
+        $instant = now('UTC');
+        $date = $instant->format('Ymd');
+        $timestamp = $instant->format('Ymd\THis\Z');
+        $payload = hash('sha256',$body);
+        $headers = ['host'=>$host,'x-amz-content-sha256'=>$payload,'x-amz-date'=>$timestamp];
+        if ($method==='PUT') $headers['content-type']='text/plain';
+        if ($method==='GET') $headers['range']='bytes=0-255';
+        ksort($headers);
+        $canonicalHeaders = '';
+        foreach ($headers as $name=>$value) $canonicalHeaders .= $name.':'.$value."\n";
+        $signed = implode(';',array_keys($headers));
+        $canonical = $method."\n".$path."\n\n".$canonicalHeaders."\n".$signed."\n".$payload;
+        $scope = $date.'/'.$region.'/s3/aws4_request';
+        $toSign = "AWS4-HMAC-SHA256\n".$timestamp."\n".$scope."\n".hash('sha256',$canonical);
+        $signatureKey = 'AWS4'.$credentials['secret_key'];
+        foreach ([$date,$region,'s3','aws4_request'] as $part) $signatureKey = hash_hmac('sha256',$part,$signatureKey,true);
+        $signature = hash_hmac('sha256',$toSign,$signatureKey);
+        $headers['Authorization'] = 'AWS4-HMAC-SHA256 Credential='.$credentials['access_key'].'/'.$scope.', SignedHeaders='.$signed.', Signature='.$signature;
+        $http = Http::withHeaders($headers)->withOptions(['allow_redirects'=>false])->connectTimeout(3)->timeout(6);
+        // Do not send bodies on GET/DELETE; use the signed raw bytes for PUT.
+        if ($method==='PUT') $http = $http->withBody($body,'text/plain');
+        return $http->send($method,'https://'.$host.$path);
+    }
+}

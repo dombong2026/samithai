@@ -26,7 +26,7 @@ class ApplyLocale
         if ($explicit && in_array($explicit,$available,true) && $request->hasSession()) {
             $request->session()->put('samith_locale',$explicit);
         }
-        if (! app()->runningUnitTests() && ! $explicit && in_array($saved,$available,true)
+        if (! app()->runningUnitTests() && ! $explicit
             && $request->isMethod('GET')) {
             $path = '/'.ltrim($request->path(),'/');
             if ($path === '/') {

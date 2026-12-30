@@ -14,7 +14,7 @@
 @auth
 <div class="panel-shell" data-panel-context="{{ $panelContext }}">
     <aside id="panel-sidebar" class="panel-sidebar" aria-label="{{ __('ai.navigation') }}">
-        <a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><x-nav-icon name="spark"/></span>Samith AI</a>
+        <a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><img src="{{ asset('logo.svg') }}" width="40" height="40" alt=""></span>Samith AI</a>
         <nav class="panel-sections" aria-label="{{ __('ui.nav_sections') }}">
             @if($panelContext === 'admin')
                 <section class="panel-group">
@@ -25,6 +25,18 @@
                     <h2>{{ __('providers.title') }}</h2>
                     <a class="panel-nav-link" href="{{ route('dashboard.ai-providers') }}" @if(request()->routeIs('dashboard.ai-providers')) aria-current="page" @endif><x-nav-icon name="key"/> {{ __('providers.settings') }}</a>
                 </section>
+                <section class="panel-group">
+                    <h2>{{ __('site.settings') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('dashboard.settings.storage') }}" @if(request()->routeIs('dashboard.settings.storage')) aria-current="page" @endif><x-nav-icon name="key"/> {{ __('site.storage') }}</a>
+                    <a class="panel-nav-link" href="{{ route('dashboard.settings.captcha') }}" @if(request()->routeIs('dashboard.settings.captcha','dashboard.settings.captcha.activate')) aria-current="page" @endif><x-nav-icon name="policies"/> {{ __('site.captcha') }}</a>
+                </section>
+                @foreach(\App\Models\SiteContent::KINDS as $kind)
+                    <section class="panel-group">
+                        <h2>{{ __('site.manager_'.$kind) }}</h2>
+                        <a class="panel-nav-link" href="{{ route('dashboard.content.index',$kind) }}" @if(request()->routeIs('dashboard.content.index','dashboard.content.edit','dashboard.content.version') && request()->route('kind')===$kind) aria-current="page" @endif><x-nav-icon name="pages"/> {{ __('site.all_'.$kind) }}</a>
+                        <a class="panel-nav-link" href="{{ route('dashboard.content.create',$kind) }}" @if(request()->routeIs('dashboard.content.create') && request()->route('kind')===$kind) aria-current="page" @endif><x-nav-icon name="plus"/> {{ __('site.create') }}</a>
+                    </section>
+                @endforeach
                 @if(\Illuminate\Support\Facades\Route::has('dashboard.developers'))
                     <section class="panel-group">
                         <h2>{{ __('ui.nav_developers') }}</h2>
@@ -86,7 +98,7 @@
         </div>
     </header>
 @else
-<header class="panel-header"><a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><x-nav-icon name="spark"/></span>Samith AI</a>
+<header class="panel-header"><a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><img src="{{ asset('logo.svg') }}" width="40" height="40" alt=""></span>Samith AI</a>
 <div class="panel-nav"><a href="{{ route('home') }}">{{ __('ui.home') }}</a>
 <details class="ai-entry-locales"><summary><x-nav-icon name="language"/> {{ config('samith.locales.'.app()->getLocale(),'English') }}</summary><div>@foreach(config('samith.locales') as $code=>$name)<a href="{{ route('language.switch',$code) }}" lang="{{ $code }}">{{ $name }}</a>@endforeach</div></details>
 <button type="button" class="ai-icon-button" id="panel-theme" aria-label="{{ __('ai.toggle_theme') }}" aria-pressed="false"><span class="ai-moon"><x-nav-icon name="moon"/></span><span class="ai-sun"><x-nav-icon name="sun"/></span></button>
