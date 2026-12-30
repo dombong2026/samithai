@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\SiteContent;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -54,7 +55,20 @@ final class PublicContentLayoutTest extends TestCase
             ->assertSee('មជ្ឈមណ្ឌលគោលការណ៍')
             ->assertSee('រក្សាសិទ្ធិ 2026')
             ->assertSee('🇰🇭');
-        $this->get('/en')->assertOk()->assertDontSee('assets/ai-public.css')->assertDontSee('site-footer-inner');
+        // Guests now receive the approved showcase and managed public footer.
+        $this->get('/en')->assertOk()->assertSee('data-ai-showcase',false)
+            ->assertDontSee('assets/ai-public.css')->assertSee('site-footer-inner')
+            ->assertSee('Copyright 2026 | All Rights Reserved.')
+            ->assertSee('href="https://github.com/dombong2026/samithai"',false);
+
+        // Shared public chrome must not leak into either authenticated workspace state.
+        $this->actingAs(User::factory()->create());
+        config(['ai_workspace.enabled'=>false]);
+        $this->get('/en')->assertOk()->assertSee('data-ai-entry',false)
+            ->assertDontSee('assets/ai-public.css')->assertDontSee('site-footer-inner');
+        config(['ai_workspace.enabled'=>true]);
+        $this->get('/en')->assertOk()->assertSee('data-ai-workspace',false)
+            ->assertDontSee('assets/ai-public.css')->assertDontSee('site-footer-inner');
     }
 
     public function test_configured_social_links_are_visible_and_unconfigured_links_omitted(): void

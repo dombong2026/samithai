@@ -20,19 +20,48 @@ class WebuiRolloutTest extends TestCase
         Http::preventStrayRequests();
         foreach (array_keys(config('samith.locales')) as $locale) {
             $this->get(route('locale.home',$locale))->assertOk()
-                ->assertSee('data-ai-entry',false)->assertSee('ai-v2.css')->assertSee('id="ai-send" disabled',false);
+                ->assertSee('data-ai-showcase',false)->assertSee('ai-showcase.css')
+                ->assertDontSee('id="ai-send"',false)->assertDontSee('data-ai-workspace',false);
         }
-        $this->get('/en')->assertSee('What would you like to work on?');
-        $this->get('/km')->assertSee('តើអ្នកចង់ធ្វើអ្វីថ្ងៃនេះ?');
-        $this->get('/')->assertOk()->assertSee('data-ai-entry',false);
+        $this->get('/en')->assertSee('Think. Create.')->assertSee('Product preview · AI access not yet open')
+            ->assertSee('Prewritten sample')->assertSee('Research & evidence')->assertSee('No AI connection')
+            ->assertSee('href="'.route('login').'"',false);
+        $this->get('/km')->assertSee('គិត។ បង្កើត។')->assertSee('គំរូដែលបានរៀបចំជាមុន');
+        $this->get('/')->assertOk()->assertSee('data-ai-showcase',false);
         $this->get('/login')->assertOk()->assertSee('ai-panel.css');
         $this->get('/privacy')->assertOk();
         $this->get('/support-center')->assertOk();
         $this->getJson(route('ai.models'))->assertUnauthorized();
-        $this->actingAs(User::factory()->create())->get('/')->assertOk()->assertSee('data-ai-entry',false);
+        $this->actingAs(User::factory()->create())->get('/')->assertOk()->assertSee('data-ai-entry',false)
+            ->assertSee('id="ai-send" disabled',false)->assertDontSee('data-ai-showcase',false);
         $this->getJson(route('ai.models'))->assertNotFound();
         $this->getJson(route('ai.conversations.index'))->assertNotFound();
         Http::assertNothingSent();
+    }
+
+    public function test_showcase_footer_labels_are_strings_and_workflow_examples_are_arrays(): void
+    {
+        $expected = ['assistant', 'writer', 'developer', 'translator', 'documents', 'research'];
+        foreach (['en' => 'Examples', 'km' => 'ឧទាហរណ៍'] as $locale => $label) {
+            $this->assertSame($label, trans('showcase.examples_label', [], $locale));
+            $examples = trans('showcase.examples', [], $locale);
+            $this->assertIsArray($examples);
+            $this->assertSame($expected, array_keys($examples));
+            foreach ($examples as $example) {
+                $this->assertCount(4, $example);
+                $this->assertIsString($example[0]);
+                $this->assertIsString($example[1]);
+                $this->assertIsString($example[2]);
+                $this->assertNotEmpty($example[3]);
+                foreach ($example[3] as $line) {
+                    $this->assertIsString($line);
+                }
+            }
+            $this->get(route('locale.home', $locale))->assertOk()
+                ->assertSee('href="#showcase-workflows">'.$label.'</a>', false)
+                ->assertSee('href="'.route('locale.home','en').'" lang="en" hreflang="en"', false)
+                ->assertSee('href="'.route('locale.home','km').'" lang="km" hreflang="km"', false);
+        }
     }
 
     public function test_removed_routes_and_schema_are_absent_in_a_new_install(): void
@@ -69,8 +98,14 @@ class WebuiRolloutTest extends TestCase
     {
         config(['ai_workspace.enabled'=>true]);
         Http::preventStrayRequests();
-        $this->get('/')->assertOk()->assertSee('data-ai-entry',false);
-        $this->actingAs(User::factory()->create())->get('/')->assertOk()->assertSee('data-ai-workspace',false)->assertSee('id="ai-form"',false);
+        $this->get('/')->assertOk()->assertSee('data-ai-showcase',false)->assertSee('Product preview · Sign in to access AI')
+            ->assertDontSee('id="ai-form"',false)->assertHeader('Cache-Control','no-store, private');
+        $this->getJson(route('ai.models'))->assertUnauthorized();
+        $user = User::factory()->create();
+        foreach (['/','/en','/km'] as $path) {
+            $this->actingAs($user)->get($path)->assertOk()->assertSee('data-ai-workspace',false)
+                ->assertSee('id="ai-form"',false)->assertDontSee('data-ai-showcase',false);
+        }
         Http::assertNothingSent();
     }
 
