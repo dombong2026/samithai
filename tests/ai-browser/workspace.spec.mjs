@@ -46,10 +46,10 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.reload();
   await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
   await expect(page.locator('#ai-model')).toHaveValue('@auto');
-  await page.locator('a[lang="km"]').click();
+  await page.locator('.ai-languages a[lang="km"]').click();
   await expect(page).toHaveURL(new RegExp(chatPath.replace('/en/','/km/')+'$'));
   await expect(page.locator('#ai-conversation-title')).toHaveText('Test workspace');
-  await page.locator('a[lang="en"]').click();
+  await page.locator('.ai-languages a[lang="en"]').click();
   await expect(page).toHaveURL(new RegExp(chatPath+'$'));
   await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
   await openConversationActions(page);await page.locator('#ai-rename').click();
@@ -413,7 +413,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.locator('#ai-new-chat').click();
   await page.setViewportSize({width:390,height:844});
   await page.locator('#ai-menu').click();
-  await page.locator('a[lang="km"]').click();
+  await page.locator('.ai-languages a[lang="km"]').click();
   await expect(page.locator('html')).toHaveAttribute('lang','km');
   await expect(page.getByRole('heading',{name:'តើអ្នកចង់ធ្វើអ្វីថ្ងៃនេះ?'})).toBeVisible();
   await chooseTool(page, 'translator');
@@ -551,7 +551,7 @@ test('bounded text and Office import, citation grounding and honest file boundar
   await page.locator('#ai-new-chat').click();
   await page.setViewportSize({width:390,height:844});
   await page.locator('#ai-menu').click();
-  await page.locator('a[lang="km"]').click();
+  await page.locator('.ai-languages a[lang="km"]').click();
   await chooseTool(page, 'document');
   await expect(page.getByRole('heading',{name:'AI ឯកសារ'})).toBeVisible();
   await expect(page.locator('#ai-document-privacy')).toContainText('ឯកសារ');
@@ -1117,4 +1117,69 @@ test('site management is responsive and storage cards use accessible configurati
   await page.getByRole('button',{name:'Mark as handled'}).click();
   await page.locator('.panel-toast-confirm').getByRole('button',{name:'Confirm',exact:true}).click();
   await expect(page.getByRole('button',{name:'Mark as new'})).toBeVisible();
+});
+
+test('appearance navigation management and responsive public frontend in both themes', async ({page,browser},info)=>{
+  test.skip(process.env.CI!=='true'||info.project.name!=='desktop-chromium','Uses isolated administrator fixture');
+  test.setTimeout(150_000);
+  await page.goto('/login');
+  await page.locator('#email').fill('premium-panel-admin@example.test');
+  await page.locator('#password').fill('FixtureAdminPassword12345');
+  await page.getByRole('button',{name:'Sign in'}).click();
+  await page.goto('/dashboard/appearance/menu');
+  await expect(page.locator('#appearance-main_guest')).toBeVisible();
+  const menu=page.locator('#appearance-main_guest');
+  const count=await menu.locator('[data-appearance-row]').count();
+  await menu.locator('[data-appearance-add]').click();
+  const row=menu.locator('[data-appearance-row]').last();
+  await row.locator('[data-field="label"]').fill('Guest appearance fixture');
+  await row.locator('[data-field="url"]').fill('/contact');
+  await row.locator('[data-appearance-action="up"]').click();
+  await expect(menu.locator('[data-appearance-row]').nth(count-1).locator('[data-field="label"]')).toHaveValue('Guest appearance fixture');
+  await menu.getByRole('button',{name:'Save changes',exact:true}).click();
+  await expect(page.locator('.panel-toast-success')).toBeVisible();
+  const guest=await browser.newPage({baseURL:new URL(page.url()).origin});
+  try {
+    await guest.goto('/posts');
+    await expect(guest.locator('.appearance-public-main')).toContainText('Guest appearance fixture');
+    await page.goto('/posts');
+    await expect(page.locator('.appearance-public-main')).not.toContainText('Guest appearance fixture');
+    // Reset the disposable fixture before exercising default layouts.
+    await page.goto('/dashboard/appearance/menu');
+    await page.locator('#appearance-main_guest').getByRole('button',{name:'Restore defaults',exact:true}).click();
+    await page.goto('/dashboard/appearance/footer');
+    await expect(page.locator('input[name="copyright"]')).toBeVisible();
+    await page.locator('input[name="copyright"]').fill('Appearance fixture copyright');
+    await page.getByRole('button',{name:'Save changes',exact:true}).click();
+    await guest.goto('/contact');
+    await expect(guest.locator('.site-footer')).toContainText('Appearance fixture copyright');
+    await page.getByRole('button',{name:'Restore defaults',exact:true}).click();
+    for(const width of [1440,820,390,320]){
+      for(const theme of ['light','dark']){
+        await guest.setViewportSize({width,height:900});
+        await guest.goto('/posts');
+        if(await guest.locator('html').getAttribute('data-theme')!==theme)await guest.locator('#panel-theme').click();
+        for(const path of ['/posts','/policies','/contact','/support-center','/privacy','/login','/register','/forgot-password','/en','/km']){
+          const response=await guest.goto(path);
+          expect(response.status()).toBe(200);
+          await expect(guest.locator('html')).toHaveAttribute('data-theme',theme);
+          await expect.poll(()=>guest.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+          if(path==='/en'||path==='/km'){
+            if(await guest.locator('#ai-menu').getAttribute('aria-expanded')==='false')await guest.locator('#ai-menu').click();
+            await expect(guest.locator('#ai-sidebar #ai-profile-menu summary')).toBeVisible();
+            await guest.locator('#ai-profile-menu summary').click();
+            await expect(guest.locator('#ai-profile-menu a[href$="/login"]')).toBeVisible();
+          }else if(!['/login','/register','/forgot-password'].includes(path))await expect(guest.locator('.site-footer')).toBeVisible();
+        }
+        await page.setViewportSize({width,height:900});
+        await page.goto('/dashboard/appearance/menu');
+        if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('#panel-theme').click();
+        await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+        if(width===1440||width===390)await page.screenshot({path:info.outputPath('appearance-menu-'+theme+'-'+width+'-preview.png')});
+        await page.goto('/dashboard/appearance/footer');
+        await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+        if(width===1440||width===390)await page.screenshot({path:info.outputPath('appearance-footer-'+theme+'-'+width+'-preview.png')});
+      }
+    }
+  } finally {await guest.close();}
 });

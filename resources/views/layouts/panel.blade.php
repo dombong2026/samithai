@@ -9,6 +9,7 @@
 <script defer src="{{ asset('assets/platform-toasts.js') }}?v={{ filemtime(public_path('assets/platform-toasts.js')) }}"></script>
 <script defer src="{{ asset('assets/console.js') }}?v={{ filemtime(public_path('assets/console.js')) }}"></script>
 <link rel="stylesheet" href="{{ asset('assets/console.css') }}?v={{ filemtime(public_path('assets/console.css')) }}">
+<x-appearance-assets/>
 </head>
 <body class="ai-body panel-body" @auth data-settings-until="{{ \App\Support\RecentAuthorization::until(request()) }}" @endauth>
 @php
@@ -41,6 +42,11 @@
                     <a class="panel-nav-link" href="{{ route('dashboard.settings.smtp') }}" @if(request()->routeIs('dashboard.settings.smtp','dashboard.settings.smtp.*')) aria-current="page" @endif><x-nav-icon name="mail"/> {{ __('smtp.title') }}</a>
                     <a class="panel-nav-link" href="{{ route('dashboard.settings.storage') }}" @if(request()->routeIs('dashboard.settings.storage','dashboard.settings.files.*')) aria-current="page" @endif><x-nav-icon name="key"/> {{ __('site.storage') }}</a>
                     <a class="panel-nav-link" href="{{ route('dashboard.settings.captcha') }}" @if(request()->routeIs('dashboard.settings.captcha','dashboard.settings.captcha.activate')) aria-current="page" @endif><x-nav-icon name="policies"/> {{ __('site.captcha') }}</a>
+                </section>
+                <section class="panel-group">
+                    <h2>{{ __('appearance.title') }}</h2>
+                    <a class="panel-nav-link" href="{{ route('dashboard.appearance.menu') }}" @if(request()->routeIs('dashboard.appearance.menu')) aria-current="page" @endif><x-nav-icon name="menu"/> {{ __('appearance.menu') }}</a>
+                    <a class="panel-nav-link" href="{{ route('dashboard.appearance.footer') }}" @if(request()->routeIs('dashboard.appearance.footer')) aria-current="page" @endif><x-nav-icon name="pages"/> {{ __('appearance.footer') }}</a>
                 </section>
                 @foreach(\App\Models\SiteContent::KINDS as $kind)
                     <section class="panel-group">
@@ -98,13 +104,13 @@
             @if($panelContext !== 'developer' && \Illuminate\Support\Facades\Route::has('developer'))<a class="panel-nav-link" href="{{ route('developer') }}"><x-nav-icon name="key"/> {{ __('developer.title') }}</a>@endif
             @if($panelContext !== 'admin' && auth()->user()->isAdmin())<a class="panel-nav-link" href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>@endif
         </nav>
+        <div class="appearance-panel-profile"><x-appearance-profile :panel="true"/></div>
     </aside>
     <div class="panel-workspace">
     <header class="panel-topbar">
         <button id="panel-menu" type="button" class="ai-icon-button" aria-controls="panel-sidebar" aria-expanded="true" aria-label="{{ __('ai.toggle_sidebar') }}"><x-nav-icon name="sidebar"/></button>
         <strong class="panel-context">{{ __('ui.'.$panelContext.'_area') }}</strong>
         <div class="panel-nav">
-            <span class="panel-user">{{ auth()->user()->name }}</span>
             <details class="ai-entry-locales"><summary><x-nav-icon name="language"/> {{ config('samith.locales.'.app()->getLocale(),'English') }}</summary><div>@foreach(config('samith.locales') as $code=>$name)<a href="{{ route('language.switch',$code) }}" lang="{{ $code }}">{{ $name }}</a>@endforeach</div></details>
 <button type="button" class="ai-icon-button" id="panel-theme" aria-label="{{ __('ai.toggle_theme') }}" aria-pressed="false"><span class="ai-moon"><x-nav-icon name="moon"/></span><span class="ai-sun"><x-nav-icon name="sun"/></span></button>
 @auth<form action="{{ route('logout') }}" method="post">@csrf<button type="submit" class="ai-secondary">{{ __('ui.logout') }}</button></form>@endauth

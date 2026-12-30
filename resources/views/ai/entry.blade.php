@@ -11,6 +11,7 @@
     <script defer src="{{ asset('assets/ai-entry.js') }}?v={{ filemtime(public_path('assets/ai-entry.js')) }}"></script>
 <link rel="stylesheet" href="{{ asset('assets/platform-toasts.css') }}?v={{ filemtime(public_path('assets/platform-toasts.css')) }}">
 <script defer src="{{ asset('assets/platform-toasts.js') }}?v={{ filemtime(public_path('assets/platform-toasts.js')) }}"></script>
+<x-appearance-assets/>
 </head>
 <body class="ai-body" data-ai-entry>
     @php($tools = ['assistant'=>'spark','writer'=>'edit','developer'=>'pages','translator'=>'language','document'=>'pages'])
@@ -23,27 +24,12 @@
                 <p class="ai-history-status">@auth{{ __('webui.history_paused') }}@else{{ __('webui.history_signin') }}@endauth</p>
             </section>
             <div class="ai-sidebar-bottom">
-                @auth
-                    <h2 class="ai-nav-heading">{{ __('ai.nav_account') }}</h2>
-                    <a class="ai-account" href="{{ route('account.settings') }}"><x-nav-icon name="system"/><span>{{ __('ai.account') }}</span></a>
-                    @if(\Illuminate\Support\Facades\Route::has('developer'))<a class="ai-account" href="{{ route('developer') }}"><x-nav-icon name="key"/><span>{{ __('developer.title') }}</span></a>@endif
-                    @if(auth()->user()->isAdmin())<a class="ai-account" href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/><span>{{ __('ai.admin') }}</span></a>@endif
-                    <div class="ai-account"><x-nav-icon name="account"/><span>{{ auth()->user()->name }}</span></div>
-                    <form action="{{ route('logout') }}" method="post">@csrf<button class="ai-logout" type="submit"><x-nav-icon name="logout"/> {{ __('ai.sign_out') }}</button></form>
-                @else
-                    <a class="ai-logout" href="{{ route('login') }}"><x-nav-icon name="account"/> {{ __('ui.login') }}</a>
-                    @if(\App\Services\PlatformSettings::auth('registration') && \App\Services\PlatformSettings::auth('public_login'))<a class="ai-logout" href="{{ route('register') }}"><x-nav-icon name="plus"/> {{ __('ui.register') }}</a>@endif
-                @endauth
-                <h2 class="ai-nav-heading">{{ __('ai.nav_help') }}</h2>
-                <a class="ai-account" href="{{ route('support.center') }}"><x-nav-icon name="support"/><span>{{ __('ui.support') }}</span></a>
-                <a class="ai-account" href="{{ route('privacy') }}"><x-nav-icon name="policies"/><span>{{ __('ui.privacy') }}</span></a>
-                        @foreach(['policies','pages','posts'] as $kind)
-                        <a class="ai-account" href="{{ route($kind.'.index') }}"><x-nav-icon name="pages"/><span>{{ __('site.public_'.$kind) }}</span></a>
-                        @endforeach
+                <x-appearance-vertical/>
                 <details class="ai-entry-locales"><summary><x-nav-icon name="language"/> {{ config('samith.locales.'.app()->getLocale(), 'English') }}</summary>
                     <div>@foreach(config('samith.locales') as $code => $name)<a href="{{ route('language.switch',$code) }}" lang="{{ $code }}" @if(app()->getLocale()===$code) aria-current="true" @endif>{{ $name }}</a>@endforeach</div>
                 </details>
                 <small class="ai-entry-version">v0.0.1 · <a href="https://tonsamith.com" rel="noopener">Ton Samith</a></small>
+                <x-appearance-profile/>
             </div>
         </aside>
         <main class="ai-main">
@@ -51,6 +37,7 @@
                 <button type="button" class="ai-icon-button" id="ai-menu" aria-label="{{ __('ai.toggle_sidebar') }}" aria-controls="ai-sidebar" aria-expanded="true"><x-nav-icon name="sidebar"/></button>
                 <span class="ai-header-title">Samith AI</span>
                 <div class="ai-header-end">
+                    <x-appearance-main/>
                     <span class="ai-entry-mode"><x-nav-icon name="clock"/> {{ config('ai_workspace.enabled') ? __('webui.signin_required') : __('webui.engine_offline') }}</span>
                     <div class="ai-languages" aria-label="{{ __('ui.language') }}">
                         <a href="{{ route('locale.home','en') }}" lang="en" @if(app()->getLocale()==='en') aria-current="true" @endif>EN</a>

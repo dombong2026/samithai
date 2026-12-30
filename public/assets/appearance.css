@@ -1,0 +1,63 @@
+/* The public navigation, workspace profile, and Appearance editor share the active theme. */
+.appearance-public-main{display:flex;align-items:center;gap:clamp(8px,1.6vw,20px);flex-wrap:wrap;min-width:0}
+.appearance-public-main>a{display:inline-flex;align-items:center;min-height:36px;font-size:14px;font-weight:600;max-width:100%;overflow-wrap:anywhere}
+.appearance-public-main>a:hover,.appearance-public-main>a[aria-current="page"]{color:var(--primary)}
+.appearance-main-menu{position:relative;flex:none}
+.appearance-main-popup{inset-block-start:calc(100% + 8px);inset-inline-end:0;width:min(240px,calc(100vw - 32px));max-height:min(55dvh,420px)}
+.appearance-main-popup>a{display:flex;padding:9px 12px;align-items:center;min-height:42px;border-radius:8px;overflow-wrap:anywhere}
+.appearance-main-popup>a:hover,.appearance-main-popup>a[aria-current="page"]{background:var(--active);color:var(--primary)}
+.appearance-vertical{display:grid;gap:2px;max-height:min(30dvh,250px);overflow:auto;scrollbar-width:thin}
+.appearance-vertical-link{min-width:0;align-items:center;gap:8px}
+.appearance-vertical-link span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.ai-sidebar-bottom .ai-profile-menu{position:relative;margin-top:5px}
+.ai-sidebar-bottom .ai-profile-popup{max-height:min(46dvh,300px)}
+[data-ai-entry] .ai-sidebar-bottom{margin-top:auto}
+[data-ai-entry] .ai-sidebar-bottom .ai-profile-popup{inset-block-start:auto}
+.appearance-panel-profile{position:sticky;bottom:0;background:var(--sidebar);padding-block:8px 0;border-top:1px solid var(--line);z-index:4}
+.appearance-panel-profile .ai-profile-menu{position:relative}
+.appearance-panel-profile .ai-profile-popup{max-height:min(45dvh,300px)}
+.appearance-editor{min-width:0;margin-bottom:18px}
+.appearance-editor-heading{display:flex;align-items:baseline;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.appearance-editor-heading h2{margin:0}
+.appearance-form{margin-bottom:0}
+.appearance-row{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:10px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}
+.appearance-row-order{align-self:center;color:var(--muted);font-size:13px;text-align:center}
+.appearance-row label,.appearance-footer-fields label{display:grid;gap:6px;min-width:0;font-size:13px}
+.appearance-row-actions{display:flex;gap:4px;align-items:center}
+.appearance-row-actions button{min-width:36px;width:36px;min-height:42px;padding:5px;font-size:20px}
+.appearance-row-actions button:disabled{opacity:.35}
+.appearance-add{justify-self:start;display:inline-flex;align-items:center;gap:8px}
+.appearance-save-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.appearance-footer-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.appearance-social-label{display:flex;gap:8px;align-items:center}
+.appearance-social-label svg{width:16px;height:16px}
+.appearance-form h3{margin:12px 0 0}
+.appearance-empty[hidden]{display:none}
+@media(max-width:1150px){
+ .appearance-row{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) auto}
+ .appearance-row label:nth-of-type(3){grid-column:2 / 4}
+ .appearance-row-actions{grid-column:4;grid-row:2}
+}
+@media(max-width:767px){
+ .appearance-public-main{gap:8px 12px}
+ .appearance-public-main>a{font-size:13px;min-height:32px}
+ .appearance-row{grid-template-columns:22px minmax(0,1fr) auto;gap:8px}
+ .appearance-row label{grid-column:2 / -1}
+ .appearance-row label:nth-of-type(3){grid-column:2 / -1}
+ .appearance-row-actions{grid-column:2 / -1;grid-row:auto;justify-content:flex-end}
+ .appearance-row-order{align-self:start;padding-top:8px}
+ .appearance-footer-fields{grid-template-columns:minmax(0,1fr)}
+ .appearance-vertical{max-height:min(27dvh,210px)}
+}
+@media(max-width:500px){
+ .appearance-main-menu .ai-icon-button{min-width:36px;width:36px;padding:5px}
+ [data-ai-entry] .ai-entry-top-login{display:none}
+}
+.site-public .site-header .panel-nav{flex-wrap:wrap}
+.appearance-public-main{flex:0 1 auto}
+.appearance-main-popup>a{word-break:break-word}
+.ai-sidebar .ai-profile-trigger{position:relative}
+@media(max-width:600px){.site-public .site-header .appearance-public-main{flex:1 1 auto}}
+@media(max-width:767px){
+ .appearance-main-popup{position:fixed;inset-block-start:60px;inset-inline-end:8px;inset-inline-start:auto}
+}

@@ -18,6 +18,7 @@
     <script defer src="{{ asset('assets/ai-v2.js') }}?v={{ filemtime(public_path('assets/ai-v2.js')) }}"></script>
 <link rel="stylesheet" href="{{ asset('assets/platform-toasts.css') }}?v={{ filemtime(public_path('assets/platform-toasts.css')) }}">
 <script defer src="{{ asset('assets/platform-toasts.js') }}?v={{ filemtime(public_path('assets/platform-toasts.js')) }}"></script>
+<x-appearance-assets/>
 </head>
 <body class="ai-body" data-ai-workspace
     data-workspace-url="{{ route('locale.home', app()->getLocale()) }}" data-initial-conversation="{{ $initialConversationId ?? '' }}"
@@ -73,34 +74,8 @@
                 <div id="ai-history-list" class="ai-history-list"></div>
             </section>
             <div class="ai-sidebar-bottom">
-                <details class="ai-dropdown ai-profile-menu" id="ai-profile-menu">
-                    <summary class="ai-profile-trigger" aria-label="{{ __('ai.profile_menu') }}" title="{{ __('ai.profile_menu') }}">
-                        <span class="ai-profile-avatar"><x-nav-icon name="account"/></span>
-                        <span class="ai-profile-name">{{ auth()->user()->name }}</span><x-nav-icon name="chevron"/>
-                    </summary>
-                    <div class="ai-popup ai-profile-popup">
-                        <nav class="ai-nav ai-account-nav" aria-label="{{ __('ai.nav_account') }}">
-                            <h2 class="ai-nav-heading">{{ __('ai.nav_account') }}</h2>
-                            <a href="{{ route('account.settings') }}"><x-nav-icon name="account"/> {{ __('ai.account') }}</a>
-                            @if(auth()->user()->isAdmin())
-                                <a href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>
-                            @endif
-                            @if(\Illuminate\Support\Facades\Route::has('developer'))
-                                <a href="{{ route('developer') }}"><x-nav-icon name="key"/> {{ __('developer.title') }}</a>
-                            @endif
-                        </nav>
-                        <h2 class="ai-nav-heading">{{ __('ai.nav_help') }}</h2>
-                        <a class="ai-account" href="{{ route('support.center') }}"><x-nav-icon name="support"/> {{ __('ui.support') }}</a>
-                        <a class="ai-account" href="{{ route('privacy') }}"><x-nav-icon name="policies"/> {{ __('ui.privacy') }}</a>
-                        @foreach(['policies','pages','posts'] as $kind)
-                        <a class="ai-account" href="{{ route($kind.'.index') }}"><x-nav-icon name="pages"/><span>{{ __('site.public_'.$kind) }}</span></a>
-                        @endforeach
-                        <form method="post" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="ai-logout"><x-nav-icon name="logout"/> {{ __('ai.sign_out') }}</button>
-                        </form>
-                    </div>
-                </details>
+                <x-appearance-vertical/>
+                <x-appearance-profile/>
             </div>
         </aside>
         <main class="ai-main">
@@ -125,6 +100,7 @@
                 </details>
 
                 <div class="ai-header-end">
+                    <x-appearance-main/>
                     <div class="ai-languages" aria-label="{{ __('ui.language') }}">
                         <a href="{{ route('language.switch','en') }}" lang="en" @if(app()->getLocale()==='en') aria-current="true" @endif>EN</a>
                         <a href="{{ route('language.switch','km') }}" lang="km" @if(app()->getLocale()==='km') aria-current="true" @endif>ខ្មែរ</a>
