@@ -49,6 +49,9 @@ Route::post('/posts/{content}/feedback', [\App\Http\Controllers\PublicContentCon
 Route::get('/auth/social/{provider}/callback', [\App\Http\Controllers\SocialAuthController::class,'callback'])->whereIn('provider',['google','github'])->middleware('throttle:15,1')->name('social.callback');
 
 Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', \App\Http\Middleware\RequireAdministrator::class])->group(function (): void {
+    Route::get('/appearance/menu', [\App\Http\Controllers\Dashboard\AppearanceController::class,'menu'])->name('appearance.menu');
+    Route::get('/appearance/footer', [\App\Http\Controllers\Dashboard\AppearanceController::class,'footer'])->name('appearance.footer');
+    Route::put('/appearance/{slot}', [\App\Http\Controllers\Dashboard\AppearanceController::class,'save'])->whereIn('slot',\App\Services\AppearanceSettings::MENUS)->middleware('throttle:20,1,appearance')->name('appearance.save');
     Route::get('/overview', [\App\Http\Controllers\Dashboard\OverviewController::class,'index'])->name('overview');
     Route::get('/overview/data', [\App\Http\Controllers\Dashboard\OverviewController::class,'data'])->middleware('throttle:10,1')->name('overview.data');
     Route::post('/content-preview', [\App\Http\Controllers\Dashboard\SiteContentController::class,'preview'])->middleware('throttle:30,1')->name('content.preview');
