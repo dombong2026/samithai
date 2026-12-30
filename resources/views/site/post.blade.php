@@ -12,8 +12,6 @@
 <article class="site-article">{!! $html !!}</article>
 <section class="panel-card site-feedback">
 <h2>{{ __('platform.feedback') }}</h2>
-@if(session('success'))<p role="status">{{ session('success') }}</p>@endif
-@if($errors->any())<div class="panel-error" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
 @auth
 <form class="panel-form" method="post" action="{{ route('post.feedback',$item->id) }}">@csrf
 <label for="feedback-helpful">{{ __('platform.helpful') }}</label><select id="feedback-helpful" name="helpful"><option value="1" @selected(!$feedback || $feedback->helpful)>{{ __('platform.yes') }}</option><option value="0" @selected($feedback && !$feedback->helpful)>{{ __('platform.no') }}</option></select>

@@ -39,11 +39,11 @@
 </div>
 @if($selected)
 @php($setting=$slots[$selected])
-<section class="panel-card storage-config" id="captcha-config" aria-labelledby="captcha-config-title">
+<section class="panel-card storage-config" id="captcha-config" role="dialog" aria-modal="true" tabindex="-1" data-panel-dialog aria-labelledby="captcha-config-title">
     <div class="storage-config-heading">
         <div><a class="storage-back" href="{{ route('dashboard.settings.captcha') }}">{{ __('site.captcha') }}</a>
         <h2 id="captcha-config-title">{{ __('site.configure_provider',['provider'=>\App\Services\SiteIntegrations::CAPTCHA[$selected]]) }}</h2></div>
-        <a class="ai-icon-button" href="{{ route('dashboard.settings.captcha') }}" aria-label="{{ __('site.dismiss') }}"><x-nav-icon name="close"/></a>
+        <a class="ai-icon-button" href="{{ route('dashboard.settings.captcha') }}" data-dialog-close aria-label="{{ __('site.dismiss') }}"><x-nav-icon name="close"/></a>
     </div>
     @if($active===$selected)
         <p>{{ __('site.disable_first') }}</p>

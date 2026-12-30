@@ -29,8 +29,8 @@ final class AiProvidersController extends Controller
     public function policy(Request $request, AiProviderSettings $settings): RedirectResponse
     {
         $this->admin($request);
+        \App\Support\RecentAuthorization::require($request);
         $data = $request->validate([
-            'current_password' => ['required', 'current_password'],
             'routing_enabled' => ['required', 'boolean'],
             'paid_enabled' => ['required', 'boolean'],
             'daily_paid_limit' => ['required', 'integer', 'min:0', 'max:500'],
@@ -52,10 +52,10 @@ final class AiProvidersController extends Controller
     public function provider(Request $request, string $slot, AiProviderSettings $settings): RedirectResponse
     {
         $this->admin($request);
+        \App\Support\RecentAuthorization::require($request);
         $spec = $settings->catalog()[$slot] ?? null;
         abort_if($spec === null, 404);
         $data = $request->validate([
-            'current_password' => ['required', 'current_password'],
             'enabled' => ['required', 'boolean'],
             'verified' => ['required', 'boolean'],
             'model' => ['required', 'string', Rule::in($spec['models'])],

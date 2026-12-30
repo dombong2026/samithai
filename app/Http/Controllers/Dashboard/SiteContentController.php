@@ -18,17 +18,35 @@ final class SiteContentController extends Controller
         return view('dashboard.content.index', ['kind'=>$kind,'items'=>SiteContent::where('kind',$kind)->latest('updated_at')->paginate(30)]);
     }
 
+    public function preview(Request $request)
+    {
+        $data=$request->validate(['body'=>['nullable','string','max:100000']]);
+        return response()->json(['html'=>\Illuminate\Support\Str::markdown($data['body']??'', ['html_input'=>'strip','allow_unsafe_links'=>false])])->header('Cache-Control','private, no-store');
+    }
+
     public function templates(Request $request)
     {
-        $count=0;
-        foreach (config('policy_templates') as $slug=>$template) {
-            $item=SiteContent::firstOrCreate(['kind'=>'policies','locale'=>'en','slug'=>$slug],[
-                ...$template,'status'=>'draft','revision'=>1,
-            ]);
-            if ($item->wasRecentlyCreated) $count++;
-        }
-        AuditTrail::record($request,'site.policy.templates',null,['created'=>$count]);
-        return back()->with('success',__('platform.templates_added',['count'=>$count]));
+        $templates=require config_path('policy_templates.php');
+        $legacy=require config_path('policy_templates_legacy.php');
+        [$count,$expanded]=DB::transaction(function () use ($templates,$legacy) {
+            $count=0; $expanded=0;
+            foreach ($templates as $slug=>$template) {
+                $item=SiteContent::where(['kind'=>'policies','locale'=>'en','slug'=>$slug])->lockForUpdate()->first();
+                if (!$item) {
+                    SiteContent::create(['kind'=>'policies','locale'=>'en','slug'=>$slug,...$template,'status'=>'draft','revision'=>1]);
+                    $count++;
+                } elseif (isset($legacy[$slug]) && $item->status==='draft' && $item->revision===1
+                    && $item->published_at===null && $item->effective_date===null && $item->jurisdiction===null
+                    && $item->body===$legacy[$slug]['body'] && $item->title===$legacy[$slug]['title']
+                    && $item->summary===$legacy[$slug]['summary'] && $item->category===$legacy[$slug]['category']) {
+                    $item->update(['body'=>$template['body'],'revision'=>2]);
+                    $expanded++;
+                }
+            }
+            return [$count,$expanded];
+        });
+        AuditTrail::record($request,'site.policy.templates',null,['created'=>$count,'expanded'=>$expanded]);
+        return back()->with('success',__('console.templates_added',['count'=>$count,'expanded'=>$expanded]));
     }
 
     public function create(string $kind)

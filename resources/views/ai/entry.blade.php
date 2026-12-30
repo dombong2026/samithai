@@ -9,6 +9,8 @@
     <title>{{ __('webui.page_title') }} — Samith AI</title>
     <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
     <script defer src="{{ asset('assets/ai-entry.js') }}?v={{ filemtime(public_path('assets/ai-entry.js')) }}"></script>
+<link rel="stylesheet" href="{{ asset('assets/platform-toasts.css') }}?v={{ filemtime(public_path('assets/platform-toasts.css')) }}">
+<script defer src="{{ asset('assets/platform-toasts.js') }}?v={{ filemtime(public_path('assets/platform-toasts.js')) }}"></script>
 </head>
 <body class="ai-body" data-ai-entry>
     @php($tools = ['assistant'=>'spark','writer'=>'edit','developer'=>'pages','translator'=>'language','document'=>'pages'])
@@ -103,5 +105,6 @@
             </section>
         </main>
     </div>
+@include('components.platform-toasts')
 </body>
 </html>

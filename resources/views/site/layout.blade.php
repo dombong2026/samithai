@@ -7,6 +7,8 @@
 <link rel="stylesheet" href="{{ asset('assets/ai-panel.css') }}?v={{ filemtime(public_path('assets/ai-panel.css')) }}">
 <link rel="stylesheet" href="{{ asset('assets/ai-public.css') }}?v={{ filemtime(public_path('assets/ai-public.css')) }}">
 <script defer src="{{ asset('assets/ai-panel.js') }}?v={{ filemtime(public_path('assets/ai-panel.js')) }}"></script>
+<link rel="stylesheet" href="{{ asset('assets/platform-toasts.css') }}?v={{ filemtime(public_path('assets/platform-toasts.css')) }}">
+<script defer src="{{ asset('assets/platform-toasts.js') }}?v={{ filemtime(public_path('assets/platform-toasts.js')) }}"></script>
 </head>
 <body class="ai-body panel-body site-public">
 <header class="panel-header site-header">
@@ -50,4 +52,5 @@
         </nav>
     </div>
 </footer>
+@include('components.platform-toasts')
 </body></html>

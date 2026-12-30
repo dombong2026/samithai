@@ -2,8 +2,6 @@
 @section('title',__('public_site.contact'))
 @section('content')
 <h1>{{ __('public_site.contact') }}</h1>
-@if(session('contact_success'))<p role="status" class="panel-notice site-contact-success">{{ session('contact_success') }}</p>@endif
-@if($errors->any())<div role="alert" class="panel-notice panel-error"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 <form class="panel-form site-contact-form" method="post" action="{{ route('contact.store') }}">
     @csrf
     <div class="site-contact-fields">

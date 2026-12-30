@@ -455,6 +455,14 @@ test('bounded text and Office import, citation grounding and honest file boundar
   await file.setInputFiles({name:'unsupported.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7')});
   await expect(page.locator('#ai-document-status')).toHaveAttribute('data-error','true');
   await expect(send).toBeDisabled();
+  // Errors stay visible without intercepting the workspace toolbar.
+  await expect(page.locator('#platform-toasts .panel-toast-error').first()).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>{
+    const header=document.querySelector('header.ai-header').getBoundingClientRect();
+    const toast=document.querySelector('#platform-toasts').getBoundingClientRect();
+    return toast.top>=header.bottom;
+  })).toBe(true);
+  await page.locator('#ai-theme').click({trial:true});
   await file.setInputFiles({name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from([0xff,0xfe])});
   await expect(page.locator('#ai-document-status')).toHaveAttribute('data-error','true');
   await file.setInputFiles({name:'large.md',mimeType:'text/markdown',buffer:Buffer.from('x'.repeat(2501))});
@@ -781,6 +789,9 @@ test('admin portal honors role navigation in both themes and small viewports', a
   await page.locator('#password').fill('FixtureAdminPassword12345');
   await page.getByRole('button',{name:'Sign in'}).click();
   await page.goto('/dashboard');
+  await expect(page.locator('[data-overview]')).toBeVisible();
+  await expect(page.locator('[data-metric=total_users]')).toBeVisible();
+  await page.goto('/dashboard/users');
   await expect(page.locator('.panel-shell')).toHaveAttribute('data-panel-context','admin');
   await page.setViewportSize({width:1440,height:900});
   await expect(page.locator('#panel-sidebar')).toBeVisible();
@@ -793,7 +804,10 @@ test('admin portal honors role navigation in both themes and small viewports', a
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
   await expect.poll(()=>page.locator('.panel-directory-filter input').evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(200);
   await expect.poll(()=>page.locator('.panel-directory .panel-table').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-  await expect.poll(()=>page.locator('.panel-directory tbody select').first().evaluate(el=>{const box=el.getBoundingClientRect();return box.left>=0&&box.right<=innerWidth+1})).toBe(true);
+  await page.locator('.panel-directory .row-actions summary').first().click();
+  await expect(page.locator('.panel-directory .row-actions[open] select')).toBeVisible();
+  await expect.poll(()=>page.locator('.panel-directory .row-actions[open] select').evaluate(el=>{const box=el.getBoundingClientRect();return box.left>=0&&box.right<=innerWidth+1})).toBe(true);
+  await page.keyboard.press('Escape');
   await page.screenshot({path:test.info().outputPath('premium-admin-mobile-preview.png')});
   await page.locator('#panel-menu').click();
   await page.locator('#panel-sidebar a[href$="/dashboard/developers"]').click();
@@ -815,7 +829,7 @@ test('authenticated workspace, admin and account reflow in both languages and th
       await page.goto(route);
       const workspace = route === '/'+locale;
       const controls = workspace ? ['#ai-prompt','#ai-model','#ai-send'] : route === '/dashboard'
-        ? ['.panel-directory-filter input','.panel-directory tbody select']
+        ? ['[data-overview] [data-refresh]','[data-metric=total_users]']
         : ['#account-profile input[name="name"]','#account-security input[name="current_password"]'];
       await expect(page.locator(workspace?'#ai-form':'.panel-shell')).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('lang',locale);
@@ -895,9 +909,20 @@ test('site management is responsive and storage cards use accessible configurati
       await page.screenshot({path:info.outputPath('captcha-'+theme+'-'+width+'-preview.png')});
       await page.getByRole('link',{name:'Configure Cloudflare Turnstile',exact:true}).click();
       await expect(page.locator('#captcha-config')).toBeVisible();
-      await expect(page.locator('input[name="current_password"]')).toHaveCount(0);
+      await expect(page.locator('#captcha-config input[name="current_password"]')).toHaveCount(0);
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
       if(width===390) await page.screenshot({path:info.outputPath('captcha-'+theme+'-config-mobile-preview.png')});
+    }
+  }
+  for(const [section,keys] of Object.entries({security:['password','session','verification','captcha','headers','audit'],auth:['public_login','registration','recovery','reset'],'social-auth':['google','github'],basic:['logo','favicon']})){
+    for(const key of keys){
+      await page.goto('/dashboard/settings/'+section+'?configure='+key);
+      const dialog=page.locator('#platform-config');
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toHaveAttribute('aria-modal','true');
+      await expect.poll(()=>dialog.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;})).toBe(true);
+      await expect(dialog.locator('[name=current_password]')).toHaveCount(0);
+      await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
     }
   }
   // Save SMTP as an isolated, inert draft; never send a real email from CI.
@@ -909,8 +934,12 @@ test('site management is responsive and storage cards use accessible configurati
   await page.locator('#smtp-username').fill('fixture-user');
   await page.locator('#smtp-password').fill('fixture-not-a-real-secret');
   await page.locator('#smtp-from-address').fill('fixture@samithai.test');
-  await page.locator('#smtp-save-password').fill('FixtureAdminPassword12345');
+  await expect(page.locator('#smtp-save-password')).toHaveCount(0);
   await page.getByRole('button',{name:'Save configuration',exact:true}).click();
+  if(await page.locator('#settings-confirm-dialog').isVisible()){
+    await page.locator('#settings-confirm-password').fill('FixtureAdminPassword12345');
+    await page.locator('#settings-confirm-form button[type=submit]').click();
+  }
   await expect(page.locator('.panel-toast-success')).toContainText('SMTP configuration saved');
   await expect(page.locator('#smtp-status')).toContainText('Saved · not tested');
   await expect(page.locator('#smtp-password')).toHaveValue('');
@@ -958,6 +987,10 @@ test('site management is responsive and storage cards use accessible configurati
   await page.locator('#post-category').fill('Updates');
   await page.locator('#author-name').fill('Editorial team');
   await page.locator('#site-body').fill('## A useful heading\n\nEditorial fixture content.');
+  await page.locator('[data-editor-preview]').click();
+  await expect(page.locator('[data-preview-output] h2')).toHaveText('A useful heading');
+  await page.locator('[data-editor-source]').click();
+  await expect(page.locator('#site-body')).toHaveValue('## A useful heading\n\nEditorial fixture content.');
   const image=await page.evaluate(()=>{
     const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080;
     const ctx=canvas.getContext('2d');ctx.fillStyle='#123f38';ctx.fillRect(0,0,1920,1080);
@@ -1061,5 +1094,6 @@ test('site management is responsive and storage cards use accessible configurati
   await page.getByRole('link',{name:new RegExp(subject)}).click();
   await expect(page.getByText('A private test inquiry from the browser fixture.')).toBeVisible();
   await page.getByRole('button',{name:'Mark as handled'}).click();
+  await page.locator('.panel-toast-confirm').getByRole('button',{name:'Confirm',exact:true}).click();
   await expect(page.getByRole('button',{name:'Mark as new'})).toBeVisible();
 });

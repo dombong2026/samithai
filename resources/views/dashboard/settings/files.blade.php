@@ -40,13 +40,13 @@
             <tbody>
             @foreach($files as $file)
             <tr><td>{{ $file->name }}</td><td>{{ \App\Services\SiteIntegrations::STORAGE[$file->provider]??$file->provider }}</td><td>{{ number_format($file->bytes/1024,1) }} KiB</td><td>{{ $file->user_id }}</td><td>{{ __('site.files_state_'.$file->state) }}</td>
-            <td><div class="storage-config-actions">
+            <td><x-row-actions>
                 @if($file->state==='ready')<a class="ai-secondary" href="{{ route('dashboard.settings.files.download',$file->id) }}">{{ __('site.files_download') }}</a>@endif
-                <form method="post" action="{{ route('dashboard.settings.files.destroy',$file->id) }}">@csrf @method('DELETE')
+                <form method="post" action="{{ route('dashboard.settings.files.destroy',$file->id) }}" data-confirm="{{ __('console.delete_confirm') }}">@csrf @method('DELETE')
                     <label class="panel-check"><input type="checkbox" name="confirm_delete" value="1" required> {{ __('site.files_confirm_delete') }}</label>
                     <button class="ai-secondary" type="submit">{{ __('site.files_delete') }}</button>
                 </form>
-            </div></td></tr>
+            </x-row-actions></td></tr>
             @endforeach
             </tbody>
         </table></div>
