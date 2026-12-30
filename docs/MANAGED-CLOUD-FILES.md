@@ -43,3 +43,7 @@ Rehearse the additive migration on an isolated database. Actual provider
 acceptance requires an administrator to explicitly test a synthetic upload,
 download and delete on a scoped bucket. Do not enable developer uploads
 or change active CAPTCHA during deployment. Keep the current APP_KEY.
+
+If the feature is rolled back after files have been uploaded, retain the
+metadata table and credentials; do not roll back the migration or remote
+objects will lose their management records.

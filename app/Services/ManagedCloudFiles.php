@@ -74,7 +74,7 @@ final class ManagedCloudFiles
 
     public static function rules(): array
     {
-        return ['required','file','min:1','max:5120','mimes:pdf,txt,md,csv,png,jpg,jpeg,webp'];
+        return ['required','file','max:5120','mimes:pdf,txt,md,csv,png,jpg,jpeg,webp'];
     }
 
     public function upload(UploadedFile $file,int $owner,?string $slot,bool $developer=false): object
