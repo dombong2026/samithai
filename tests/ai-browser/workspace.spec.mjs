@@ -1138,7 +1138,7 @@ test('appearance navigation management and responsive public frontend in both th
   await expect(menu.locator('[data-appearance-row]').nth(count-1).locator('[data-field="label"]')).toHaveValue('Guest appearance fixture');
   await menu.getByRole('button',{name:'Save changes',exact:true}).click();
   await expect(page.locator('.panel-toast-success')).toBeVisible();
-  const guest=await browser.newPage();
+  const guest=await browser.newPage({baseURL:new URL(page.url()).origin});
   try {
     await guest.goto('/posts');
     await expect(guest.locator('.appearance-public-main')).toContainText('Guest appearance fixture');

@@ -58,3 +58,6 @@
 .appearance-main-popup>a{word-break:break-word}
 .ai-sidebar .ai-profile-trigger{position:relative}
 @media(max-width:600px){.site-public .site-header .appearance-public-main{flex:1 1 auto}}
+@media(max-width:767px){
+ .appearance-main-popup{position:fixed;inset-block-start:60px;inset-inline-end:8px;inset-inline-start:auto}
+}
