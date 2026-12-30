@@ -862,7 +862,7 @@ test('authenticated workspace, admin and account reflow in both languages and th
 
 test('site management is responsive and storage cards use accessible configuration and feedback', async ({page}, info) => {
   test.skip(process.env.CI !== 'true' || info.project.name !== 'desktop-chromium', 'Isolated CI administrator only');
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await page.goto('/login');
   await page.locator('#email').fill('premium-panel-admin@example.test');
   await page.locator('#password').fill('FixtureAdminPassword12345');
@@ -977,6 +977,15 @@ test('site management is responsive and storage cards use accessible configurati
       await page.goto('/policies');
       await expect(page.locator('#policy-query')).toBeVisible();
       await expect(page.locator('.site-footer')).toBeVisible();
+      await page.goto('/posts');
+      await expect(page.locator('.site-post-grid')).toBeVisible();
+      await expect(page.locator('.site-post-card').filter({hasText:'Editorial layout fixture'})).toBeVisible();
+      const columns=await page.locator('.site-post-grid').evaluate(grid=>getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length);
+      expect(columns).toBe(width>950?3:width>600?2:1);
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+      await page.goto('/contact');
+      await expect(page.locator('.site-contact-form')).toBeVisible();
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
       await page.goto('/'+slug);
     }
   }
@@ -992,9 +1001,37 @@ test('site management is responsive and storage cards use accessible configurati
         await page.goto(path);
         await expect(page.locator('.auth-dialog')).toBeVisible();
         await expect(page.locator('.auth-form-header h1')).toBeVisible();
+        await expect(page.locator('header,footer,.auth-aside')).toHaveCount(0);
+        await expect(page.locator('.auth-home-logo img')).toBeVisible();
+        const field=page.locator('#email');
+        const label=page.locator('label[for=email]');
+        const emptyY=(await label.boundingBox()).y;
+        await field.fill('fixture@example.test');
+        await field.blur();
+        await expect.poll(async()=>Math.round((await label.boundingBox()).y)).toBeLessThan(Math.round(emptyY)-4);
+        await expect(page.locator('.auth-field-icon').first()).toBeVisible();
         await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
       }
       await page.screenshot({path:info.outputPath('auth-'+theme+'-'+width+'.png')});
     }
   }
+  // Real guest submission through the CSRF-protected form in the disposable CI database.
+  const subject='Browser contact '+Date.now();
+  await page.goto('/contact');
+  await page.locator('#contact-name').fill('Browser fixture');
+  await page.locator('#contact-email').fill('contact-fixture@example.test');
+  await page.locator('#contact-subject').fill(subject);
+  await page.locator('#contact-message').fill('A private test inquiry from the browser fixture.');
+  await page.getByRole('button',{name:'Send message'}).click();
+  await expect(page.getByRole('status')).toContainText('Your message has been received.');
+  await page.goto('/dashboard/contact-inbox');
+  await expect(page).toHaveURL(/\/login/);
+  await page.locator('#email').fill('premium-panel-admin@example.test');
+  await page.locator('#password').fill('FixtureAdminPassword12345');
+  await page.getByRole('button',{name:'Sign in'}).click();
+  await page.goto('/dashboard/contact-inbox');
+  await page.getByRole('link',{name:new RegExp(subject)}).click();
+  await expect(page.getByText('A private test inquiry from the browser fixture.')).toBeVisible();
+  await page.getByRole('button',{name:'Mark as handled'}).click();
+  await expect(page.getByRole('button',{name:'Mark as new'})).toBeVisible();
 });

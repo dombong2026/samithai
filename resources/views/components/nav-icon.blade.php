@@ -61,6 +61,10 @@
 <path d="m9.5 3-.6 2.4-2 .9-2.2-1.2-2 3.5 1.9 1.7v2.4L2.7 14.4l2 3.5 2.2-1.2 2 .9.6 2.4h5l.6-2.4 2-.9 2.2 1.2 2-3.5-1.9-1.7v-2.4l1.9-1.7-2-3.5-2.2 1.2-2-.9-.6-2.4z"/><circle cx="12" cy="11.5" r="3"/>@break
 @case('close')
 <path d="m6 6 12 12M18 6 6 18"/>@break
+@case('mail')
+<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>@break
+@case('lock')
+<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>@break
 @case('key')
 <circle cx="8" cy="10" r="5"/><path d="m12 13 8 8m-4-4 3-3m-6 0 3-3"/>@break
 @case('spark')

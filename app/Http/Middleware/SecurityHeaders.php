@@ -27,7 +27,7 @@ class SecurityHeaders
         // User-specific HTML and password reset forms must not be cached by shared proxies.
         if ($request->is('account','account/*','dashboard','dashboard/*',
                 'login','register','forgot-password','reset-password','reset-password/*',
-                'email/verify','email/verify/*','auth/social/*','support/tickets/*')) {
+                'email/verify','email/verify/*','auth/social/*','support/tickets/*','contact','*/pages/contact')) {
             $response->headers->set('Cache-Control','private, no-store');
         }
 

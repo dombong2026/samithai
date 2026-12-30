@@ -38,6 +38,7 @@
         <p class="site-copyright">{{ __('public_site.copyright') }}</p>
         <nav class="site-footer-links" aria-label="{{ __('public_site.footer_navigation') }}">
             <a href="{{ route('pages.index') }}">{{ __('site.public_pages') }}</a>
+            <a href="{{ route('contact.show') }}">{{ __('public_site.contact') }}</a>
             <a href="{{ route('privacy') }}">{{ __('ui.privacy') }}</a>
         </nav>
         <nav class="site-social-links" aria-label="{{ __('public_site.social_links') }}">

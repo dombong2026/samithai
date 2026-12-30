@@ -18,6 +18,8 @@ final class SiteContent extends Model
     public function publicUrl(): string
     {
         if ($this->kind==='policies') return route('policy.show',[$this->id,$this->slug]);
+        // The built-in Contact form owns the canonical /contact URL.
+        if ($this->kind==='posts' && $this->slug==='contact') return route('site.show',[$this->locale,$this->kind,$this->slug]);
         // Preserve explicit locale links and historical collisions.
         if ($this->locale!=='en' || static::reserved($this->slug)) return route('site.show',[$this->locale,$this->kind,$this->slug]);
         if ($this->kind==='posts' && self::live()->where('locale',$this->locale)->where('kind','pages')->where('slug',$this->slug)->exists()) return route('site.show',[$this->locale,$this->kind,$this->slug]);
