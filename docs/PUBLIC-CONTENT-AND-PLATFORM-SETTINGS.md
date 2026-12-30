@@ -1,0 +1,19 @@
+# Public content and platform settings (v0.0.1)
+
+The migration adds post metadata, private feedback and OAuth identity tables. It does not modify existing AI tables, R2 or CAPTCHA configuration, APP_KEY, Ollama or Cloudflare. Use an isolated rehearsal and an encrypted recovery plan before deployment.
+
+## Editorial publishing
+
+- Policy Center: /policies, canonical /policies/{id}/{slug}; the ID-only path redirects to the current title slug.
+- English page/post root URLs are available immediately after publication. Existing language-prefixed URLs remain available, including non-English content and historical conflicts. New English publications reject reserved or already-used root slugs. Drafts cannot be fetched publicly.
+- Featured image: exactly 1920×1080 pixels, PNG/JPEG/WebP, max 5 MiB. Public delivery is permitted only for the published post; original images are stored in the existing private local disk (not transferred to external storage). Feedback is private, one editable entry per signed-in user per post.
+- In the Policy Center, select **Create recommended policy drafts** to add the 17 English draft templates without overwriting existing records. Replace every [VERIFY: …] placeholder and obtain appropriate jurisdiction-specific review before publishing. This is a direct Create → Publish workflow, not a separate approval system. The templates are not a compliance certification, legal advice, a cookie consent manager or a data-rights automation system. Translate accurately and validate local requirements before publishing localized versions.
+- Relevant primary references for review: EU GDPR (https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/), EU AI Act (https://eur-lex.europa.eu/eli/reg/2024/1689/oj/eng/), applicable local privacy and consumer laws. Applicability depends on the legal operator, markets, data flows, services and processing. Confirm real facts and review regional requirements, including transfer, cookie consent, consumer and accessibility obligations.
+
+## Administration
+
+- Basic: separate image upload and reset cards for the site logo (512×512) and favicon (64×64). Default SVG assets are original and the repository wordmark has light/dark versions.
+- Security: password policy, idle timeout, email verification, CAPTCHA link, existing security controls and audit history. Environment-required email verification cannot be weakened; enabling it requires configured secure mail and a verified admin. Session idle limits apply to web sessions, not Developer API tokens. Password and security/auth changes require the administrator's current password. Existing CAPTCHA configuration remains active.
+- Auth: registration, public sign-in, recovery and reset-password flags enforced on the server. A password sign-in route remains available for administrators, and disabling sign-in does not revoke existing sessions. Sign-out is always available.
+- Social Auth: Google and GitHub optional OAuth, disabled by default. Set the exact callback URL shown in the card in the provider console. Store client secrets only in the encrypted settings. Test using a separate account. Authorization uses expiring single-use state and PKCE; verified identity/email is required; preexisting account email is never auto-linked. Existing users link using their password in Account. Unlink requires a usable password; social-only accounts must set a password via email recovery first. Tokens are not stored. Official provider docs: https://developers.google.com/identity/protocols/oauth2/web-server and https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps.
+- R2 and CAPTCHA are unchanged; no provider calls are required for CI, where OAuth responses are simulated. Real OAuth credentials and authorization require a post-deployment acceptance test. MFA, organization SSO and external WAF controls are not implemented by this change.

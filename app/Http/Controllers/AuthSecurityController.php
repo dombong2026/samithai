@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\AuditTrail;
+use App\Services\PlatformSettings;
 use App\Support\MailDelivery;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
@@ -18,11 +19,13 @@ class AuthSecurityController extends Controller
 {
     public function forgot(): View
     {
+        abort_unless(PlatformSettings::recovery(),404);
         return view('auth.forgot-password');
     }
 
     public function sendReset(Request $request): RedirectResponse
     {
+        abort_unless(PlatformSettings::recovery(),404);
         $request->validate(['email' => ['required', 'email', 'max:190']]);
         if (! MailDelivery::permitted()) {
             return back()->withErrors(['email'=>'Password recovery is not available until secure email delivery is configured.']);
@@ -36,15 +39,17 @@ class AuthSecurityController extends Controller
 
     public function resetForm(Request $request, string $token): View
     {
+        abort_unless(PlatformSettings::auth('reset'),404);
         return view('auth.reset-password', ['token'=>$token, 'email'=>$request->query('email','')]);
     }
 
     public function reset(Request $request): RedirectResponse
     {
+        abort_unless(PlatformSettings::auth('reset'),404);
         $data = $request->validate([
             'email'=>['required','email','max:190'],
             'token'=>['required','string'],
-            'password'=>['required','confirmed',PasswordRule::min(12)->letters()->numbers()],
+            'password'=>['required','confirmed',PasswordRule::min(PlatformSettings::passwordMin(12))->letters()->numbers()],
         ]);
         $status = Password::reset($data, function ($user, $password) use ($request): void {
             $user->forceFill([

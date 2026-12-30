@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
 use App\Models\SiteContent;
+use App\Services\SiteMedia;
 use App\Support\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,19 @@ final class SiteContentController extends Controller
     public function index(string $kind)
     {
         return view('dashboard.content.index', ['kind'=>$kind,'items'=>SiteContent::where('kind',$kind)->latest('updated_at')->paginate(30)]);
+    }
+
+    public function templates(Request $request)
+    {
+        $count=0;
+        foreach (config('policy_templates') as $slug=>$template) {
+            $item=SiteContent::firstOrCreate(['kind'=>'policies','locale'=>'en','slug'=>$slug],[
+                ...$template,'status'=>'draft','revision'=>1,
+            ]);
+            if ($item->wasRecentlyCreated) $count++;
+        }
+        AuditTrail::record($request,'site.policy.templates',null,['created'=>$count]);
+        return back()->with('success',__('platform.templates_added',['count'=>$count]));
     }
 
     public function create(string $kind)
@@ -52,11 +66,19 @@ final class SiteContentController extends Controller
                 'category'=>[$kind==='policies'?'required':'prohibited',Rule::in(SiteContent::CATEGORIES)],
                 'jurisdiction'=>[$kind==='policies'?'nullable':'prohibited','string','max:120'],
                 'effective_date'=>[$kind==='policies'?'nullable':'prohibited','date_format:Y-m-d'],
+                'post_category'=>[$kind==='posts'?'nullable':'prohibited','string','max:100'],
+                'author_name'=>[$kind==='posts'?'nullable':'prohibited','string','max:100'],
+                'featured_image'=>[$kind==='posts'?'nullable':'prohibited','file','mimes:png,jpg,jpeg,webp','max:5120'],
                 'action'=>['required',Rule::in(['draft','publish'])],
                 'revision'=>['required','integer','min:0'],
             ]);
             if ((int)$data['revision'] !== (int)$item->revision) throw ValidationException::withMessages(['revision'=>__('site.stale')]);
+            if ($kind!=='policies' && $data['locale']==='en' && $data['action']==='publish' && SiteContent::live()->where('locale','en')->where('slug',$data['slug'])->where('kind',$kind==='pages'?'posts':'pages')->exists()) throw ValidationException::withMessages(['slug'=>__('platform.reserved_slug')]);
+            if ($kind!=='policies' && SiteContent::reserved($data['slug'])) throw ValidationException::withMessages(['slug'=>__('platform.reserved_slug')]);
+            if ($kind==='posts' && $request->hasFile('featured_image')) $data['featured_media']=SiteMedia::save($request->file('featured_image'),'site-media',1920,1080);
+            unset($data['featured_image']);
             $publish = $data['action']==='publish';
+            if ($publish && $kind==='policies' && str_contains($data['body'],'[VERIFY:')) throw ValidationException::withMessages(['body'=>__('platform.complete_template')]);
             unset($data['action'],$data['revision']);
             $item->fill($data);
             $item->revision++;

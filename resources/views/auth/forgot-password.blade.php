@@ -1,4 +1,4 @@
-@extends('layouts.panel')
+@extends('layouts.auth')
 @section('title',__('ui.recover'))
 @section('content')
 @if(!\App\Support\MailDelivery::permitted())<p>{{ __('ui.email_unavailable') }}</p>@endif

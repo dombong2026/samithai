@@ -10,7 +10,7 @@ final class RequireAdministrator
     public function handle(Request $request, Closure $next)
     {
         abort_unless($request->user()?->isAdmin(), 403);
-        abort_if(config('samith.require_verified_email') && !$request->user()->hasVerifiedEmail(), 403);
+        abort_if(\App\Services\PlatformSettings::emailVerification() && !$request->user()->hasVerifiedEmail(), 403);
         return $next($request);
     }
 }

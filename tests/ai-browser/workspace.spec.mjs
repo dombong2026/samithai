@@ -868,7 +868,7 @@ test('site management is responsive and storage cards use accessible configurati
   await page.locator('#password').fill('FixtureAdminPassword12345');
   await page.getByRole('button',{name:'Sign in'}).click();
   await page.goto('/en');
-  const routes=['/dashboard/settings/storage','/dashboard/settings/captcha','/dashboard/settings/storage/files','/dashboard/policies','/dashboard/policies/create','/dashboard/pages','/dashboard/pages/create','/dashboard/posts','/dashboard/posts/create'];
+  const routes=['/dashboard/settings/storage','/dashboard/settings/captcha','/dashboard/settings/storage/files','/dashboard/settings/basic?configure=logo','/dashboard/settings/security?configure=password','/dashboard/settings/auth?configure=registration','/dashboard/settings/social-auth?configure=google','/dashboard/policies','/dashboard/policies/create','/dashboard/pages','/dashboard/pages/create','/dashboard/posts','/dashboard/posts/create'];
   for (const theme of ['light','dark']) {
     await page.goto(routes[0]);
     if(await page.locator('html').getAttribute('data-theme')!==theme) await page.locator('#panel-theme').click();
@@ -920,4 +920,47 @@ test('site management is responsive and storage cards use accessible configurati
   await expect(page.locator('html')).toHaveAttribute('lang','km');
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(322);
   await page.screenshot({path:info.outputPath('storage-khmer-320-preview.png')});
+  await page.goto('/en');
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/dashboard/posts/create');
+  const slug='editorial-fixture-'+Date.now();
+  await page.locator('#site-title').fill('Editorial layout fixture');
+  await page.locator('#site-slug').fill(slug);
+  await page.locator('#site-locale').selectOption('en');
+  await page.locator('#post-category').fill('Updates');
+  await page.locator('#author-name').fill('Editorial team');
+  await page.locator('#site-body').fill('## A useful heading\n\nEditorial fixture content.');
+  await page.getByRole('button',{name:'Publish live',exact:true}).click();
+  await expect(page.locator('.panel-toast-success')).toBeVisible();
+  await page.goto('/'+slug);
+  for(const theme of ['light','dark']){
+    if(await page.locator('html').getAttribute('data-theme')!==theme) await page.locator('#panel-theme').click();
+    for(const width of [1440,820,390]){
+      await page.setViewportSize({width,height:900});
+      await expect(page.locator('.site-post-main h1')).toHaveText('Editorial layout fixture');
+      await expect(page.locator('.site-post-aside')).toBeVisible();
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+      await page.screenshot({path:info.outputPath('editorial-'+theme+'-'+width+'.png')});
+      await page.goto('/policies');
+      await expect(page.locator('#policy-query')).toBeVisible();
+      await page.goto('/'+slug);
+    }
+  }
+  // Fresh guest session: keep existing login routes and CAPTCHA wiring intact.
+  await page.goto('/account/settings');
+  await page.locator('form[action$="/logout"] button').click();
+  for(const theme of ['light','dark']){
+    await page.goto('/login');
+    if(await page.locator('html').getAttribute('data-theme')!==theme) await page.locator('#panel-theme').click();
+    for(const width of [1440,820,390,320]){
+      await page.setViewportSize({width,height:900});
+      for(const path of ['/login','/register','/forgot-password']){
+        await page.goto(path);
+        await expect(page.locator('.auth-dialog')).toBeVisible();
+        await expect(page.locator('.auth-form-header h1')).toBeVisible();
+        await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+      }
+      await page.screenshot({path:info.outputPath('auth-'+theme+'-'+width+'.png')});
+    }
+  }
 });

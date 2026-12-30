@@ -1,4 +1,4 @@
-@extends('layouts.panel')
+@extends('layouts.auth')
 @section('title',__('ui.verify'))
 @section('content')
 @if(auth()->user()->hasVerifiedEmail())<p>{{ __('ui.email_verified') }}</p>

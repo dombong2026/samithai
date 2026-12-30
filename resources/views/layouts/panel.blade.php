@@ -2,7 +2,7 @@
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale()==='ar'?'rtl':'ltr' }}" data-theme="light">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>@yield('title') — Samith AI</title>
-<link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+<link rel="icon" href="{{ \App\Services\SiteMedia::brandUrl('favicon') }}">
 <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
 <link rel="stylesheet" href="{{ asset('assets/ai-panel.css') }}?v={{ filemtime(public_path('assets/ai-panel.css')) }}">
 <script defer src="{{ asset('assets/ai-panel.js') }}?v={{ filemtime(public_path('assets/ai-panel.js')) }}"></script></head>
@@ -14,7 +14,7 @@
 @auth
 <div class="panel-shell" data-panel-context="{{ $panelContext }}">
     <aside id="panel-sidebar" class="panel-sidebar" aria-label="{{ __('ai.navigation') }}">
-        <a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><img src="{{ asset('logo.svg') }}" width="40" height="40" alt=""></span>Samith AI</a>
+        <a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><img src="{{ \App\Services\SiteMedia::brandUrl('logo') }}" width="40" height="40" alt=""></span>Samith AI</a>
         <nav class="panel-sections" aria-label="{{ __('ui.nav_sections') }}">
             @if($panelContext === 'admin')
                 <section class="panel-group">
@@ -27,6 +27,9 @@
                 </section>
                 <section class="panel-group">
                     <h2>{{ __('site.settings') }}</h2>
+                    @foreach(['basic'=>'system','security'=>'policies','auth'=>'account','social-auth'=>'key'] as $section=>$icon)
+                    <a class="panel-nav-link" href="{{ route('dashboard.settings.platform',$section) }}" @if(request()->routeIs('dashboard.settings.platform') && request()->route('section')===$section) aria-current="page" @endif><x-nav-icon :name="$icon"/> {{ __('platform.'.$section) }}</a>
+                    @endforeach
                     <a class="panel-nav-link" href="{{ route('dashboard.settings.storage') }}" @if(request()->routeIs('dashboard.settings.storage','dashboard.settings.files.*')) aria-current="page" @endif><x-nav-icon name="key"/> {{ __('site.storage') }}</a>
                     <a class="panel-nav-link" href="{{ route('dashboard.settings.captcha') }}" @if(request()->routeIs('dashboard.settings.captcha','dashboard.settings.captcha.activate')) aria-current="page" @endif><x-nav-icon name="policies"/> {{ __('site.captcha') }}</a>
                 </section>
@@ -98,7 +101,7 @@
         </div>
     </header>
 @else
-<header class="panel-header"><a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><img src="{{ asset('logo.svg') }}" width="40" height="40" alt=""></span>Samith AI</a>
+<header class="panel-header"><a class="ai-brand" href="{{ route('home') }}"><span class="ai-mark"><img src="{{ \App\Services\SiteMedia::brandUrl('logo') }}" width="40" height="40" alt=""></span>Samith AI</a>
 <div class="panel-nav"><a href="{{ route('home') }}">{{ __('ui.home') }}</a>
 <details class="ai-entry-locales"><summary><x-nav-icon name="language"/> {{ config('samith.locales.'.app()->getLocale(),'English') }}</summary><div>@foreach(config('samith.locales') as $code=>$name)<a href="{{ route('language.switch',$code) }}" lang="{{ $code }}">{{ $name }}</a>@endforeach</div></details>
 <button type="button" class="ai-icon-button" id="panel-theme" aria-label="{{ __('ai.toggle_theme') }}" aria-pressed="false"><span class="ai-moon"><x-nav-icon name="moon"/></span><span class="ai-sun"><x-nav-icon name="sun"/></span></button>

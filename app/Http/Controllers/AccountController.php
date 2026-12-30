@@ -45,7 +45,7 @@ class AccountController extends Controller
     {
         $data = $request->validate([
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'confirmed', Password::min(10)->letters()->numbers()],
+            'password' => ['required', 'confirmed', Password::min(\App\Services\PlatformSettings::passwordMin())->letters()->numbers()],
         ]);
         if (! Hash::check($data['current_password'], $request->user()->password)) {
             return back()->withErrors(['current_password' => 'The current password is incorrect.']);

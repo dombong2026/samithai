@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" href="{{ \App\Services\SiteMedia::brandUrl('favicon') }}">
     <title>{{ __('ai.workspace') }} — Samith AI</title>
     <link rel="stylesheet" href="{{ asset('assets/ai-v2.css') }}?v={{ filemtime(public_path('assets/ai-v2.css')) }}">
     <script defer src="{{ asset('assets/pdf-text.js') }}?v={{ filemtime(public_path('assets/pdf-text.js')) }}"></script>
@@ -51,7 +51,7 @@
     <div class="ai-shell" data-shell>
         <aside id="ai-sidebar" class="ai-sidebar" aria-label="{{ __('ai.navigation') }}">
             <a href="{{ route('home') }}" class="ai-brand">
-                <span class="ai-mark"><img src="{{ asset('logo.svg') }}" width="40" height="40" alt=""></span>
+                <span class="ai-mark"><img src="{{ \App\Services\SiteMedia::brandUrl('logo') }}" width="40" height="40" alt=""></span>
                 <span>Samith AI</span>
             </a>
             <button type="button" class="ai-new-chat" id="ai-new-chat">
@@ -91,7 +91,7 @@
                         <a class="ai-account" href="{{ route('support.center') }}"><x-nav-icon name="support"/> {{ __('ui.support') }}</a>
                         <a class="ai-account" href="{{ route('privacy') }}"><x-nav-icon name="policies"/> {{ __('ui.privacy') }}</a>
                         @foreach(['policies','pages','posts'] as $kind)
-                        <a class="ai-account" href="{{ route('site.index',[app()->getLocale(),$kind]) }}"><x-nav-icon name="pages"/><span>{{ __('site.public_'.$kind) }}</span></a>
+                        <a class="ai-account" href="{{ route($kind.'.index') }}"><x-nav-icon name="pages"/><span>{{ __('site.public_'.$kind) }}</span></a>
                         @endforeach
                         <form method="post" action="{{ route('logout') }}">
                             @csrf
@@ -134,7 +134,7 @@
                 <div class="ai-transcript-region">
                 <div class="ai-content" id="ai-transcript" tabindex="0" aria-label="{{ __('ai.transcript') }}">
                     <section id="ai-welcome" class="ai-welcome">
-                        <div class="ai-hero-mark"><img src="{{ asset('logo.svg') }}" width="64" height="64" alt=""></div>
+                        <div class="ai-hero-mark"><img src="{{ \App\Services\SiteMedia::brandUrl('logo') }}" width="64" height="64" alt=""></div>
                         <h1>{{ __('ai.greeting') }}</h1>
                         <p>{{ __('ai.intro') }}</p>
                         <div class="ai-starters">

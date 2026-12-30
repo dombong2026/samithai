@@ -20,14 +20,14 @@ class SecurityHeaders
         if ($request->secure()) {
             $response->headers->set('Strict-Transport-Security','max-age=31536000');
         }
-        if ($request->routeIs('locale.conversation','ai.workspace') || ($request->routeIs('home','locale.home') && $request->user() && config('ai_workspace.enabled') === true) || $request->is('dashboard/settings/*', 'developer', 'developer/*', 'api/v1', 'api/v1/*')) {
+        if ($request->routeIs('locale.conversation','ai.workspace') || ($request->routeIs('home','locale.home') && $request->user() && config('ai_workspace.enabled') === true) || $request->is('dashboard/settings/*', 'auth/social/*', 'developer', 'developer/*', 'api/v1', 'api/v1/*')) {
             $response->headers->set('Referrer-Policy', 'no-referrer');
             $response->headers->set('Cache-Control', 'private, no-store');
         }
         // User-specific HTML and password reset forms must not be cached by shared proxies.
         if ($request->is('account','account/*','dashboard','dashboard/*',
                 'login','register','forgot-password','reset-password','reset-password/*',
-                'email/verify','email/verify/*','support/tickets/*')) {
+                'email/verify','email/verify/*','auth/social/*','support/tickets/*')) {
             $response->headers->set('Cache-Control','private, no-store');
         }
 

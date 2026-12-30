@@ -7,12 +7,28 @@ use Illuminate\Database\Eloquent\Model;
 final class SiteContent extends Model
 {
     public const KINDS = ['policies', 'pages', 'posts'];
-    public const CATEGORIES = ['privacy', 'terms', 'cookies', 'acceptable_use', 'data_rights', 'ai_disclosure', 'retention', 'other'];
-    protected $fillable = ['kind','locale','slug','title','body','summary','category','jurisdiction','effective_date','status','revision','published_at'];
+    public const CATEGORIES = ['privacy', 'terms', 'cookies', 'acceptable_use', 'data_rights', 'ai_disclosure', 'retention', 'other','security','copyright','accessibility','children','transfers','subprocessors','developer','complaints','consumer'];
+    protected $fillable = ['kind','locale','slug','title','body','summary','category','jurisdiction','effective_date','status','revision','published_at','post_category','author_name','featured_media'];
 
     protected function casts(): array
     {
         return ['effective_date'=>'date','published_at'=>'datetime','revision'=>'integer'];
+    }
+
+    public function publicUrl(): string
+    {
+        if ($this->kind==='policies') return route('policy.show',[$this->id,$this->slug]);
+        // Preserve explicit locale links and historical collisions.
+        if ($this->locale!=='en' || static::reserved($this->slug)) return route('site.show',[$this->locale,$this->kind,$this->slug]);
+        if ($this->kind==='posts' && self::live()->where('locale',$this->locale)->where('kind','pages')->where('slug',$this->slug)->exists()) return route('site.show',[$this->locale,$this->kind,$this->slug]);
+        return route('site.flat',$this->slug);
+    }
+
+    public static function reserved(string $slug): bool
+    {
+        return in_array($slug,array_merge(array_keys(config('samith.locales',[])),[
+            'dashboard','account','developer','login','register','logout','forgot-password','reset-password','support-center','support','privacy','policies','pages','posts','up','language','api','assets','storage','brand-assets','site-media','auth','email','oauth',
+        ]),true);
     }
 
     public function scopeLive($query)

@@ -35,7 +35,23 @@ Route::get('/{locale}/{kind}', [\App\Http\Controllers\PublicContentController::c
 Route::get('/{locale}/{kind}/{slug}', [\App\Http\Controllers\PublicContentController::class,'show'])
     ->where(['locale'=>'en|km|zh|ko|ja|de|vi|th|id|ms|ar|fr|es','kind'=>'policies|pages|posts','slug'=>'[a-z0-9-]+'])->name('site.show');
 
+// Canonical public URLs; language-prefixed legacy URLs remain supported.
+Route::get('/policies', [\App\Http\Controllers\PublicContentController::class,'publicIndex'])->defaults('kind','policies')->name('policies.index');
+Route::get('/pages', [\App\Http\Controllers\PublicContentController::class,'publicIndex'])->defaults('kind','pages')->name('pages.index');
+Route::get('/posts', [\App\Http\Controllers\PublicContentController::class,'publicIndex'])->defaults('kind','posts')->name('posts.index');
+Route::get('/policies/{policyId}/{slug?}', [\App\Http\Controllers\PublicContentController::class,'policy'])->whereNumber('policyId')->where('slug','[a-z0-9-]+')->name('policy.show');
+Route::get('/site-media/{content}', [\App\Http\Controllers\PublicContentController::class,'image'])->whereNumber('content')->name('site.media');
+Route::get('/brand-assets/{asset}', [\App\Http\Controllers\PublicContentController::class,'brand'])->whereIn('asset',['logo','favicon'])->name('brand.asset');
+Route::post('/posts/{content}/feedback', [\App\Http\Controllers\PublicContentController::class,'feedback'])->whereNumber('content')->middleware(['auth','throttle:10,1'])->name('post.feedback');
+Route::get('/auth/social/{provider}/callback', [\App\Http\Controllers\SocialAuthController::class,'callback'])->whereIn('provider',['google','github'])->middleware('throttle:15,1')->name('social.callback');
+
 Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', \App\Http\Middleware\RequireAdministrator::class])->group(function (): void {
+    Route::get('/settings/{section}', [\App\Http\Controllers\Dashboard\PlatformSettingsController::class,'show'])->whereIn('section',['basic','security','auth','social-auth'])->name('settings.platform');
+    Route::put('/settings/basic/{asset}', [\App\Http\Controllers\Dashboard\PlatformSettingsController::class,'brand'])->whereIn('asset',['logo','favicon'])->middleware('throttle:10,1')->name('settings.brand.save');
+    Route::put('/settings/auth', [\App\Http\Controllers\Dashboard\PlatformSettingsController::class,'auth'])->middleware('throttle:10,1')->name('settings.auth.save');
+    Route::put('/settings/security', [\App\Http\Controllers\Dashboard\PlatformSettingsController::class,'security'])->middleware('throttle:10,1')->name('settings.security.save');
+    Route::put('/settings/social-auth/{provider}', [\App\Http\Controllers\Dashboard\PlatformSettingsController::class,'social'])->whereIn('provider',['google','github'])->middleware('throttle:10,1')->name('settings.social.save');
+    Route::post('/policies/templates', [\App\Http\Controllers\Dashboard\SiteContentController::class,'templates'])->middleware('throttle:3,1')->name('content.templates');
     Route::prefix('settings/storage/files')->name('settings.files.')->controller(\App\Http\Controllers\Dashboard\CloudFilesController::class)->group(function (): void {
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->middleware('throttle:6,1,storage-files')->name('store');
@@ -63,6 +79,7 @@ Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', \App\Http\Mi
 });
 
 Route::middleware('guest')->group(function (): void {
+    Route::post('/auth/social/start', [\App\Http\Controllers\SocialAuthController::class,'start'])->middleware(['throttle:8,1', \App\Http\Middleware\VerifySiteCaptcha::class])->name('social.start');
     Route::get('/forgot-password', [AuthSecurityController::class, 'forgot'])->name('password.request');
     Route::post('/forgot-password', [AuthSecurityController::class, 'sendReset'])->middleware(['throttle:3,1', \App\Http\Middleware\VerifySiteCaptcha::class])->name('password.email');
     Route::get('/reset-password/{token}', [AuthSecurityController::class, 'resetForm'])->name('password.reset');
@@ -74,6 +91,8 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware('auth')->group(function (): void {
+    Route::post('/account/social/link', [\App\Http\Controllers\SocialAuthController::class,'link'])->middleware('throttle:5,1')->name('social.link');
+    Route::delete('/account/social/{provider}', [\App\Http\Controllers\SocialAuthController::class,'unlink'])->whereIn('provider',['google','github'])->middleware('throttle:5,1')->name('social.unlink');
     Route::get('/email/verify', [AuthSecurityController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [AuthSecurityController::class, 'verify'])
         ->middleware(['signed','throttle:6,1'])->name('verification.verify');
@@ -136,3 +155,6 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/support/tickets/{ticket}/status', [SupportController::class, 'status'])->name('support.status');
 
 });
+
+// Keep this catch-all last: it cannot capture defined application routes.
+Route::get('/{slug}', [\App\Http\Controllers\PublicContentController::class,'flat'])->where('slug','[a-z0-9]+(?:-[a-z0-9]+)*')->name('site.flat');
