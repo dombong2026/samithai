@@ -32,7 +32,7 @@ class AuthSecurityController extends Controller
         }
 
         // Never reveal whether an email address is registered.
-        Password::sendResetLink(['email' => Str::lower(trim((string) $request->input('email')))]);
+        MailDelivery::send(fn()=>Password::sendResetLink(['email' => Str::lower(trim((string) $request->input('email')))]));
 
         return back()->with('success','If an account exists for that address, a reset link has been sent.');
     }
@@ -87,7 +87,9 @@ class AuthSecurityController extends Controller
         if (! MailDelivery::permitted()) {
             return back()->withErrors(['email'=>'Email verification requires working SMTP or a verified mail provider.']);
         }
-        $request->user()->sendEmailVerificationNotification();
+        if (! MailDelivery::send(fn()=> $request->user()->sendEmailVerificationNotification())) {
+            return back()->withErrors(['email'=>'Email delivery is temporarily unavailable. Please try again later.']);
+        }
         return back()->with('success','A new verification link has been requested.');
     }
 }

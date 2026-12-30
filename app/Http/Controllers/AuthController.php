@@ -68,7 +68,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
         AuditTrail::record($request,'auth.register',$user);
         if (MailDelivery::permitted()) {
-            $user->sendEmailVerificationNotification();
+            MailDelivery::send(fn()=>$user->sendEmailVerificationNotification());
         }
 
         return redirect()->route('home')->with('success', 'Your account was created.');

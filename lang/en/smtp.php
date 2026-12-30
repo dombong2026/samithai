@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'title'=>'SMTP Email','intro'=>'Configure outgoing account email for verification and password recovery.',
+    'status'=>'SMTP status','active'=>'Active','unconfigured'=>'Not configured','untested'=>'Saved · not tested',
+    'test_passed'=>'SMTP accepted test · not active','test_failed_status'=>'Test failed',
+    'delivery'=>'Email delivery','dashboard_mail'=>'Dashboard SMTP','server_mail'=>'Server configuration',
+    'configuration'=>'SMTP configuration','host'=>'SMTP host','port'=>'SMTP port','encryption'=>'Encryption',
+    'username'=>'SMTP username','password'=>'SMTP password','sender'=>'From email address','sender_name'=>'From name',
+    'secure_hint'=>'Use a public SMTP hostname and verified TLS. Credentials are encrypted. Saving does not enable delivery.',
+    'save'=>'Save configuration','saved'=>'SMTP configuration saved; test it before activation.',
+    'test'=>'Test email','test_hint'=>'Send one test message to your administrator account email. Confirm receipt in your inbox before activation.',
+    'send_test'=>'Send test email','test_accepted'=>'SMTP accepted the test email. Check your inbox, including spam, before activating.',
+    'test_failed'=>'The test could not be confirmed. Check the hostname, port, TLS, credentials and provider permissions.',
+    'activate'=>'Activate SMTP delivery','received'=>'I received the test message in my inbox.',
+    'activated'=>'SMTP email delivery activated.','disable'=>'Disable dashboard SMTP',
+    'disable_hint'=>'Disabling restores the original server mail configuration. Credentials remain encrypted.',
+    'disabled'=>'Dashboard SMTP disabled. Original server mail configuration restored.',
+    'clear'=>'Clear SMTP configuration','confirm_clear'=>'Remove the saved SMTP configuration and credentials.',
+    'cleared'=>'SMTP configuration and credentials cleared.',
+    'disable_first'=>'Disable dashboard SMTP before editing or clearing the configuration.',
+    'test_required'=>'A successful test to your administrator email within the last 24 hours is required.',
+    'endpoint_invalid'=>'Use port 465 for SSL/TLS, or 587/2525 for STARTTLS.',
+    'credentials_required'=>'Enter both SMTP username and password.',
+    'new_credentials'=>'Re-enter both credentials when changing the SMTP endpoint.',
+    'sender_invalid'=>'Enter a valid sender email address authorized by your SMTP provider.',
+    'verification_lock'=>'Disable the required email verification policy first, or configure a working server mailer before disabling SMTP.',
+];
