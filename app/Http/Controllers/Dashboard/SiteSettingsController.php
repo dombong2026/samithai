@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Services\CloudObjectStorage;
 use App\Services\SiteIntegrations;
+use App\Services\ManagedCloudFiles;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use App\Support\AuditTrail;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,7 +25,7 @@ final class SiteSettingsController extends Controller
         return view('dashboard.settings.storage',compact('slots','selected'));
     }
 
-    public function saveStorage(Request $request,string $slot,SiteIntegrations $settings)
+    public function saveStorage(Request $request,string $slot,ManagedCloudFiles $files)
     {
         $data = $request->validate([
             'bucket'=>['required','string','regex:/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/D'],
@@ -33,7 +36,7 @@ final class SiteSettingsController extends Controller
             'clear_key'=>['sometimes','boolean'],
         ]);
         $credentials = $this->credentialPair($data,'storage_access_key','storage_secret');
-        $settings->save($slot,['bucket'=>$data['bucket'],'region'=>$data['region']??'auto','account_id'=>$data['account_id']??null],$credentials===null?null:($credentials===[]?[]:['access_key'=>$credentials[0],'secret_key'=>$credentials[1]]));
+        $files->saveConnection($slot,['bucket'=>$data['bucket'],'region'=>$data['region']??'auto','account_id'=>$data['account_id']??null],$credentials===null?null:($credentials===[]?[]:['access_key'=>$credentials[0],'secret_key'=>$credentials[1]]));
         AuditTrail::record($request,'site.storage.save',null,['slot'=>$slot,'credential_changed'=>$credentials!==null]);
         return redirect()->route('dashboard.settings.storage')->with('success',__('site.storage_saved'));
     }
@@ -50,47 +53,62 @@ final class SiteSettingsController extends Controller
         return $response->withErrors(['storage'=>$message]);
     }
 
-    public function captcha(SiteIntegrations $settings)
+    public function captcha(Request $request, SiteIntegrations $settings)
     {
-        return view('dashboard.settings.captcha',['slots'=>['turnstile'=>$settings->read('turnstile'),'recaptcha'=>$settings->read('recaptcha')],'active'=>$settings->activeCaptcha()['provider']??'none']);
+        $selected = $request->query('configure');
+        if (!is_string($selected) || !isset(SiteIntegrations::CAPTCHA[$selected])) $selected = null;
+        return view('dashboard.settings.captcha',['slots'=>['turnstile'=>$settings->read('turnstile'),'recaptcha'=>$settings->read('recaptcha')],'active'=>$settings->activeCaptcha()['provider']??'none','selected'=>$selected]);
     }
 
     public function saveCaptcha(Request $request,string $slot,SiteIntegrations $settings)
     {
         $data = $request->validate([
-            'current_password'=>['required','current_password'],
             'site_key'=>['required','string','max:256','regex:/^[A-Za-z0-9_-]+$/D'],
             'captcha_secret'=>['nullable','string','max:1024','regex:/^[!-~]+$/D'],
             'clear_key'=>['sometimes','boolean'],
         ]);
-        // Disable before changing an active challenge to prevent accidental lockout.
-        if (($settings->activeCaptcha()['provider']??null)===$slot) throw ValidationException::withMessages(['captcha'=>__('site.disable_first')]);
         if (!empty($data['clear_key']) && !empty($data['captcha_secret'])) throw ValidationException::withMessages(['captcha'=>__('site.replace_or_clear')]);
         $secret = !empty($data['clear_key'])?[]:(!empty($data['captcha_secret'])?['secret'=>$data['captcha_secret']]:null);
-        $settings->save($slot,['site_key'=>$data['site_key']],$secret);
+        $this->captchaLock(function () use ($settings,$slot,$data,$secret) {
+            if (($settings->activeCaptcha()['provider']??null)===$slot) throw ValidationException::withMessages(['captcha'=>__('site.disable_first')]);
+            $settings->save($slot,['site_key'=>$data['site_key']],$secret);
+        });
         AuditTrail::record($request,'site.captcha.save',null,['slot'=>$slot,'credential_changed'=>$secret!==null]);
-        return back()->with('success',__('site.saved'));
+        return redirect()->route('dashboard.settings.captcha',['configure'=>$slot])->with('success',__('site.saved'));
     }
 
-    public function activateCaptcha(string $slot,SiteIntegrations $settings)
+    public function activateCaptcha(Request $request,string $slot,SiteIntegrations $settings)
     {
         $setting = $settings->read($slot);
         abort_unless(!empty($setting['configured']) && !empty($setting['site_key']),404);
-        return view('dashboard.settings.captcha-activate',compact('slot','setting'));
+        $intent = $request->query('intent')==='test' ? 'test' : 'enable';
+        return view('dashboard.settings.captcha-activate',compact('slot','setting','intent'));
     }
 
     public function captchaPolicy(Request $request,SiteIntegrations $settings, \App\Services\CaptchaVerifier $verifier)
     {
-        $data = $request->validate(['current_password'=>['required','current_password'],'provider'=>['required',Rule::in(['none','turnstile','recaptcha'])]]);
+        $data = $request->validate(['provider'=>['required',Rule::in(['none','turnstile','recaptcha'])],'intent'=>['sometimes',Rule::in(['test','enable'])],'confirm_disable'=>['exclude_unless:provider,none','required','accepted']]);
         $slot = $data['provider'];
-        if ($slot!=='none') {
-            $config = $settings->read($slot);
-            if (empty($config['configured']) || empty($config['site_key']) || empty($settings->credentials($slot)['secret'])) throw ValidationException::withMessages(['provider'=>__('site.credentials_required')]);
-            $verifier->verify($request,$slot);
-        }
-        $settings->save('captcha_policy',['provider'=>$slot],null);
-        AuditTrail::record($request,'site.captcha.policy',null,['provider'=>$slot]);
-        return redirect()->route('dashboard.settings.captcha')->with('success',__('site.saved'));
+        $intent = $data['intent']??'enable';
+        if ($slot==='none' && $intent==='test') throw ValidationException::withMessages(['provider'=>__('site.credentials_required')]);
+        $this->captchaLock(function () use ($request,$settings,$verifier,$slot,$intent) {
+            if ($slot!=='none') {
+                $snapshot = $settings->storageSnapshot($slot);
+                if (empty($snapshot['settings']['configured']) || empty($snapshot['settings']['site_key']) || empty($snapshot['credentials']['secret'])) throw ValidationException::withMessages(['provider'=>__('site.credentials_required')]);
+                $verifier->verify($request,$slot);
+                if (!$settings->recordStorageTest($slot,$snapshot['version'],['ok'=>true])) throw ValidationException::withMessages(['captcha'=>__('site.storage_error_changed')]);
+            }
+            // A test never changes the active provider; switching requires a fresh valid challenge.
+            if ($intent==='enable') $settings->save('captcha_policy',['provider'=>$slot],null);
+        });
+        AuditTrail::record($request,$intent==='test'?'site.captcha.test':'site.captcha.policy',null,['provider'=>$slot]);
+        return redirect()->route('dashboard.settings.captcha',['configure'=>$slot==='none'?null:$slot])->with('success',__($intent==='test'?'site.captcha_test_passed':'site.saved'));
+    }
+
+    private function captchaLock(callable $callback): void
+    {
+        try { Cache::lock('samith-captcha-admin',30)->block(3,$callback); }
+        catch (LockTimeoutException) { throw ValidationException::withMessages(['captcha'=>__('site.operation_busy')]); }
     }
 
     private function credentialPair(array $data,string $key,string $secret): ?array

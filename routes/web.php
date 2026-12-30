@@ -36,6 +36,13 @@ Route::get('/{locale}/{kind}/{slug}', [\App\Http\Controllers\PublicContentContro
     ->where(['locale'=>'en|km|zh|ko|ja|de|vi|th|id|ms|ar|fr|es','kind'=>'policies|pages|posts','slug'=>'[a-z0-9-]+'])->name('site.show');
 
 Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', \App\Http\Middleware\RequireAdministrator::class])->group(function (): void {
+    Route::prefix('settings/storage/files')->name('settings.files.')->controller(\App\Http\Controllers\Dashboard\CloudFilesController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:6,1,storage-files')->name('store');
+        Route::put('/policy','policy')->middleware('throttle:6,1,storage-files')->name('policy');
+        Route::get('/{file}/download','download')->whereUuid('file')->middleware('throttle:10,1,storage-download')->name('download');
+        Route::delete('/{file}','destroy')->whereUuid('file')->middleware('throttle:6,1,storage-files')->name('destroy');
+    });
     Route::get('/settings/storage', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'storage'])->name('settings.storage');
     Route::put('/settings/storage/{slot}', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'saveStorage'])->whereIn('slot',['r2','s3','gcs'])->middleware('throttle:10,1,site-settings')->name('settings.storage.save');
     Route::post('/settings/storage/{slot}/test', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'testStorage'])->whereIn('slot',['r2','s3','gcs'])->middleware('throttle:3,1,storage-probe')->name('settings.storage.test');

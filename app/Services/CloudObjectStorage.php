@@ -63,6 +63,32 @@ final class CloudObjectStorage
         return $result;
     }
 
+    /** All managed objects occupy an application-owned UUID namespace. */
+    public function managed(string $slot,array $snapshot,string $method,string $id,string $body='',int $bytes=0): string
+    {
+        if (!Str::isUuid($id) || !in_array($method,['PUT','GET','DELETE'],true)
+            || $bytes<0 || $bytes>ManagedCloudFiles::MAX_BYTES || strlen($body)>ManagedCloudFiles::MAX_BYTES) {
+            throw new RuntimeException('Invalid managed object.');
+        }
+        $response = $this->request($slot,$snapshot['settings'],$snapshot['credentials'],$method,
+            'samith-ai-files/'.$id,$body,'application/octet-stream',$bytes,$method==='GET');
+        if (!$response->successful()) throw new RuntimeException('Storage request failed.');
+        if ($method!=='GET') return '';
+        // Read at most one byte beyond the expected size, even if an upstream ignores Range.
+        $stream = $response->toPsrResponse()->getBody();
+        $content = '';
+        $deadline = microtime(true)+12;
+        try {
+            while (!$stream->eof() && strlen($content)<=$bytes) {
+                if (microtime(true)>$deadline) throw new RuntimeException('Storage read deadline exceeded.');
+                $chunk = $stream->read(min(65536,$bytes+1-strlen($content)));
+                if ($chunk==='') break;
+                $content .= $chunk;
+            }
+        } finally { $stream->close(); }
+        return $content;
+    }
+
     private function failure(string $stage, Response $response): array
     {
         // Only fixed diagnostic categories leave this class, never raw provider XML.
@@ -81,7 +107,7 @@ final class CloudObjectStorage
         return ['ok'=>false,'stage'=>$stage,'reason'=>$reason,'http_status'=>$response->status(),'cleanup_confirmed'=>false];
     }
 
-    private function request(string $slot,array $settings,array $credentials,string $method,string $key,string $body='')
+    private function request(string $slot,array $settings,array $credentials,string $method,string $key,string $body='', string $contentType='text/plain', int $rangeEnd=255, bool $stream=false)
     {
         // Only fixed provider hosts, no redirects and no user-supplied URL.
         $bucket = $settings['bucket']??'';
@@ -100,8 +126,8 @@ final class CloudObjectStorage
         $timestamp = $instant->format('Ymd\THis\Z');
         $payload = hash('sha256',$body);
         $headers = ['host'=>$host,'x-amz-content-sha256'=>$payload,'x-amz-date'=>$timestamp];
-        if ($method==='PUT') $headers['content-type']='text/plain';
-        if ($method==='GET') $headers['range']='bytes=0-255';
+        if ($method==='PUT') $headers['content-type']=$contentType;
+        if ($method==='GET') $headers['range']='bytes=0-'.$rangeEnd;
         ksort($headers);
         $canonicalHeaders = '';
         foreach ($headers as $name=>$value) $canonicalHeaders .= $name.':'.$value."\n";
@@ -115,9 +141,9 @@ final class CloudObjectStorage
         $headers['Authorization'] = 'AWS4-HMAC-SHA256 Credential='.$credentials['access_key'].'/'.$scope.', SignedHeaders='.$signed.', Signature='.$signature;
         // withBody() sets Content-Type itself. Sending both "content-type" and
         // "Content-Type" makes Guzzle merge them, changing the signed header value.
-        $http = Http::withHeaders(array_diff_key($headers,['content-type'=>true]))->withOptions(['allow_redirects'=>false])->connectTimeout(3)->timeout(6);
+        $http = Http::withHeaders(array_diff_key($headers,['content-type'=>true]))->withOptions(['allow_redirects'=>false,'stream'=>$stream,'read_timeout'=>6])->connectTimeout(3)->timeout(6);
         // Do not send bodies on GET/DELETE; use the signed raw bytes for PUT.
-        if ($method==='PUT') $http = $http->withBody($body,'text/plain');
+        if ($method==='PUT') $http = $http->withBody($body,$contentType);
         return $http->send($method,'https://'.$host.$path);
     }
 }

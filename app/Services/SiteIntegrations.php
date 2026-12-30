@@ -61,7 +61,7 @@ final class SiteIntegrations
             $encrypted = $credentials===null ? $row?->credential : ($credentials===[] ? null : Crypt::encryptString(json_encode($credentials,JSON_THROW_ON_ERROR)));
             // An unchanged save with blank key fields keeps the verified result.
             // Any credential replacement or endpoint change invalidates it.
-            if (isset(self::STORAGE[$slot]) && $row && $credentials===null) {
+            if ((isset(self::STORAGE[$slot]) || isset(self::CAPTCHA[$slot])) && $row && $credentials===null) {
                 $prior=json_decode($row->settings,true,512,JSON_THROW_ON_ERROR);
                 $test=$prior['test_result']??null;
                 unset($prior['test_result']);

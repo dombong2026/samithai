@@ -868,7 +868,7 @@ test('site management is responsive and storage cards use accessible configurati
   await page.locator('#password').fill('FixtureAdminPassword12345');
   await page.getByRole('button',{name:'Sign in'}).click();
   await page.goto('/en');
-  const routes=['/dashboard/settings/storage','/dashboard/settings/captcha','/dashboard/policies','/dashboard/policies/create','/dashboard/pages','/dashboard/pages/create','/dashboard/posts','/dashboard/posts/create'];
+  const routes=['/dashboard/settings/storage','/dashboard/settings/captcha','/dashboard/settings/storage/files','/dashboard/policies','/dashboard/policies/create','/dashboard/pages','/dashboard/pages/create','/dashboard/posts','/dashboard/posts/create'];
   for (const theme of ['light','dark']) {
     await page.goto(routes[0]);
     if(await page.locator('html').getAttribute('data-theme')!==theme) await page.locator('#panel-theme').click();
@@ -890,9 +890,18 @@ test('site management is responsive and storage cards use accessible configurati
       await expect(page.locator('#storage-config input[name="current_password"]')).toHaveCount(0);
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
       if(width===390) await page.screenshot({path:info.outputPath('storage-'+theme+'-config-mobile-preview.png')});
+      await page.goto('/dashboard/settings/captcha');
+      await expect(page.locator('[data-captcha-provider]')).toHaveCount(2);
+      await page.screenshot({path:info.outputPath('captcha-'+theme+'-'+width+'-preview.png')});
+      await page.getByRole('link',{name:'Configure Cloudflare Turnstile',exact:true}).click();
+      await expect(page.locator('#captcha-config')).toBeVisible();
+      await expect(page.locator('input[name="current_password"]')).toHaveCount(0);
+      await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+      if(width===390) await page.screenshot({path:info.outputPath('captcha-'+theme+'-config-mobile-preview.png')});
     }
   }
   // Save only non-secret fixture settings, never invoke a real cloud API.
+  await page.goto('/dashboard/settings/storage?configure=r2');
   await page.locator('#r2-bucket').fill('ci-storage-fixture');
   await page.locator('#r2-account').fill('a'.repeat(32));
   await page.getByRole('button',{name:'Save settings',exact:true}).click();

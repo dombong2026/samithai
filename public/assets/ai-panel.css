@@ -135,3 +135,6 @@ html[data-theme="dark"] .storage-state-untested{color:#efcb88;border-color:#9674
 .panel-toast-close{flex:none;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;width:32px;height:32px;border-radius:7px;margin:-4px -4px -4px 0;padding:5px}
 .panel-toast-close:hover{background:var(--active);color:var(--ink)}
 @media(max-width:767px){.storage-grid{gap:12px}.panel-shell .storage-card{padding:16px}.panel-toasts{inset-inline-end:10px;width:calc(100vw - 20px);inset-block-start:76px}.storage-card .storage-gear{width:42px}}
+
+/* Managed cloud files and challenge-provider cards. */
+.storage-overview-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}.storage-overview-heading .storage-intro{flex:1 1 320px}.storage-overview-heading>a{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;margin-bottom:16px}.storage-card .storage-config-actions{margin-top:auto}.storage-card .storage-config-actions a{gap:6px;text-align:center;white-space:normal}.storage-card .storage-config-actions .ui-symbol{flex:none}.storage-config-actions form{min-width:0}.panel-form input[type=file]{max-width:100%;min-width:0}
