@@ -143,6 +143,7 @@ return [
     'platforms_2' => 'Platforms',
     'privacy' => 'Privacy',
     'sign_in' => 'Sign in',
+    'examples_label' => 'Examples',
     'examples' => [
         'assistant' => ['AI Assistant', 'Help me create a practical plan for a new project.', 'A clear project roadmap', ['Define the project purpose and deliverables.', 'Break the work into milestones and tasks.', 'Set a timeline, review progress and refine priorities.']],
         'writer' => ['AI Writer', 'Draft a professional email updating my project team.', 'Project update — email draft', ['Hello team, we have completed the initial planning phase.', 'The next milestone is a prototype review.', 'Please share your feedback before our next meeting.']],

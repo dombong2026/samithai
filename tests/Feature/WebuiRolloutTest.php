@@ -39,6 +39,29 @@ class WebuiRolloutTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_showcase_footer_labels_are_strings_and_workflow_examples_are_arrays(): void
+    {
+        $expected = ['assistant', 'writer', 'developer', 'translator', 'documents', 'research'];
+        foreach (['en' => 'Examples', 'km' => 'ឧទាហរណ៍'] as $locale => $label) {
+            $this->assertSame($label, trans('showcase.examples_label', [], $locale));
+            $examples = trans('showcase.examples', [], $locale);
+            $this->assertIsArray($examples);
+            $this->assertSame($expected, array_keys($examples));
+            foreach ($examples as $example) {
+                $this->assertCount(4, $example);
+                $this->assertIsString($example[0]);
+                $this->assertIsString($example[1]);
+                $this->assertIsString($example[2]);
+                $this->assertNotEmpty($example[3]);
+                foreach ($example[3] as $line) {
+                    $this->assertIsString($line);
+                }
+            }
+            $this->get(route('locale.home', $locale))->assertOk()
+                ->assertSee('href="#showcase-workflows">'.$label.'</a>', false);
+        }
+    }
+
     public function test_removed_routes_and_schema_are_absent_in_a_new_install(): void
     {
         foreach (['/prompts','/km/prompts','/cart','/checkout','/account/prompts','/dashboard/prompts','/installer'] as $path) {
