@@ -104,7 +104,7 @@
             @if($panelContext !== 'developer' && \Illuminate\Support\Facades\Route::has('developer'))<a class="panel-nav-link" href="{{ route('developer') }}"><x-nav-icon name="key"/> {{ __('developer.title') }}</a>@endif
             @if($panelContext !== 'admin' && auth()->user()->isAdmin())<a class="panel-nav-link" href="{{ route('dashboard') }}"><x-nav-icon name="dashboard"/> {{ __('ai.admin') }}</a>@endif
         </nav>
-        <div class="appearance-panel-profile"><x-appearance-profile/></div>
+        <div class="appearance-panel-profile"><x-appearance-profile :panel="true"/></div>
     </aside>
     <div class="panel-workspace">
     <header class="panel-topbar">
