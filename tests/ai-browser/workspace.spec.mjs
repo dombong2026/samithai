@@ -455,6 +455,14 @@ test('bounded text and Office import, citation grounding and honest file boundar
   await file.setInputFiles({name:'unsupported.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7')});
   await expect(page.locator('#ai-document-status')).toHaveAttribute('data-error','true');
   await expect(send).toBeDisabled();
+  // Errors stay visible without intercepting the workspace toolbar.
+  await expect(page.locator('#platform-toasts .panel-toast-error').first()).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>{
+    const header=document.querySelector('header.ai-header').getBoundingClientRect();
+    const toast=document.querySelector('#platform-toasts').getBoundingClientRect();
+    return toast.top>=header.bottom;
+  })).toBe(true);
+  await page.locator('#ai-theme').click({trial:true});
   await file.setInputFiles({name:'invalid.txt',mimeType:'text/plain',buffer:Buffer.from([0xff,0xfe])});
   await expect(page.locator('#ai-document-status')).toHaveAttribute('data-error','true');
   await file.setInputFiles({name:'large.md',mimeType:'text/markdown',buffer:Buffer.from('x'.repeat(2501))});
