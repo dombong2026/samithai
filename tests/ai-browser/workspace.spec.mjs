@@ -1165,10 +1165,15 @@ test('appearance navigation management and responsive public frontend in both th
           await expect(guest.locator('html')).toHaveAttribute('data-theme',theme);
           await expect.poll(()=>guest.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
           if(path==='/en'||path==='/km'){
-            if(await guest.locator('#ai-menu').getAttribute('aria-expanded')==='false')await guest.locator('#ai-menu').click();
-            await expect(guest.locator('#ai-sidebar #ai-profile-menu summary')).toBeVisible();
-            await guest.locator('#ai-profile-menu summary').click();
-            await expect(guest.locator('#ai-profile-menu a[href$="/login"]')).toBeVisible();
+            await expect(guest.locator('[data-ai-showcase]')).toBeVisible();
+            await expect(guest.locator('#ai-sidebar,#ai-profile-menu')).toHaveCount(0);
+            await expect(guest.locator('.signin[href$="/login"]')).toBeVisible();
+            await expect(guest.locator('.lang a[lang="'+path.slice(1)+'"]')).toHaveAttribute('aria-current','true');
+            await expect(guest.locator('.site-footer')).toBeVisible();
+            await guest.locator('.appearance-main-menu summary').click();
+            await expect(guest.locator('.appearance-main-popup')).toBeVisible();
+            await guest.keyboard.press('Escape');
+            await expect(guest.locator('.appearance-main-popup')).toBeHidden();
           }else if(!['/login','/register','/forgot-password'].includes(path))await expect(guest.locator('.site-footer')).toBeVisible();
         }
         await page.setViewportSize({width,height:900});

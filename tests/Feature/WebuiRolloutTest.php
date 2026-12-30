@@ -58,7 +58,9 @@ class WebuiRolloutTest extends TestCase
                 }
             }
             $this->get(route('locale.home', $locale))->assertOk()
-                ->assertSee('href="#showcase-workflows">'.$label.'</a>', false);
+                ->assertSee('href="#showcase-workflows">'.$label.'</a>', false)
+                ->assertSee('href="'.route('locale.home','en').'" lang="en" hreflang="en"', false)
+                ->assertSee('href="'.route('locale.home','km').'" lang="km" hreflang="km"', false);
         }
     }
 
