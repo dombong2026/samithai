@@ -18,7 +18,7 @@ use RuntimeException;
 
 final class AiWorkspaceController extends Controller
 {
-    /** Public WebUI entry; rendering the shell never enables inference. */
+    /** Guest product showcase; preserve the authenticated workspace and disabled entry. */
     public function home()
     {
         if (auth()->check() && config('ai_workspace.enabled') === true) {
@@ -28,7 +28,7 @@ final class AiWorkspaceController extends Controller
             return $this->index();
         }
 
-        return response()->view('ai.entry')->header('Cache-Control', 'private, no-store');
+        return response()->view(auth()->check() ? 'ai.entry' : 'ai.showcase')->header('Cache-Control', 'private, no-store');
     }
 
     private function enabled(): void

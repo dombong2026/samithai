@@ -32,7 +32,10 @@ final class AppearanceTest extends TestCase
         $this->get('/en')->assertOk()->assertSee('Member vertical link')->assertSee('Member main link')->assertDontSee('Guest vertical link')->assertSee('id="ai-profile-menu"',false);
         auth()->logout();
         $this->get('/posts')->assertOk()->assertSee('Guest main link')->assertDontSee('Member main link')->assertSee('Custom copyright');
-        $this->get('/en')->assertOk()->assertSee('Guest vertical link')->assertDontSee('Member vertical link')->assertSee('id="ai-profile-menu"',false);
+        $this->get('/en')->assertOk()->assertSee('data-ai-showcase',false)->assertSee('Guest vertical link')
+            ->assertSee('Guest main link')->assertDontSee('Member vertical link')->assertDontSee('Member main link')
+            ->assertDontSee('id="ai-profile-menu"',false)->assertSee('Custom copyright')
+            ->assertSee('Footer link')->assertSee('https://github.com/example');
         $this->get('/km')->assertOk()->assertSee('តំណខ្មែរ');
         $this->actingAs($admin)->put($route.'footer',['reset'=>1])->assertRedirect(route('dashboard.appearance.footer'));
         $this->get('/en');
