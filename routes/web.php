@@ -65,6 +65,12 @@ Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', \App\Http\Mi
         Route::get('/{file}/download','download')->whereUuid('file')->middleware('throttle:10,1,storage-download')->name('download');
         Route::delete('/{file}','destroy')->whereUuid('file')->middleware('throttle:6,1,storage-files')->name('destroy');
     });
+    Route::get('/settings/smtp-email', [\App\Http\Controllers\Dashboard\SmtpSettingsController::class,'show'])->name('settings.smtp');
+    Route::put('/settings/smtp-email', [\App\Http\Controllers\Dashboard\SmtpSettingsController::class,'save'])->middleware('throttle:10,1,smtp-settings')->name('settings.smtp.save');
+    Route::post('/settings/smtp-email/test', [\App\Http\Controllers\Dashboard\SmtpSettingsController::class,'test'])->middleware('throttle:3,1,smtp-test')->name('settings.smtp.test');
+    Route::put('/settings/smtp-email/activate', [\App\Http\Controllers\Dashboard\SmtpSettingsController::class,'activate'])->middleware('throttle:5,1,smtp-activation')->name('settings.smtp.activate');
+    Route::put('/settings/smtp-email/disable', [\App\Http\Controllers\Dashboard\SmtpSettingsController::class,'disable'])->middleware('throttle:5,1,smtp-activation')->name('settings.smtp.disable');
+    Route::delete('/settings/smtp-email', [\App\Http\Controllers\Dashboard\SmtpSettingsController::class,'clear'])->middleware('throttle:5,1,smtp-settings')->name('settings.smtp.clear');
     Route::get('/settings/storage', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'storage'])->name('settings.storage');
     Route::put('/settings/storage/{slot}', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'saveStorage'])->whereIn('slot',['r2','s3','gcs'])->middleware('throttle:10,1,site-settings')->name('settings.storage.save');
     Route::post('/settings/storage/{slot}/test', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'testStorage'])->whereIn('slot',['r2','s3','gcs'])->middleware('throttle:3,1,storage-probe')->name('settings.storage.test');

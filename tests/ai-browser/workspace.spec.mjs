@@ -868,7 +868,7 @@ test('site management is responsive and storage cards use accessible configurati
   await page.locator('#password').fill('FixtureAdminPassword12345');
   await page.getByRole('button',{name:'Sign in'}).click();
   await page.goto('/en');
-  const routes=['/dashboard/settings/storage','/dashboard/settings/captcha','/dashboard/settings/storage/files','/dashboard/settings/basic?configure=logo','/dashboard/settings/security?configure=password','/dashboard/settings/auth?configure=registration','/dashboard/settings/social-auth?configure=google','/dashboard/policies','/dashboard/policies/create','/dashboard/pages','/dashboard/pages/create','/dashboard/posts','/dashboard/posts/create'];
+  const routes=['/dashboard/settings/storage','/dashboard/settings/captcha','/dashboard/settings/storage/files','/dashboard/settings/basic?configure=logo','/dashboard/settings/security?configure=password','/dashboard/settings/auth?configure=registration','/dashboard/settings/social-auth?configure=google','/dashboard/settings/smtp-email','/dashboard/policies','/dashboard/policies/create','/dashboard/pages','/dashboard/pages/create','/dashboard/posts','/dashboard/posts/create'];
   for (const theme of ['light','dark']) {
     await page.goto(routes[0]);
     if(await page.locator('html').getAttribute('data-theme')!==theme) await page.locator('#panel-theme').click();
@@ -900,6 +900,34 @@ test('site management is responsive and storage cards use accessible configurati
       if(width===390) await page.screenshot({path:info.outputPath('captcha-'+theme+'-config-mobile-preview.png')});
     }
   }
+  // Save SMTP as an isolated, inert draft; never send a real email from CI.
+  await page.goto('/dashboard/settings/smtp-email');
+  await expect(page.getByRole('heading',{name:'SMTP Email',exact:true})).toBeVisible();
+  await expect(page.locator('#smtp-config-title')).toBeVisible();
+  await expect(page.locator('#smtp-activation')).toHaveCount(0);
+  await page.locator('#smtp-host').fill('smtp.fixture.test');
+  await page.locator('#smtp-username').fill('fixture-user');
+  await page.locator('#smtp-password').fill('fixture-not-a-real-secret');
+  await page.locator('#smtp-from-address').fill('fixture@samithai.test');
+  await page.locator('#smtp-save-password').fill('FixtureAdminPassword12345');
+  await page.getByRole('button',{name:'Save configuration',exact:true}).click();
+  await expect(page.locator('.panel-toast-success')).toContainText('SMTP configuration saved');
+  await expect(page.locator('#smtp-status')).toContainText('Saved · not tested');
+  await expect(page.locator('#smtp-password')).toHaveValue('');
+  await expect(page.locator('#smtp-username')).toHaveValue('');
+  await expect(page.locator('#smtp-test')).toBeVisible();
+  await expect(page.locator('#smtp-activation')).toHaveCount(0);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(392);
+  await page.screenshot({path:info.outputPath('smtp-draft-mobile-preview.png')});
+  await page.goto('/km');
+  await page.goto('/dashboard/settings/smtp-email');
+  await page.setViewportSize({width:320,height:800});
+  await expect(page.locator('html')).toHaveAttribute('lang','km');
+  await expect(page.locator('main h1')).toContainText('អ៊ីមែល SMTP');
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(322);
+  await page.screenshot({path:info.outputPath('smtp-khmer-320-preview.png')});
+  await page.goto('/en');
+  await page.setViewportSize({width:390,height:900});
   // Save only non-secret fixture settings, never invoke a real cloud API.
   await page.goto('/dashboard/settings/storage?configure=r2');
   await page.locator('#r2-bucket').fill('ci-storage-fixture');

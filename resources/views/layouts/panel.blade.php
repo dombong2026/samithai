@@ -30,6 +30,7 @@
                     @foreach(['basic'=>'system','security'=>'policies','auth'=>'account','social-auth'=>'key'] as $section=>$icon)
                     <a class="panel-nav-link" href="{{ route('dashboard.settings.platform',$section) }}" @if(request()->routeIs('dashboard.settings.platform') && request()->route('section')===$section) aria-current="page" @endif><x-nav-icon :name="$icon"/> {{ __('platform.'.$section) }}</a>
                     @endforeach
+                    <a class="panel-nav-link" href="{{ route('dashboard.settings.smtp') }}" @if(request()->routeIs('dashboard.settings.smtp','dashboard.settings.smtp.*')) aria-current="page" @endif><x-nav-icon name="mail"/> {{ __('smtp.title') }}</a>
                     <a class="panel-nav-link" href="{{ route('dashboard.settings.storage') }}" @if(request()->routeIs('dashboard.settings.storage','dashboard.settings.files.*')) aria-current="page" @endif><x-nav-icon name="key"/> {{ __('site.storage') }}</a>
                     <a class="panel-nav-link" href="{{ route('dashboard.settings.captcha') }}" @if(request()->routeIs('dashboard.settings.captcha','dashboard.settings.captcha.activate')) aria-current="page" @endif><x-nav-icon name="policies"/> {{ __('site.captcha') }}</a>
                 </section>

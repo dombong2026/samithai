@@ -35,7 +35,7 @@ class AccountController extends Controller
         $user->save();
         AuditTrail::record($request,'account.profile.update',$user);
         if ($user->email_verified_at === null && MailDelivery::permitted()) {
-            $user->sendEmailVerificationNotification();
+            MailDelivery::send(fn()=>$user->sendEmailVerificationNotification());
         }
 
         return back()->with('success', 'Account details saved.');
