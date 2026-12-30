@@ -862,7 +862,7 @@ test('authenticated workspace, admin and account reflow in both languages and th
 
 test('site management is responsive and storage cards use accessible configuration and feedback', async ({page}, info) => {
   test.skip(process.env.CI !== 'true' || info.project.name !== 'desktop-chromium', 'Isolated CI administrator only');
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await page.goto('/login');
   await page.locator('#email').fill('premium-panel-admin@example.test');
   await page.locator('#password').fill('FixtureAdminPassword12345');
@@ -930,19 +930,53 @@ test('site management is responsive and storage cards use accessible configurati
   await page.locator('#post-category').fill('Updates');
   await page.locator('#author-name').fill('Editorial team');
   await page.locator('#site-body').fill('## A useful heading\n\nEditorial fixture content.');
+  const image=await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=1920;canvas.height=1080;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#123f38';ctx.fillRect(0,0,1920,1080);
+    ctx.fillStyle='#81d7b0';ctx.fillRect(240,200,1440,680);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.locator('#featured-image').setInputFiles({name:'editorial-1920x1080.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
   await page.getByRole('button',{name:'Publish live',exact:true}).click();
   await expect(page.locator('.panel-toast-success')).toBeVisible();
   await page.goto('/'+slug);
   for(const theme of ['light','dark']){
     if(await page.locator('html').getAttribute('data-theme')!==theme) await page.locator('#panel-theme').click();
-    for(const width of [1440,820,390]){
+    for(const width of [1440,820,390,320]){
       await page.setViewportSize({width,height:900});
+      const header=page.locator('.site-header');
+      await expect(header.getByRole('link',{name:'Policy Center',exact:true})).toBeVisible();
+      await expect(header.getByRole('link',{name:'Pages',exact:true})).toHaveCount(0);
       await expect(page.locator('.site-post-main h1')).toHaveText('Editorial layout fixture');
       await expect(page.locator('.site-post-aside')).toBeVisible();
+      await expect(page.locator('.site-back')).toHaveCount(0);
+      await expect.poll(()=>page.locator('.site-featured').evaluate(img=>[img.naturalWidth,img.naturalHeight])).toEqual([1920,1080]);
+      const geometry=await page.evaluate(()=>{
+        const header=document.querySelector('.site-header'), main=document.querySelector('.site-post-main'), aside=document.querySelector('.site-post-aside'), image=document.querySelector('.site-featured'), theme=document.querySelector('.site-theme');
+        const a=aside.getBoundingClientRect(),m=main.getBoundingClientRect(),i=image.getBoundingClientRect();
+        return {headerHeight:header.getBoundingClientRect().height,mediaGap:i.top-m.top,sideBySide:a.left>=m.right-2,background:getComputedStyle(main).backgroundColor,canvas:getComputedStyle(document.body).backgroundColor,themeBackground:getComputedStyle(theme).backgroundColor,themeBorder:getComputedStyle(theme).borderTopWidth};
+      });
+      if(width===1440) expect(geometry.headerHeight).toBeLessThanOrEqual(64);
+      expect(geometry.mediaGap).toBeLessThanOrEqual(26);
+      expect(geometry.sideBySide).toBe(width>760);
+      expect(geometry.background).not.toBe(geometry.canvas);
+      expect(geometry.themeBackground).toBe('rgba(0, 0, 0, 0)');
+      expect(geometry.themeBorder).toBe('0px');
+      await expect(page.locator('.site-footer')).toContainText('Copyright 2026 | All Rights Reserved.');
+      await expect(page.locator('.site-footer').getByRole('link',{name:'GitHub',exact:true})).toBeVisible();
+      const locales=header.locator('.ai-entry-locales');
+      await locales.locator('summary').click();
+      await expect(locales.locator('div > a .site-locale-flag')).toHaveCount(13);
+      await expect(locales.locator('a[lang="en"][aria-current="true"]')).toBeVisible();
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
+      const menu=await locales.locator('div').boundingBox();
+      expect(menu.x).toBeGreaterThanOrEqual(-1);
+      expect(menu.x+menu.width).toBeLessThanOrEqual(width+1);
+      await locales.locator('summary').click();
       await page.screenshot({path:info.outputPath('editorial-'+theme+'-'+width+'.png')});
       await page.goto('/policies');
       await expect(page.locator('#policy-query')).toBeVisible();
+      await expect(page.locator('.site-footer')).toBeVisible();
       await page.goto('/'+slug);
     }
   }
