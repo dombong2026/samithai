@@ -90,12 +90,17 @@
     <h2>{{ __('developer.quickstart') }}</h2>
     <p>{{ __('developer.api_note') }}</p>
     <p><code>GET {{ url('/api/v1/models') }}</code></p>
+    <p><code>GET {{ url('/api/v1/providers') }}</code></p>
+    <p><code>GET {{ url('/api/v1/tasks') }}</code></p>
     <p><code>GET {{ url('/api/v1/usage') }}</code></p>
     <p><code>POST {{ url('/api/v1/chat') }}</code></p>
     <p><code>Authorization: Bearer YOUR_API_KEY</code></p>
     <p><code>Content-Type: application/json</code></p>
     <p>{{ __('developer.example') }}</p>
     <pre><code>{"model":"APPROVED_MODEL","messages":[{"role":"user","content":"Hello"}]}</code></pre>
+    <h3>{{ __('developer.task_example_title') }}</h3>
+    <p>{{ __('developer.task_example_note') }}</p>
+    <pre><code>{"model":"APPROVED_MODEL","messages":[{"role":"user","content":"The library opens at 8 a.m."}],"task":{"kind":"translator","primary":"en","secondary":"km"}}</code></pre>
     <p>{{ __('developer.limits') }}</p>
 </section>
 @endsection

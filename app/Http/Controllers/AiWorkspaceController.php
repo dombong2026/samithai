@@ -7,6 +7,7 @@ use App\Services\FreeAiRouter;
 use App\Support\HostedOllama;
 use App\Support\AiResponseLimits;
 use App\Support\AiLanguagePreference;
+use App\Support\AiTaskPrompt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -63,6 +64,7 @@ final class AiWorkspaceController extends Controller
     public function chat(Request $request, HostedOllama $ollama): JsonResponse
     {
         $this->enabled();
+        $developer = $request->routeIs('developer.api.chat');
         $data = $request->validate([
             'model' => ['sometimes', 'required', 'string', 'max:150', Rule::in($ollama->approvedModels())],
             'messages' => ['required', 'array', 'list', 'min:1', 'max:11'],
@@ -70,6 +72,7 @@ final class AiWorkspaceController extends Controller
             'messages.*.role' => ['required', Rule::in(['user', 'assistant'])],
             'messages.*.content' => ['required', 'string', 'max:'.AiResponseLimits::REPLY_CHARS],
             'tool' => ['sometimes', Rule::in(['assistant', 'writer', 'developer', 'translator', 'documents'])],
+            ...($developer ? ['task' => ['sometimes', 'required', 'array:kind,primary,secondary']] : []),
             ...FreeAiRouter::requestRules(),
         ]);
         $router = app(FreeAiRouter::class);
@@ -86,9 +89,18 @@ final class AiWorkspaceController extends Controller
         }
 
         $source = $messages[array_key_last($messages)]['content'];
-        $developer = $request->routeIs('developer.api.chat');
+        $task = $developer ? ($data['task'] ?? null) : null;
+        if ($task !== null) {
+            // Stateless text-only tasks deliberately use a single source message.
+            // Do not reinterpret previous turns or allow document evidence contracts.
+            if (count($messages) !== 1 || !in_array($task['kind'] ?? null, array_keys(AiTaskPrompt::developerOptions()), true)
+                || (isset($data['tool']) && $data['tool'] !== $task['kind'])) {
+                throw ValidationException::withMessages(['task' => 'Choose a supported task and a single user message with no conflicting tool.']);
+            }
+            $messages[0]['content'] = AiTaskPrompt::compile($source, $task);
+        }
         $limit = $routed ? AiResponseLimits::EXTERNAL_CONTEXT : AiResponseLimits::LOCAL_CONTEXT;
-        $context = AiLanguagePreference::context(AiResponseLimits::context($messages, $limit), $source, $developer ? 'en' : app()->getLocale(), null, $limit);
+        $context = AiLanguagePreference::context(AiResponseLimits::context($messages, $limit), $source, $developer ? 'en' : app()->getLocale(), $task, $limit);
         if (!$routed && !AiLanguagePreference::modelReviewed($context, $data['model'])) {
             return response()->json(['message' => __('ai.khmer_unavailable'), 'code' => 'khmer_unavailable'], 422);
         }
@@ -103,9 +115,9 @@ final class AiWorkspaceController extends Controller
             $metadata = [];
             if ($routed) {
                 $answer = $router->chat(
-                    $router->toolContext($context, $data['tool'] ?? 'assistant'),
+                    $router->toolContext($context, $task['kind'] ?? $data['tool'] ?? 'assistant'),
                     $data['provider'] ?? null, (bool) ($data['use_private_engine'] ?? false), null,
-                    static fn (string $reply) => !AiLanguagePreference::failedReply($context, $source, $reply),
+                    static fn (string $reply) => !AiLanguagePreference::failedReply($context, $source, $reply, $task),
                     $context, (bool) ($data['allow_external'] ?? false),
                     static fn (string $candidate) => AiLanguagePreference::modelReviewed($context, $candidate),
                         (bool) ($data['allow_paid'] ?? false),
@@ -115,7 +127,7 @@ final class AiWorkspaceController extends Controller
             } else {
                 $result = $ollama->chatResult($data['model'], $context);
             }
-            if (AiLanguagePreference::failedReply($context, $source, $result['content'])) {
+            if (AiLanguagePreference::failedReply($context, $source, $result['content'], $task)) {
                 return response()->json(['message' => __('ai.quality'), 'code' => 'quality'], 422);
             }
             $payload = ['message' => ['role' => 'assistant', 'content' => $result['content']], ...$metadata];
