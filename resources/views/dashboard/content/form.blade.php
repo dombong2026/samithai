@@ -1,0 +1,51 @@
+@extends('layouts.panel')
+@section('title',__('site.manager_'.$kind).' · '.($item->exists?__('site.edit'):__('site.create')))
+@section('width','panel-wide')
+@section('content')
+<a href="{{ route('dashboard.content.index',$kind) }}">{{ __('site.all_'.$kind) }}</a>
+@if($kind==='policies')<p class="panel-hint">{{ __('site.policy_notice') }}</p>@endif
+<section class="panel-card">
+<form method="post" class="panel-form site-content-form" action="{{ $item->exists ? route('dashboard.content.update',[$kind,$item->id]) : route('dashboard.content.store',$kind) }}">
+    @csrf @if($item->exists) @method('PUT') @endif
+    <input type="hidden" name="revision" value="{{ $item->revision??0 }}">
+    <label for="site-title">{{ __('site.title') }}</label>
+    <input id="site-title" name="title" required maxlength="200" value="{{ old('title',$item->title) }}">
+    <label for="site-slug">{{ __('site.slug') }}</label>
+    <input id="site-slug" name="slug" required maxlength="120" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="{{ old('slug',$item->slug) }}" placeholder="privacy-policy">
+    <label for="site-locale">{{ __('ui.language') }}</label>
+    <select id="site-locale" name="locale">@foreach(config('samith.locales') as $code=>$label)<option value="{{ $code }}" @selected(old('locale',$item->locale)===$code)>{{ $label }}</option>@endforeach</select>
+    @if($kind==='policies')
+        <label for="policy-category">{{ __('site.category') }}</label>
+        <select id="policy-category" name="category" required>@foreach(\App\Models\SiteContent::CATEGORIES as $category)<option value="{{ $category }}" @selected(old('category',$item->category)===$category)>{{ __('site.category_'.$category) }}</option>@endforeach</select>
+        <label for="policy-jurisdiction">{{ __('site.jurisdiction') }}</label>
+        <input id="policy-jurisdiction" name="jurisdiction" maxlength="120" value="{{ old('jurisdiction',$item->jurisdiction) }}">
+        <label for="policy-effective">{{ __('site.effective_date') }}</label>
+        <input id="policy-effective" name="effective_date" type="date" value="{{ old('effective_date',$item->effective_date?->format('Y-m-d')) }}">
+    @endif
+    <label for="site-summary">{{ __('site.summary') }}</label>
+    <textarea id="site-summary" name="summary" rows="3" maxlength="500">{{ old('summary',$item->summary) }}</textarea>
+    <label for="site-body">{{ __('site.body') }}</label>
+    <textarea id="site-body" name="body" rows="18" required maxlength="100000">{{ old('body',$item->body) }}</textarea>
+    <p class="panel-hint">{{ __('site.markdown_hint') }}</p>
+    <div class="panel-form-row">
+        <button class="ai-send" name="action" value="publish" type="submit">{{ __('site.publish') }}</button>
+        <button class="ai-secondary" name="action" value="draft" type="submit">{{ $item->status==='published'?__('site.unpublish_draft'):__('site.save_draft') }}</button>
+        @if($item->status==='published') <a href="{{ route('site.show',[$item->locale,$kind,$item->slug]) }}">{{ __('site.view_live') }}</a> @endif
+    </div>
+</form>
+</section>
+@if($item->exists)
+<section class="panel-card">
+    <h2>{{ __('site.versions') }}</h2>
+    @forelse($versions as $version)
+        <p><a href="{{ route('dashboard.content.version',[$kind,$item->id,$version->revision]) }}">{{ __('site.revision') }} {{ $version->revision }}</a> · {{ $version->created_at }}</p>
+    @empty<p>{{ __('site.empty_versions') }}</p>@endforelse
+    {{ $versions->links('pagination::simple-bootstrap-5') }}
+    @if($item->status!=='archived')
+        <form method="post" action="{{ route('dashboard.content.archive',[$kind,$item->id]) }}">@csrf @method('DELETE')
+            <button class="ai-secondary ai-danger" type="submit">{{ __('site.archive') }}</button>
+        </form>
+    @endif
+</section>
+@endif
+@endsection

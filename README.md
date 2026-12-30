@@ -1,5 +1,7 @@
 # Samith AI · v0.0.1
 
+<img src="public/logo.svg" width="64" height="64" alt="Samith AI Web logo">
+
 An independent, original AI workspace powered by Ollama.
 
 - **Web** — https://samithai.com, a responsive English/Khmer-first interface with secure accounts, streamed chat, private conversation history, AI Writer, AI Developer and AI Translator and bounded multi-source TXT/Markdown/CSV/JSON and DOCX/XLSX/PPTX/PDF text extraction and analysis, comparison and Q&A. Private conversation search, reusable message drafts, and text/Markdown/JSON export are available in the workspace. Hosted Ollama runs separately on a private server; no paid AI API is required.
@@ -74,3 +76,6 @@ Separate Web-only developer API pilot: authenticated developer access requests, 
 
 
 See [Khmer language evaluation and acceptance](docs/ai/KHMER_EVALUATION.md) for the actual-host screening results and honest model-readiness criteria.
+
+
+See [Web site management](docs/SITE-MANAGEMENT.md) for localized conversation URLs, content publishing, cloud storage settings and CAPTCHA.

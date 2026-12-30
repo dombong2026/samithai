@@ -22,7 +22,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.locator('#password').fill('SecurePass12345');
   await page.locator('#password_confirmation').fill('SecurePass12345');
   await page.getByRole('button',{name:'Create account'}).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/en$/);
   // Synthetic Ollama on loopback exercises actual Laravel streaming, auth, database
   // and Chromium transport. No real model inference or production data.
   await page.goto('/account/ai');
@@ -39,9 +39,19 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await expect(page.locator('[data-role="assistant"] img')).toHaveCount(0);
   await expect(page.locator('#ai-stop')).toBeHidden();
   await expect(page.locator('#ai-conversation-title')).toHaveText('Test workspace');
+  await expect(page).toHaveURL(/\/en\/c\/[a-f0-9-]{36}$/);
+  const chatPath=new URL(page.url()).pathname;
+  // URL, not transient browser storage, must restore the private chat.
+  await page.evaluate(()=>sessionStorage.removeItem('samith-ai-v2-active'));
   await page.reload();
   await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
   await expect(page.locator('#ai-model')).toHaveValue('@auto');
+  await page.locator('a[lang="km"]').click();
+  await expect(page).toHaveURL(new RegExp(chatPath.replace('/en/','/km/')+'$'));
+  await expect(page.locator('#ai-conversation-title')).toHaveText('Test workspace');
+  await page.locator('a[lang="en"]').click();
+  await expect(page).toHaveURL(new RegExp(chatPath+'$'));
+  await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
   await openConversationActions(page);await page.locator('#ai-rename').click();
   await page.locator('#ai-rename-input').fill('My private chat');
   await page.locator('#ai-rename-dialog button[type="submit"]').click();
@@ -350,15 +360,18 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.locator('#ai-menu').click();
   await page.locator('#ai-new-chat').click();
   await expect(page.locator('#ai-welcome')).toBeVisible();
+  await expect(page).toHaveURL(/\/en$/);
   await page.locator('#ai-menu').click();
   await page.locator('#ai-history-search').fill('missing');
   await expect(page.locator('#ai-history-list button')).toHaveCount(0);
   await page.locator('#ai-history-search').fill('private');
   await page.locator('#ai-history-list').getByRole('button',{name:'My private chat'}).click({timeout:10000});
   await expect(page.locator('#ai-conversation-title')).toHaveText('My private chat');
+  await expect(page).toHaveURL(new RegExp(chatPath+'$'));
   await openConversationActions(page);await page.locator('#ai-delete').click();
   await page.locator('#ai-delete-dialog button[type="submit"]').click();
   await expect(page.locator('#ai-welcome')).toBeVisible();
+  await expect(page).toHaveURL(/\/en$/);
   // Structured tools use independently saved conversations and actual server compilation.
   await page.setViewportSize({width:1440,height:900});
   await page.locator('#ai-history-search').fill(''); // Clear the earlier history search before checking all saved tasks.

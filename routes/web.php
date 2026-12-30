@@ -26,17 +26,44 @@ Route::get('/', [AiWorkspaceController::class, 'home'])->name('home');
 Route::get('/language/{locale}', [LanguageController::class, 'switch'])->name('language.switch');
 Route::get('/{locale}', [AiWorkspaceController::class, 'home'])->where('locale','en|km|zh|ko|ja|de|vi|th|id|ms|ar|fr|es')->name('locale.home');
 Route::get('/support-center', [SupportController::class, 'center'])->name('support.center');
-Route::view('/privacy', 'privacy')->name('privacy');
+Route::get('/privacy', [\App\Http\Controllers\PublicContentController::class, 'privacy'])->name('privacy');
+Route::get('/{locale}/c/{conversation}', [AiWorkspaceController::class, 'conversation'])
+    ->where('locale','en|km|zh|ko|ja|de|vi|th|id|ms|ar|fr|es')->whereUuid('conversation')
+    ->middleware(['auth', \App\Http\Middleware\RequireVerifiedEmailWhenEnabled::class])->name('locale.conversation');
+Route::get('/{locale}/{kind}', [\App\Http\Controllers\PublicContentController::class,'index'])
+    ->where(['locale'=>'en|km|zh|ko|ja|de|vi|th|id|ms|ar|fr|es','kind'=>'policies|pages|posts'])->name('site.index');
+Route::get('/{locale}/{kind}/{slug}', [\App\Http\Controllers\PublicContentController::class,'show'])
+    ->where(['locale'=>'en|km|zh|ko|ja|de|vi|th|id|ms|ar|fr|es','kind'=>'policies|pages|posts','slug'=>'[a-z0-9-]+'])->name('site.show');
+
+Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', \App\Http\Middleware\RequireAdministrator::class])->group(function (): void {
+    Route::get('/settings/storage', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'storage'])->name('settings.storage');
+    Route::put('/settings/storage/{slot}', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'saveStorage'])->whereIn('slot',['r2','s3','gcs'])->middleware('throttle:10,1,site-settings')->name('settings.storage.save');
+    Route::post('/settings/storage/{slot}/test', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'testStorage'])->whereIn('slot',['r2','s3','gcs'])->middleware('throttle:3,1,storage-probe')->name('settings.storage.test');
+    Route::get('/settings/captcha', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'captcha'])->name('settings.captcha');
+    Route::get('/settings/captcha/{slot}/activate', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'activateCaptcha'])->whereIn('slot',['turnstile','recaptcha'])->name('settings.captcha.activate');
+    Route::put('/settings/captcha/policy', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'captchaPolicy'])->middleware('throttle:10,1,site-settings')->name('settings.captcha.policy');
+    Route::put('/settings/captcha/{slot}', [\App\Http\Controllers\Dashboard\SiteSettingsController::class,'saveCaptcha'])->whereIn('slot',['turnstile','recaptcha'])->middleware('throttle:10,1,site-settings')->name('settings.captcha.save');
+
+    Route::prefix('{kind}')->where(['kind'=>'policies|pages|posts'])->name('content.')->controller(\App\Http\Controllers\Dashboard\SiteContentController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/create','create')->name('create');
+        Route::post('/','store')->middleware('throttle:30,1,site-content')->name('store');
+        Route::get('/{content}/edit','edit')->whereNumber('content')->name('edit');
+        Route::put('/{content}','update')->whereNumber('content')->middleware('throttle:30,1,site-content')->name('update');
+        Route::get('/{content}/versions/{revision}','version')->whereNumber(['content','revision'])->name('version');
+        Route::delete('/{content}','archive')->whereNumber('content')->middleware('throttle:30,1,site-content')->name('archive');
+    });
+});
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/forgot-password', [AuthSecurityController::class, 'forgot'])->name('password.request');
-    Route::post('/forgot-password', [AuthSecurityController::class, 'sendReset'])->middleware('throttle:3,1')->name('password.email');
+    Route::post('/forgot-password', [AuthSecurityController::class, 'sendReset'])->middleware(['throttle:3,1', \App\Http\Middleware\VerifySiteCaptcha::class])->name('password.email');
     Route::get('/reset-password/{token}', [AuthSecurityController::class, 'resetForm'])->name('password.reset');
-    Route::post('/reset-password', [AuthSecurityController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
+    Route::post('/reset-password', [AuthSecurityController::class, 'reset'])->middleware(['throttle:5,1', \App\Http\Middleware\VerifySiteCaptcha::class])->name('password.update');
     Route::get('/login', [AuthController::class, 'loginForm'])->name('login');
     Route::get('/register', [AuthController::class, 'registerForm'])->name('register');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:8,1')->name('login.submit');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('register.submit');
+    Route::post('/login', [AuthController::class, 'login'])->middleware(['throttle:8,1', \App\Http\Middleware\VerifySiteCaptcha::class])->name('login.submit');
+    Route::post('/register', [AuthController::class, 'register'])->middleware(['throttle:5,1', \App\Http\Middleware\VerifySiteCaptcha::class])->name('register.submit');
 });
 
 Route::middleware('auth')->group(function (): void {

@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Http\Controllers\Controller;
+use App\Models\SiteContent;
+use App\Support\AuditTrail;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+final class SiteContentController extends Controller
+{
+    public function index(string $kind)
+    {
+        return view('dashboard.content.index', ['kind'=>$kind,'items'=>SiteContent::where('kind',$kind)->latest('updated_at')->paginate(30)]);
+    }
+
+    public function create(string $kind)
+    {
+        return view('dashboard.content.form', ['kind'=>$kind,'item'=>new SiteContent(['locale'=>app()->getLocale()]),'versions'=>collect()]);
+    }
+
+    public function edit(string $kind, int $content)
+    {
+        $item = $this->find($kind,$content);
+        $versions = DB::table('site_content_versions')->where('content_id',$item->id)->latest('revision')->paginate(20);
+        return view('dashboard.content.form', compact('kind','item','versions'));
+    }
+
+    public function store(Request $request, string $kind)
+    {
+        return $this->save($request,$kind,null);
+    }
+
+    public function update(Request $request, string $kind, int $content)
+    {
+        return $this->save($request,$kind,$content);
+    }
+
+    private function save(Request $request, string $kind, ?int $id)
+    {
+        $item = DB::transaction(function () use ($request,$kind,$id) {
+            $item = $id ? SiteContent::where('kind',$kind)->whereKey($id)->lockForUpdate()->firstOrFail() : new SiteContent(['kind'=>$kind,'revision'=>0]);
+            $data = $request->validate([
+                'locale'=>['required',Rule::in(array_keys(config('samith.locales')))],
+                'slug'=>['required','string','max:120','regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/D',Rule::unique('site_contents','slug')->where(fn ($q)=>$q->where('kind',$kind)->where('locale',is_string($request->input('locale'))?$request->input('locale'):''))->ignore($item->id)],
+                'title'=>['required','string','max:200'],
+                'summary'=>['nullable','string','max:500'],
+                'body'=>['required','string','max:100000'],
+                'category'=>[$kind==='policies'?'required':'prohibited',Rule::in(SiteContent::CATEGORIES)],
+                'jurisdiction'=>[$kind==='policies'?'nullable':'prohibited','string','max:120'],
+                'effective_date'=>[$kind==='policies'?'nullable':'prohibited','date_format:Y-m-d'],
+                'action'=>['required',Rule::in(['draft','publish'])],
+                'revision'=>['required','integer','min:0'],
+            ]);
+            if ((int)$data['revision'] !== (int)$item->revision) throw ValidationException::withMessages(['revision'=>__('site.stale')]);
+            $publish = $data['action']==='publish';
+            unset($data['action'],$data['revision']);
+            $item->fill($data);
+            $item->revision++;
+            $item->status = $publish?'published':'draft';
+            $item->published_at = $publish?now():null;
+            $item->save();
+            if ($publish) {
+                DB::table('site_content_versions')->insert(['content_id'=>$item->id,'revision'=>$item->revision,'snapshot'=>json_encode($item->toArray(),JSON_THROW_ON_ERROR),'created_at'=>now()]);
+            }
+            AuditTrail::record($request,$publish?'site.content.publish':'site.content.draft',$item,['kind'=>$kind,'revision'=>$item->revision]);
+            return $item;
+        });
+        return redirect()->route('dashboard.content.edit',[$kind,$item->id])->with('success',__('site.saved'));
+    }
+
+    public function version(string $kind, int $content, int $revision)
+    {
+        $item = $this->find($kind,$content);
+        $version = DB::table('site_content_versions')->where('content_id',$item->id)->where('revision',$revision)->first();
+        abort_unless($version,404);
+        return view('dashboard.content.version',['kind'=>$kind,'item'=>$item,'snapshot'=>json_decode($version->snapshot,true,512,JSON_THROW_ON_ERROR)]);
+    }
+
+    public function archive(Request $request, string $kind, int $content)
+    {
+        DB::transaction(function () use ($request,$kind,$content) {
+            $item = SiteContent::where('kind',$kind)->whereKey($content)->lockForUpdate()->firstOrFail();
+            $item->update(['status'=>'archived','published_at'=>null,'revision'=>$item->revision+1]);
+            AuditTrail::record($request,'site.content.archive',$item,['kind'=>$kind]);
+        });
+        return redirect()->route('dashboard.content.index',$kind)->with('success',__('site.saved'));
+    }
+
+    private function find(string $kind,int $id): SiteContent
+    {
+        return SiteContent::where('kind',$kind)->whereKey($id)->firstOrFail();
+    }
+}

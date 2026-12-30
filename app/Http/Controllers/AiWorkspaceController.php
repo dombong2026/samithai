@@ -40,7 +40,15 @@ final class AiWorkspaceController extends Controller
     {
         $this->enabled();
 
-        return response()->view('ai.workspace')->header('Cache-Control', 'private, no-store');
+        return response()->view('ai.workspace')->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
+    }
+
+    public function conversation(Request $request, string $locale, string $conversation, \App\Support\AiConversationStore $store)
+    {
+        $this->enabled();
+        $store->find((int) $request->user()->id, $conversation);
+        return response()->view('ai.workspace', ['initialConversationId' => $conversation])
+            ->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
     public function models(HostedOllama $ollama): JsonResponse
