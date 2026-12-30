@@ -883,12 +883,13 @@ test('site management is responsive and storage cards use accessible configurati
       }
       await page.goto(routes[0]);
       await expect(page.locator('.storage-grid .storage-card')).toHaveCount(3);
+      await page.screenshot({path:info.outputPath('storage-'+theme+'-'+width+'-preview.png')});
       await expect(page.getByRole('link',{name:'Configure Cloudflare R2',exact:true})).toBeVisible();
       await page.getByRole('link',{name:'Configure Cloudflare R2',exact:true}).click();
       await expect(page.locator('#storage-config')).toBeVisible();
       await expect(page.locator('#storage-config input[name="current_password"]')).toHaveCount(0);
       await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+2);
-      if(width===390) await page.screenshot({path:info.outputPath('storage-'+theme+'-mobile.png')});
+      if(width===390) await page.screenshot({path:info.outputPath('storage-'+theme+'-config-mobile-preview.png')});
     }
   }
   // Save only non-secret fixture settings, never invoke a real cloud API.
@@ -909,5 +910,5 @@ test('site management is responsive and storage cards use accessible configurati
   await page.setViewportSize({width:320,height:800});
   await expect(page.locator('html')).toHaveAttribute('lang','km');
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(322);
-  await page.screenshot({path:info.outputPath('storage-khmer-320.png')});
+  await page.screenshot({path:info.outputPath('storage-khmer-320-preview.png')});
 });
