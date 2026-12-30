@@ -171,7 +171,7 @@ final class SiteManagementTest extends TestCase
         $this->assertSame('signature',$test['reason']);
         $this->assertSame(403,$test['http_status']);
         $this->assertTrue($test['cleanup_confirmed']);
-        $this->get('/dashboard/settings/storage')->assertOk()->assertSee('data-storage-state="failed"',false)->assertSee('panel-toast-error')->assertDontSee('SECRET_PROVIDER_BODY')->assertDontSee('secret-demo');
+        $this->get('/dashboard/settings/storage')->assertOk()->assertSee('data-storage-state="failed"',false)->assertSee(__('site.storage_error_signature'))->assertDontSee('SECRET_PROVIDER_BODY')->assertDontSee('secret-demo');
         $this->assertFalse($settings->recordStorageTest('r2',$snapshot['version'],['ok'=>true]));
         $this->put('/dashboard/settings/storage/r2',['bucket'=>'changed-bucket','account_id'=>str_repeat('a',32)])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertArrayNotHasKey('test_result',$settings->read('r2'));
