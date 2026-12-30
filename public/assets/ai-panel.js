@@ -6,6 +6,9 @@
  let saved;try{saved=localStorage.getItem('samith-theme')||localStorage.getItem('samith-ai-v2-theme');}catch{}
  apply(['light','dark'].includes(saved)?saved:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
  button.addEventListener('click',()=>{const next=root.dataset.theme==='dark'?'light':'dark';apply(next);try{localStorage.setItem('samith-theme',next);localStorage.setItem('samith-ai-v2-theme',next);}catch{}});
+ document.querySelectorAll('[data-panel-toast-close]').forEach(close=>{
+   close.addEventListener('click',()=>close.closest('.panel-toast')?.remove());
+ });
  const shell=document.querySelector('.panel-shell');
  const menu=document.getElementById('panel-menu');
  const sidebar=document.getElementById('panel-sidebar');

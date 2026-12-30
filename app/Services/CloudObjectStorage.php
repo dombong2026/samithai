@@ -4,33 +4,81 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use RuntimeException;
+use Throwable;
 
 final class CloudObjectStorage
 {
     public function __construct(private SiteIntegrations $settings) {}
 
     /** A bounded synthetic upload/read/delete probe; never transfers existing user files. */
-    public function probe(string $slot): bool
+    public function probe(string $slot): array
     {
-        $settings = $this->settings->read($slot);
-        $credentials = $this->settings->credentials($slot);
-        if (empty($settings['configured']) || empty($credentials['access_key']) || empty($credentials['secret_key'])) return false;
+        $snapshot = $this->settings->storageSnapshot($slot);
+        $settings = $snapshot['settings'];
+        $credentials = $snapshot['credentials'];
+        if (empty($settings['configured']) || empty($credentials['access_key']) || empty($credentials['secret_key'])) {
+            return ['ok'=>false,'stage'=>'configuration','reason'=>'credentials','http_status'=>null,'cleanup_confirmed'=>null];
+        }
+
         $key = 'samith-ai-probes/'.Str::uuid().'.txt';
         $body = 'Samith AI storage probe '.Str::random(32);
-        $ok = false;
-        $deleted = false;
+        $result = ['ok'=>false,'stage'=>'upload','reason'=>'unknown','http_status'=>null,'cleanup_confirmed'=>false];
         try {
             $put = $this->request($slot,$settings,$credentials,'PUT',$key,$body);
-            if ($put->successful()) {
+            if (!$put->successful()) {
+                $result = $this->failure('upload',$put);
+            } else {
+                $result['stage'] = 'read';
                 $get = $this->request($slot,$settings,$credentials,'GET',$key);
-                $ok = $get->successful() && hash_equals($body,$get->body());
+                $result = !$get->successful() ? $this->failure('read',$get)
+                    : ['ok'=>hash_equals($body,$get->body()),'stage'=>'read',
+                        'reason'=>hash_equals($body,$get->body())?'none':'content',
+                        'http_status'=>$get->status(),'cleanup_confirmed'=>false];
             }
+        } catch (ConnectionException) {
+            $result['reason'] = 'network';
+        } catch (Throwable) {
+            // Never expose provider response bodies, signed URLs or credentials.
+            $result['reason'] = 'unknown';
         } finally {
             // A timed-out PUT may have succeeded; always attempt cleanup.
-            $deleted = $this->request($slot,$settings,$credentials,'DELETE',$key)->successful();
+            try {
+                $delete = $this->request($slot,$settings,$credentials,'DELETE',$key);
+                $result['cleanup_confirmed'] = $delete->successful();
+                if ($result['ok'] && !$result['cleanup_confirmed']) $result = $this->failure('cleanup',$delete);
+            } catch (Throwable) {
+                $result['cleanup_confirmed'] = false;
+                if ($result['ok']) $result = ['ok'=>false,'stage'=>'cleanup','reason'=>'network','http_status'=>null,'cleanup_confirmed'=>false];
+            }
+            $result['ok'] = $result['ok'] && $result['cleanup_confirmed'];
         }
-        return $ok && $deleted;
+
+        // Never mark new credentials as connected using a result from an older configuration.
+        if (!$this->settings->recordStorageTest($slot,$snapshot['version'],$result)) {
+            return ['ok'=>false,'stage'=>'configuration','reason'=>'changed','http_status'=>null,'cleanup_confirmed'=>$result['cleanup_confirmed']];
+        }
+        return $result;
+    }
+
+    private function failure(string $stage, Response $response): array
+    {
+        // Only fixed diagnostic categories leave this class, never raw provider XML.
+        preg_match('~<Code>([A-Za-z0-9_]{1,90})</Code>~',substr($response->body(),0,8192),$matches);
+        $reason = match ($matches[1]??'') {
+            'SignatureDoesNotMatch','InvalidAccessKeyId','InvalidToken','ExpiredToken','RequestTimeTooSkewed' => 'signature',
+            'NoSuchBucket','InvalidBucketName','AuthorizationHeaderMalformed','PermanentRedirect' => 'endpoint',
+            'AccessDenied','AllAccessDisabled' => 'permission',
+            default => match (true) {
+                in_array($response->status(),[401,403],true) => 'permission',
+                in_array($response->status(),[301,307,404],true) => 'endpoint',
+                $response->status()===429 || $response->serverError() => 'provider',
+                default => 'unknown',
+            },
+        };
+        return ['ok'=>false,'stage'=>$stage,'reason'=>$reason,'http_status'=>$response->status(),'cleanup_confirmed'=>false];
     }
 
     private function request(string $slot,array $settings,array $credentials,string $method,string $key,string $body='')
@@ -65,7 +113,9 @@ final class CloudObjectStorage
         foreach ([$date,$region,'s3','aws4_request'] as $part) $signatureKey = hash_hmac('sha256',$part,$signatureKey,true);
         $signature = hash_hmac('sha256',$toSign,$signatureKey);
         $headers['Authorization'] = 'AWS4-HMAC-SHA256 Credential='.$credentials['access_key'].'/'.$scope.', SignedHeaders='.$signed.', Signature='.$signature;
-        $http = Http::withHeaders($headers)->withOptions(['allow_redirects'=>false])->connectTimeout(3)->timeout(6);
+        // withBody() sets Content-Type itself. Sending both "content-type" and
+        // "Content-Type" makes Guzzle merge them, changing the signed header value.
+        $http = Http::withHeaders(array_diff_key($headers,['content-type'=>true]))->withOptions(['allow_redirects'=>false])->connectTimeout(3)->timeout(6);
         // Do not send bodies on GET/DELETE; use the signed raw bytes for PUT.
         if ($method==='PUT') $http = $http->withBody($body,'text/plain');
         return $http->send($method,'https://'.$host.$path);
