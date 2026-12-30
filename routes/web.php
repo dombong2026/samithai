@@ -39,6 +39,9 @@ Route::get('/{locale}/{kind}/{slug}', [\App\Http\Controllers\PublicContentContro
 Route::get('/policies', [\App\Http\Controllers\PublicContentController::class,'publicIndex'])->defaults('kind','policies')->name('policies.index');
 Route::get('/pages', [\App\Http\Controllers\PublicContentController::class,'publicIndex'])->defaults('kind','pages')->name('pages.index');
 Route::get('/posts', [\App\Http\Controllers\PublicContentController::class,'publicIndex'])->defaults('kind','posts')->name('posts.index');
+Route::get('/contact', [\App\Http\Controllers\ContactController::class,'show'])->name('contact.show');
+Route::post('/contact', [\App\Http\Controllers\ContactController::class,'store'])
+    ->middleware(['throttle:5,60,public-contact', \App\Http\Middleware\VerifySiteCaptcha::class.':contact'])->name('contact.store');
 Route::get('/policies/{policyId}/{slug?}', [\App\Http\Controllers\PublicContentController::class,'policy'])->whereNumber('policyId')->where('slug','[a-z0-9-]+')->name('policy.show');
 Route::get('/site-media/{content}', [\App\Http\Controllers\PublicContentController::class,'image'])->whereNumber('content')->name('site.media');
 Route::get('/brand-assets/{asset}', [\App\Http\Controllers\PublicContentController::class,'brand'])->whereIn('asset',['logo','favicon'])->name('brand.asset');
@@ -51,6 +54,9 @@ Route::prefix('dashboard')->name('dashboard.')->middleware(['auth', \App\Http\Mi
     Route::put('/settings/auth', [\App\Http\Controllers\Dashboard\PlatformSettingsController::class,'auth'])->middleware('throttle:10,1')->name('settings.auth.save');
     Route::put('/settings/security', [\App\Http\Controllers\Dashboard\PlatformSettingsController::class,'security'])->middleware('throttle:10,1')->name('settings.security.save');
     Route::put('/settings/social-auth/{provider}', [\App\Http\Controllers\Dashboard\PlatformSettingsController::class,'social'])->whereIn('provider',['google','github'])->middleware('throttle:10,1')->name('settings.social.save');
+    Route::get('/contact-inbox', [\App\Http\Controllers\ContactController::class,'inbox'])->name('contact.index');
+    Route::get('/contact-inbox/{message}', [\App\Http\Controllers\ContactController::class,'message'])->whereNumber('message')->name('contact.show');
+    Route::put('/contact-inbox/{message}', [\App\Http\Controllers\ContactController::class,'status'])->whereNumber('message')->middleware('throttle:20,1,contact-status')->name('contact.status');
     Route::post('/policies/templates', [\App\Http\Controllers\Dashboard\SiteContentController::class,'templates'])->middleware('throttle:3,1')->name('content.templates');
     Route::prefix('settings/storage/files')->name('settings.files.')->controller(\App\Http\Controllers\Dashboard\CloudFilesController::class)->group(function (): void {
         Route::get('/', 'index')->name('index');

@@ -70,3 +70,43 @@
     .site-public .site-footer-links {grid-column:1 / -1; grid-row:2; justify-content:flex-start}
     .site-public .site-social-links {grid-column:2; grid-row:1; max-width:min(47vw,250px)}
 }
+
+/* Posts index: independent cards, responsive image ratios and category navigation. */
+.site-public .panel-main.site-posts-index {
+    width:min(1260px,calc(100% - 32px));max-width:1260px;padding:0;background:transparent;border:0;
+}
+.site-posts-heading {display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;margin-bottom:22px}
+.site-posts-heading h1 {margin:0}
+.site-post-filter {display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.site-post-filter label {font-size:14px;font-weight:600}
+.site-post-filter select {min-width:0;max-width:min(100%,260px);padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);font:inherit}
+.site-post-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,24px)}
+.site-post-card {min-width:0;display:flex;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--surface);transition:border-color .18s,box-shadow .18s}
+.site-post-card:focus-within,.site-post-card:hover {border-color:var(--primary);box-shadow:var(--shadow)}
+.site-post-card-link {display:flex;flex:1;min-width:0;flex-direction:column;text-decoration:none;color:var(--ink)}
+.site-post-card-link:focus-visible {outline:2px solid var(--primary);outline-offset:-3px}
+.site-post-card-media {width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--canvas);height:auto}
+.site-post-card-placeholder {display:grid;place-items:center;color:var(--muted)}
+.site-post-card-placeholder .ui-symbol {width:38px;height:38px}
+.site-post-card-body {display:flex;flex-direction:column;align-items:flex-start;padding:clamp(14px,1.8vw,22px);gap:10px;flex:1;min-width:0;overflow-wrap:anywhere}
+.site-post-card-category {padding:4px 8px;border-radius:7px;background:var(--canvas);color:var(--primary);font-size:12px;font-weight:700}
+.site-public .site-post-card-body h2 {font-size:20px;line-height:1.4;margin:0;letter-spacing:-.015em}
+.site-public .site-post-card-body p {font-size:14px;line-height:1.6;margin:0;color:var(--muted)}
+.site-post-card-meta {display:flex;gap:4px 12px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding-top:8px;margin-top:auto;max-width:100%}
+.site-post-empty {grid-column:1/-1}
+.site-contact-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.site-contact-fields > div {display:grid;gap:7px;min-width:0}
+.site-contact-form textarea {resize:vertical}
+.site-contact-form .cf-turnstile,.site-contact-form .g-recaptcha {max-width:100%;overflow-x:auto}
+.site-contact-form .panel-hint {margin:0}
+.site-contact-form .ai-send {justify-self:start}
+.site-contact-success {border-color:var(--primary)}
+.site-contact-content {border-top:1px solid var(--line);padding-top:20px}
+@media(max-width:950px) {.site-post-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px) {
+    .site-post-grid,.site-contact-fields {grid-template-columns:minmax(0,1fr)}
+    .site-posts-heading {align-items:flex-start;margin-bottom:16px}
+    .site-post-filter {width:100%}
+    .site-post-filter select {flex:1;max-width:100%}
+    .site-contact-form .ai-send {width:100%}
+}

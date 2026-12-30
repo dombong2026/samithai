@@ -8,9 +8,9 @@ use Illuminate\Http\Request;
 
 final class VerifySiteCaptcha
 {
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next, string $action = 'auth')
     {
-        app(CaptchaVerifier::class)->verify($request);
+        app(CaptchaVerifier::class)->verify($request,null,$action);
         return $next($request);
     }
 }

@@ -11,7 +11,7 @@ final class CaptchaVerifier
 {
     public function __construct(private SiteIntegrations $settings) {}
 
-    public function verify(Request $request, ?string $candidate = null): void
+    public function verify(Request $request, ?string $candidate = null, string $action = 'auth'): void
     {
         $config = $candidate ? ['provider'=>$candidate,...$this->settings->read($candidate)] : $this->settings->activeCaptcha();
         if (!$config) return;
@@ -28,7 +28,7 @@ final class CaptchaVerifier
             $host = parse_url((string)config('app.url'),PHP_URL_HOST);
             if ($response->successful() && is_array($result) && ($result['success']??false)===true
                 && is_string($host) && $host!=='' && strcasecmp((string)($result['hostname']??''),$host)===0
-                && ($provider!=='turnstile' || ($result['action']??'')==='auth')) return;
+                && ($provider!=='turnstile' || ($result['action']??'')===$action)) return;
         } catch (Throwable) {
             // Never log the challenge token, credential or upstream body.
         }

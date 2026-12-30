@@ -19,10 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->dontFlash([
-            'current_password', 'password', 'password_confirmation', 'api_key', 'storage_access_key', 'storage_secret', 'captcha_secret', 'social_client_secret', 'cf-turnstile-response', 'g-recaptcha-response',
+            'current_password', 'password', 'password_confirmation', 'api_key', 'storage_access_key', 'storage_secret', 'captcha_secret', 'social_client_secret', 'cf-turnstile-response', 'g-recaptcha-response', 'contact_name', 'contact_email', 'contact_subject', 'contact_message',
         ]);
         $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response) {
-            if (request()->is('api/v1', 'api/v1/*', 'developer', 'developer/*', 'dashboard/ai-providers', 'dashboard/ai-providers/*', 'dashboard/settings/*', 'auth/social/*') || request()->routeIs('locale.conversation')) {
+            if (request()->is('api/v1', 'api/v1/*', 'developer', 'developer/*', 'dashboard/ai-providers', 'dashboard/ai-providers/*', 'dashboard/settings/*', 'auth/social/*', 'contact', '*/pages/contact', 'dashboard/contact-inbox', 'dashboard/contact-inbox/*') || request()->routeIs('locale.conversation')) {
                 $response->headers->set('Cache-Control', 'private, no-store');
                 $response->headers->set('Referrer-Policy', 'no-referrer');
             }

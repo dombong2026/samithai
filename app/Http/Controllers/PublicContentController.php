@@ -26,8 +26,12 @@ final class PublicContentController extends Controller
                 $query->where(fn($q)=>$q->where('title','like',$term)->orWhere('summary','like',$term));
             }
         }
-        $items=$query->latest('published_at')->paginate(24)->withQueryString();
-        return view('site.index',compact('kind','items'));
+        $categories=$kind==='posts'
+            ? SiteContent::live()->where('kind','posts')->where('locale',$locale)->whereNotNull('post_category')
+                ->select('post_category')->distinct()->orderBy('post_category')->limit(100)->pluck('post_category')
+            : collect();
+        $items=$query->latest('published_at')->orderByDesc('id')->paginate(24)->withQueryString();
+        return view('site.index',compact('kind','items','categories'));
     }
 
     public function show(string $locale, string $kind, string $slug)
@@ -88,6 +92,7 @@ final class PublicContentController extends Controller
 
     private function display(SiteContent $item)
     {
+        if ($item->kind==='pages' && $item->slug==='contact') return app(ContactController::class)->render($item);
         $html=Str::markdown($item->body,['html_input'=>'strip','allow_unsafe_links'=>false,'max_nesting_level'=>25]);
         if ($item->kind!=='posts') return view('site.show',compact('item','html'));
         $posts=SiteContent::live()->where('kind','posts')->where('locale',$item->locale);
