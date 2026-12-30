@@ -46,10 +46,10 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.reload();
   await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
   await expect(page.locator('#ai-model')).toHaveValue('@auto');
-  await page.locator('a[lang="km"]').click();
+  await page.locator('.ai-languages a[lang="km"]').click();
   await expect(page).toHaveURL(new RegExp(chatPath.replace('/en/','/km/')+'$'));
   await expect(page.locator('#ai-conversation-title')).toHaveText('Test workspace');
-  await page.locator('a[lang="en"]').click();
+  await page.locator('.ai-languages a[lang="en"]').click();
   await expect(page).toHaveURL(new RegExp(chatPath+'$'));
   await expect(page.locator('[data-role="assistant"] > p')).toHaveText('<img src=x onerror=alert(1)> safe literal');
   await openConversationActions(page);await page.locator('#ai-rename').click();
@@ -413,7 +413,7 @@ test('private workspace history, streamed turn, stop, theme, Khmer and responsiv
   await page.locator('#ai-new-chat').click();
   await page.setViewportSize({width:390,height:844});
   await page.locator('#ai-menu').click();
-  await page.locator('a[lang="km"]').click();
+  await page.locator('.ai-languages a[lang="km"]').click();
   await expect(page.locator('html')).toHaveAttribute('lang','km');
   await expect(page.getByRole('heading',{name:'តើអ្នកចង់ធ្វើអ្វីថ្ងៃនេះ?'})).toBeVisible();
   await chooseTool(page, 'translator');
@@ -551,7 +551,7 @@ test('bounded text and Office import, citation grounding and honest file boundar
   await page.locator('#ai-new-chat').click();
   await page.setViewportSize({width:390,height:844});
   await page.locator('#ai-menu').click();
-  await page.locator('a[lang="km"]').click();
+  await page.locator('.ai-languages a[lang="km"]').click();
   await chooseTool(page, 'document');
   await expect(page.getByRole('heading',{name:'AI ឯកសារ'})).toBeVisible();
   await expect(page.locator('#ai-document-privacy')).toContainText('ឯកសារ');
